@@ -10,6 +10,12 @@ Thumbs.db
 *.tmp.webp
 *.tmp.png
 
+# Keep premium/paid deck artwork & manifests off the public GitHub repository
+# (only the free `classic` deck and folder `.gitkeep` placeholders are tracked)
+app/assets/decks/*/*
+!app/assets/decks/classic/*
+!app/assets/decks/*/.gitkeep
+
 # Flutter / Dart build artifacts
 app/build/
 app/.dart_tool/

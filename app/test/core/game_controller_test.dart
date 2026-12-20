@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/models/models.dart';
+import 'package:mxloteria/services/purchase_service.dart';
+import 'package:mxloteria/services/settings_storage.dart';
 
 class _InMemoryDeckLoader extends DeckLoader {
   const _InMemoryDeckLoader();
@@ -13,11 +15,14 @@ class _InMemoryDeckLoader extends DeckLoader {
 
 void main() {
   group('GameController', () {
+    late InMemorySettingsStorage storage;
     late GameController controller;
 
     setUp(() {
+      storage = InMemorySettingsStorage();
       controller = GameController(
         deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: storage,
         randomSeed: 42,
       );
     });
@@ -109,6 +114,81 @@ void main() {
 
       await controller.loadDeck(DeckThemeId.diaDeMuertos);
       expect(controller.activeDeckTheme, equals(DeckThemeId.diaDeMuertos));
+    });
+
+    test('persists settings and safely rejects unentitled saved deck on launch',
+        () async {
+      // Simulate saved settings requesting a locked premium deck.
+      final seededStorage = InMemorySettingsStorage(
+        initialSettings: const GameSettings(
+          activeDeckId: 'dia_de_muertos',
+          audioMode: AudioMode.nameOnly,
+          drawInterval: Duration(seconds: 6),
+          enabledWinPatterns: <WinPattern>{WinPattern.fullBoard},
+        ),
+      );
+
+      final restored = GameController(
+        deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: seededStorage,
+        randomSeed: 7,
+      );
+      addTearDown(restored.dispose);
+
+      // Allow async initialization microtasks to complete.
+      await Future<void>.delayed(Duration.zero);
+
+      expect(restored.activeDeckTheme, equals(DeckThemeId.classic));
+      expect(restored.settings.audioMode, equals(AudioMode.nameOnly));
+      expect(restored.settings.drawInterval, equals(const Duration(seconds: 6)));
+      expect(
+        restored.settings.enabledWinPatterns,
+        equals(const <WinPattern>{WinPattern.fullBoard}),
+      );
+    });
+
+    test('grants permanent access to purchased deck across restarts', () async {
+      final sharedStorage = InMemorySettingsStorage();
+      final purchaseService = LocalPurchaseService(
+        storage: sharedStorage,
+        allowDebugSimulation: true,
+      );
+      addTearDown(purchaseService.dispose);
+
+      final firstSession = GameController(
+        deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: sharedStorage,
+        purchaseService: purchaseService,
+        randomSeed: 10,
+      );
+      addTearDown(firstSession.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(firstSession.isDeckOwned(DeckThemeId.diaDeMuertos), isFalse);
+
+      final buy = await firstSession.purchaseDeck(DeckThemeId.diaDeMuertos);
+      expect(buy.isSuccess, isTrue);
+      expect(firstSession.isDeckOwned(DeckThemeId.diaDeMuertos), isTrue);
+      expect(firstSession.activeDeckTheme, equals(DeckThemeId.diaDeMuertos));
+
+      // Fresh launch with a new PurchaseService restores permanent ownership and active deck.
+      final secondPurchaseService = LocalPurchaseService(
+        storage: sharedStorage,
+        allowDebugSimulation: true,
+      );
+      addTearDown(secondPurchaseService.dispose);
+
+      final secondSession = GameController(
+        deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: sharedStorage,
+        purchaseService: secondPurchaseService,
+        randomSeed: 10,
+      );
+      addTearDown(secondSession.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(secondSession.isDeckOwned(DeckThemeId.diaDeMuertos), isTrue);
+      expect(secondSession.activeDeckTheme, equals(DeckThemeId.diaDeMuertos));
     });
   });
 }

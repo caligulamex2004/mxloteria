@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/main.dart';
+import 'package:mxloteria/services/settings_storage.dart';
 import 'package:mxloteria/theme/app_theme.dart';
 import 'package:mxloteria/widgets/loteria_card_widget.dart';
 
@@ -28,6 +29,7 @@ Future<void> _pumpLoteriaApp(WidgetTester tester) async {
     LoteriaApp(
       randomSeed: 42,
       deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
+      settingsStorage: InMemorySettingsStorage(),
     ),
   );
   await tester.pumpAndSettle();
@@ -184,12 +186,28 @@ void main() {
     expect(find.byKey(const Key('settings_decks_tile')), findsOneWidget);
     expect(find.byKey(const Key('settings_appearance_tile')), findsOneWidget);
 
-    // Open Decks subpage: Clásica active, premium decks show Coming Soon.
+    // Open Decks subpage: Clásica active, Restore visible, premium decks locked.
     await tester.tap(find.byKey(const Key('settings_decks_tile')));
     await tester.pumpAndSettle();
     expect(find.text('Card Artwork Decks'), findsOneWidget);
     expect(find.text('Clásica'), findsOneWidget);
     expect(find.text('Coming Soon'), findsWidgets);
+    expect(find.byKey(const Key('restore_purchases_button')), findsOneWidget);
+
+    // Tapping a locked deck opens the read-only Deck Preview sheet without unlocking it.
+    await tester.tap(find.byKey(const Key('deck_tile_dia_de_muertos')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('deck_preview_sheet_dia_de_muertos')),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Tapping Restore shows clear feedback.
+    await tester.tap(find.byKey(const Key('restore_purchases_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('No previous purchases found.'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

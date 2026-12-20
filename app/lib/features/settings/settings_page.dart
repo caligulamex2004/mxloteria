@@ -57,7 +57,7 @@ class SettingsPage extends StatelessWidget {
                     title: const Text('Decks'),
                     subtitle: Text(
                       '${controller.activeDeckTheme.displayName} • '
-                      '${controller.activeDeckTheme == DeckThemeId.classic ? 'Free' : 'Preview'}',
+                      '${controller.activeDeckTheme == DeckThemeId.classic ? 'Free' : controller.isDeckOwned(controller.activeDeckTheme) ? 'Owned' : 'Preview'}',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
