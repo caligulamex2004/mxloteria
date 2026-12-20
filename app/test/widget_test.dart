@@ -1,0 +1,214 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:mxloteria/core/core.dart';
+import 'package:mxloteria/main.dart';
+import 'package:mxloteria/widgets/loteria_card_widget.dart';
+
+/// Deterministic [AssetBundle] backed by the real workspace `assets/` files
+/// so widget tests never race `FakeAsync` against `rootBundle` zone caching.
+class _WorkspaceAssetBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async {
+    final file = File(key);
+    if (!file.existsSync()) {
+      throw FlutterError('Asset not found: $key');
+    }
+    final bytes = file.readAsBytesSync();
+    return ByteData.sublistView(bytes);
+  }
+}
+
+Future<void> _pumpLoteriaApp(WidgetTester tester) async {
+  await tester.pumpWidget(
+    LoteriaApp(
+      randomSeed: 42,
+      deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('renders 3-tab shell on static dark theme without QA controls', (
+    WidgetTester tester,
+  ) async {
+    await _pumpLoteriaApp(tester);
+
+    expect(find.text('Lotería Mexicana'), findsOneWidget);
+    expect(find.text('Gritón'), findsOneWidget);
+    expect(find.text('Tabla'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+
+    // Static dark theme is active and QA buttons are gone.
+    final scaffoldContext = tester.element(find.byType(Scaffold));
+    expect(Theme.of(scaffoldContext).brightness, equals(Brightness.dark));
+    expect(find.byKey(const Key('safe_zone_toggle')), findsNothing);
+    expect(find.byKey(const Key('theme_segmented_button')), findsNothing);
+    expect(find.byKey(const Key('anchor_card_button')), findsNothing);
+  });
+
+  testWidgets(
+      'Gritón starts on card back, draws cards, opens full screen, and reshuffles',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    // Starts in ready state with 54 remaining.
+    expect(find.byKey(const Key('griton_card_back')), findsOneWidget);
+    expect(find.text('54 / 54 left'), findsOneWidget);
+
+    // Draw first card via Next button.
+    await tester.tap(find.byKey(const Key('griton_next_button')));
+    await tester.pump();
+
+    expect(find.byKey(const Key('griton_active_card')), findsOneWidget);
+    expect(find.text('53 / 54 left'), findsOneWidget);
+    expect(find.byKey(const Key('griton_recent_list')), findsOneWidget);
+
+    // Open Full Screen Gritón and advance another card (no frijolito button).
+    await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('fullscreen_next_button')), findsOneWidget);
+    expect(find.byKey(const Key('fullscreen_frijolito_toggle')), findsNothing);
+    expect(find.text('1 / 54 Called'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('fullscreen_next_button')));
+    await tester.pump();
+    expect(find.text('2 / 54 Called'), findsOneWidget);
+
+    // Close Full Screen and confirm Reshuffle resets back to 54 / 54.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('griton_reshuffle_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a New Round?'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('confirm_reshuffle_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('griton_card_back')), findsOneWidget);
+    expect(find.text('54 / 54 left'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Tabla syncs with Gritón, flags uncalled marks, and celebrates valid ¡Lotería!',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    // Switch to Tabla tab.
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('tabla_now_calling_bar')), findsOneWidget);
+    expect(find.byKey(const Key('tabla_grid')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('tabla_grid')),
+        matching: find.byType(LoteriaCardWidget),
+      ),
+      findsNWidgets(16),
+    );
+
+    // Mark top row before any card is called and tap ¡Lotería! -> flags uncalled marks.
+    final tablaCards = tester
+        .widgetList<LoteriaCardWidget>(
+          find.descendant(
+            of: find.byKey(const Key('tabla_grid')),
+            matching: find.byType(LoteriaCardWidget),
+          ),
+        )
+        .toList();
+    final topRowIds = [for (var i = 0; i < 4; i++) tablaCards[i].cardNumber];
+
+    for (final id in topRowIds) {
+      await tester.tap(find.byKey(Key('tabla_cell_$id')));
+      await tester.pump();
+    }
+    expect(find.text('4/16'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('claim_loteria_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('loteria_invalid_dialog')), findsOneWidget);
+    expect(
+      find.text('Marked cards not called by Gritón yet:'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Got It'));
+    await tester.pumpAndSettle();
+
+    // Advance Gritón via the compact Now Calling bar until all 4 top-row cards
+    // are called (guaranteed within 54 draws).
+    for (var draw = 0; draw < 54; draw++) {
+      if (find.byKey(Key('winning_ring_${topRowIds.first}')).evaluate().isNotEmpty) {
+        break;
+      }
+      await tester.tap(find.byKey(const Key('tabla_next_card_button')));
+      await tester.pump();
+    }
+
+    // Winning cells are now subtly highlighted and ¡Lotería! succeeds.
+    expect(
+      find.byKey(Key('winning_ring_${topRowIds.first}')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('claim_loteria_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('loteria_win_dialog')), findsOneWidget);
+  });
+
+  testWidgets('Settings opens Decks and Appearance subpages cleanly', (
+    WidgetTester tester,
+  ) async {
+    await _pumpLoteriaApp(tester);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('settings_decks_tile')), findsOneWidget);
+    expect(find.byKey(const Key('settings_appearance_tile')), findsOneWidget);
+
+    // Open Decks subpage: Clásica active, premium decks show Coming Soon.
+    await tester.tap(find.byKey(const Key('settings_decks_tile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Card Artwork Decks'), findsOneWidget);
+    expect(find.text('Clásica'), findsOneWidget);
+    expect(find.text('Coming Soon'), findsWidgets);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Open Appearance subpage.
+    await tester.tap(find.byKey(const Key('settings_appearance_tile')));
+    await tester.pumpAndSettle();
+    expect(find.text('Midnight Spotlight'), findsOneWidget);
+  });
+
+  testWidgets('renders all tabs without layout overflow on narrow phone width',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await _pumpLoteriaApp(tester);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('griton_next_button')));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}

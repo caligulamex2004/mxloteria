@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+
+import 'core/core.dart';
+import 'features/caller/griton_page.dart';
+import 'features/settings/settings_page.dart';
+import 'features/tabla/tabla_page.dart';
+import 'theme/app_theme.dart';
+
+void main() {
+  runApp(const LoteriaApp());
+}
+
+/// Root widget for **Lotería Mexicana**.
+class LoteriaApp extends StatefulWidget {
+  const LoteriaApp({
+    super.key,
+    this.deckLoader = const DeckLoader(),
+    this.randomSeed,
+  });
+
+  final DeckLoader deckLoader;
+  final int? randomSeed;
+
+  @override
+  State<LoteriaApp> createState() => _LoteriaAppState();
+}
+
+class _LoteriaAppState extends State<LoteriaApp> {
+  late final GameController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = GameController(
+      deckLoader: widget.deckLoader,
+      randomSeed: widget.randomSeed,
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Loteria MX',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.midnightSpotlight,
+      home: LoteriaShell(controller: _controller),
+    );
+  }
+}
+
+/// Top-level 3-tab navigation shell hosting **Gritón**, **Tabla**, and
+/// **Settings**.
+class LoteriaShell extends StatefulWidget {
+  const LoteriaShell({
+    super.key,
+    required this.controller,
+  });
+
+  final GameController controller;
+
+  @override
+  State<LoteriaShell> createState() => _LoteriaShellState();
+}
+
+class _LoteriaShellState extends State<LoteriaShell> {
+  int _selectedTabIndex = 0;
+
+  String get _appBarTitle =>
+      _selectedTabIndex == 2 ? 'Settings' : 'Lotería Mexicana';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_appBarTitle),
+      ),
+      body: IndexedStack(
+        index: _selectedTabIndex,
+        children: <Widget>[
+          GritonPage(controller: widget.controller),
+          TablaPage(controller: widget.controller),
+          SettingsPage(controller: widget.controller),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedTabIndex,
+        onDestinationSelected: (int index) {
+          setState(() {
+            _selectedTabIndex = index;
+          });
+        },
+        destinations: const <NavigationDestination>[
+          NavigationDestination(
+            icon: Icon(Icons.campaign_outlined),
+            selectedIcon: Icon(Icons.campaign),
+            label: 'Gritón',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view),
+            label: 'Tabla',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: 'Settings',
+          ),
+        ],
+      ),
+    );
+  }
+}

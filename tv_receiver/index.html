@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lotería Mexicana — TV Receiver</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Google Cast Web Receiver SDK (loaded safely; ignored when running offline/local WebSocket) -->
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js" defer></script>
+  <script src="receiver.js" defer></script>
+</head>
+<body>
+  <div class="tv-layout">
+    <header class="tv-header">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">54</span>
+        <h1 class="brand-title">Lotería Mexicana</h1>
+      </div>
+      <div class="status-group">
+        <span id="deck-label" class="pill">Baraja: Clásica</span>
+        <span id="remaining-label" class="pill">54 / 54</span>
+        <span id="connection-status" class="pill status-pill" data-state="waiting">Esperando conexión</span>
+      </div>
+    </header>
+
+    <main class="stage" aria-live="polite" aria-atomic="true">
+      <article id="active-card" class="active-card" data-placeholder="true">
+        <div class="card-frame">
+          <img id="card-image" class="card-image" alt="" hidden>
+          <div id="card-placeholder" class="card-placeholder">
+            <span id="card-number" class="card-number">—</span>
+            <span id="card-placeholder-title" class="card-placeholder-title">Listo para jugar</span>
+          </div>
+        </div>
+        <div class="card-details">
+          <p id="card-meta" class="card-meta">Carta actual</p>
+          <h2 id="card-name" class="card-name">Esperando al gritón…</h2>
+          <blockquote id="card-dicho" class="card-dicho">
+            Conecta tu teléfono por Chromecast o Wi-Fi local para comenzar la partida.
+          </blockquote>
+        </div>
+      </article>
+    </main>
+
+    <section class="history-strip" aria-label="Cartas recientes">
+      <h2 class="history-heading">Recientes</h2>
+      <ol id="recent-cards" class="recent-list">
+        <li class="recent-empty">Aún no se han cantado cartas.</li>
+      </ol>
+    </section>
+  </div>
+
+  <dialog id="winner-dialog" class="winner-dialog" aria-labelledby="winner-title">
+    <div class="winner-content">
+      <p class="winner-kicker">¡Buenas!</p>
+      <h2 id="winner-title" class="winner-title">¡Lotería!</h2>
+      <p id="winner-label" class="winner-label"></p>
+    </div>
+  </dialog>
+</body>
+</html>

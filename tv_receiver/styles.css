@@ -1,0 +1,302 @@
+:root {
+  color-scheme: dark;
+  --bg: #130f1c;
+  --surface: #1e182c;
+  --surface-elevated: #2a213d;
+  --accent-gold: #f5b700;
+  --accent-rose: #e63963;
+  --accent-teal: #1db9a0;
+  --text-primary: #faf6ef;
+  --text-muted: #c7bed6;
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --radius-lg: 1.25rem;
+  --radius-md: 0.75rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvb;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at top, #281b44 0%, var(--bg) 65%);
+  color: var(--text-primary);
+}
+
+.tv-layout {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header"
+    "stage"
+    "history";
+  min-block-size: 100dvb;
+  padding-block: clamp(1rem, 2.5dvb, 2.25rem);
+  padding-inline: clamp(1.25rem, 3.5dvi, 3.5rem);
+  gap: clamp(1rem, 2dvb, 1.75rem);
+}
+
+.tv-header {
+  grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brand-badge {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, var(--accent-rose), var(--accent-gold));
+  color: #130f1c;
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 1rem + 1.4vw, 2.25rem);
+  letter-spacing: 0.02em;
+}
+
+.status-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.pill {
+  padding-block: 0.4rem;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: clamp(0.9rem, 0.75rem + 0.4vw, 1.15rem);
+  font-weight: 600;
+}
+
+.status-pill[data-state="connected"] {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+.status-pill[data-state="error"] {
+  border-color: var(--accent-rose);
+  color: #ff8ca8;
+}
+
+.stage {
+  grid-area: stage;
+  container: stage / inline-size;
+  display: grid;
+  place-items: center;
+}
+
+.active-card {
+  display: grid;
+  grid-template-columns: minmax(14rem, 24rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4cqi, 3.5rem);
+  inline-size: min(100%, 74rem);
+  padding: clamp(1.25rem, 2.5cqi, 2.5rem);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+@container stage (inline-size < 46rem) {
+  .active-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+.card-frame {
+  position: relative;
+  inline-size: min(100%, 22rem);
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-md);
+  background: linear-gradient(160deg, #fff8e7, #f0dfba);
+  color: #1c1624;
+  border: 6px solid var(--accent-gold);
+  overflow: clip;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.card-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.card-placeholder {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.card-number {
+  justify-self: start;
+  font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+  font-weight: 800;
+  color: var(--accent-rose);
+}
+
+.card-placeholder-title {
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.card-details {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.card-meta {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: clamp(0.85rem, 0.75rem + 0.3vw, 1.05rem);
+  font-weight: 700;
+  color: var(--accent-gold);
+}
+
+.card-name {
+  margin: 0;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 4rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.card-dicho {
+  margin: 0;
+  font-size: clamp(1.15rem, 0.95rem + 0.9vw, 2rem);
+  line-height: 1.4;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.history-strip {
+  grid-area: history;
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.history-heading {
+  margin: 0;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.recent-list {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+}
+
+.recent-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.45rem;
+  padding-inline: 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.recent-item-id {
+  color: var(--accent-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-empty {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.winner-dialog {
+  padding: 0;
+  border: 2px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-primary);
+  max-inline-size: min(90dvi, 38rem);
+}
+
+.winner-dialog::backdrop {
+  background: rgba(10, 7, 16, 0.78);
+}
+
+.winner-content {
+  padding: 2.5rem 3rem;
+  text-align: center;
+}
+
+.winner-kicker {
+  margin: 0;
+  color: var(--accent-teal);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.winner-title {
+  margin: 0.4rem 0 0.75rem;
+  font-size: clamp(2.5rem, 2rem + 2vw, 4.25rem);
+  color: var(--accent-gold);
+}
+
+.winner-label {
+  margin: 0;
+  font-size: clamp(1.1rem, 1rem + 0.6vw, 1.65rem);
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

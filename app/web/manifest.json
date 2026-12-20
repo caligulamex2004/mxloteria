@@ -1,0 +1,35 @@
+{
+    "name": "Loteria MX",
+    "short_name": "Loteria MX",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#EED8AE",
+    "theme_color": "#B8292F",
+    "description": "Mexican Lotería game supporting multiple themes, dual audio tracks, and TV casting.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
