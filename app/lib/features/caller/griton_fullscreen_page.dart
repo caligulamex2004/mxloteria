@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
 import 'called_history_sheet.dart';
 import 'griton_card_back.dart';
 
-/// Distraction-free full-screen Gritón calling view synced live to
-/// [GameController]. Tap the card or press **Next** to advance.
+/// Distraction-free full-screen Gritón calling view on a neutral **Warm
+/// Charcoal Spotlight (`#181512`)** so the active card glows across a room.
 class GritonFullscreenPage extends StatelessWidget {
   const GritonFullscreenPage({
     super.key,
@@ -15,13 +17,25 @@ class GritonFullscreenPage extends StatelessWidget {
 
   final GameController controller;
 
+  void _drawWithHaptics() {
+    HapticFeedback.lightImpact();
+    controller.drawNext();
+  }
+
+  void _toggleAutoPlayWithHaptics() {
+    HapticFeedback.selectionClick();
+    controller.toggleAutoPlay();
+  }
+
   Future<void> _handleReshuffle(BuildContext context) async {
     if (!controller.isRoundInProgress) {
+      HapticFeedback.selectionClick();
       controller.reshuffleRound();
       return;
     }
     final confirmed = await confirmReshuffleDialog(context);
     if (confirmed) {
+      HapticFeedback.mediumImpact();
       controller.reshuffleRound();
     }
   }
@@ -32,150 +46,198 @@ class GritonFullscreenPage extends StatelessWidget {
       listenable: controller,
       builder: (BuildContext context, _) {
         final card = controller.currentCard;
-        final colorScheme = Theme.of(context).colorScheme;
         final paddedId = card?.id.toString().padLeft(2, '0');
 
-        return Scaffold(
-          backgroundColor: colorScheme.surfaceContainerLowest,
-          appBar: AppBar(
-            backgroundColor: colorScheme.surfaceContainerLowest,
-            title: Text(
-              '${controller.drawnCount} / ${controller.totalCards} Called',
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle.light,
+          child: Scaffold(
+            backgroundColor: AppTheme.charcoalSpotlight,
+            appBar: AppBar(
+              backgroundColor: AppTheme.charcoalSpotlight,
+              foregroundColor: AppTheme.alabasterCanvas,
+              shape: const Border(),
+              title: Text(
+                '${controller.drawnCount} / ${controller.totalCards} Called',
+                style: const TextStyle(
+                  fontFamily: null,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.alabasterCanvas,
+                  fontFeatures: AppTheme.tabularFigures,
+                ),
+              ),
+              actions: [
+                IconButton(
+                  key: const Key('fullscreen_history_button'),
+                  tooltip: 'Called Cards History',
+                  onPressed: controller.drawnCards.isEmpty
+                      ? null
+                      : () => showCalledHistorySheet(
+                            context,
+                            drawnCards: controller.drawnCards,
+                          ),
+                  icon: const Icon(Icons.history),
+                ),
+                IconButton(
+                  key: const Key('fullscreen_reshuffle_button'),
+                  tooltip: 'New Round',
+                  onPressed: () => _handleReshuffle(context),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
             ),
-            actions: [
-              IconButton(
-                key: const Key('fullscreen_history_button'),
-                tooltip: 'Called Cards History',
-                onPressed: controller.drawnCards.isEmpty
-                    ? null
-                    : () => showCalledHistorySheet(
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Center(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder:
+                              (Widget child, Animation<double> animation) {
+                            final slide = Tween<Offset>(
+                              begin: const Offset(0, 0.035),
+                              end: Offset.zero,
+                            ).animate(animation);
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: slide,
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: card == null
+                              ? GritonCardBack(
+                                  key: const Key('fullscreen_card_back'),
+                                  deckName: controller.deck.name,
+                                  deckStyle: controller.deckStyle,
+                                  totalCards: controller.totalCards,
+                                  onTap: controller.hasNextCard
+                                      ? _drawWithHaptics
+                                      : null,
+                                )
+                              : KeyedSubtree(
+                                  key: ValueKey<int>(card.id),
+                                  child: LoteriaCardWidget(
+                                    key: const Key('fullscreen_card_widget'),
+                                    cardNumber: card.id,
+                                    title: card.name,
+                                    imagePath: card.imagePath,
+                                    fallbackImagePath: controller
+                                        .fallbackImagePathForCard(card.id),
+                                    themeStyle: controller.deckStyle,
+                                    onTap: controller.hasNextCard
+                                        ? _drawWithHaptics
+                                        : null,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ValueListenableBuilder<double>(
+                      valueListenable: controller.autoDrawProgress,
+                      builder: (BuildContext context, double progress, _) {
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: controller.isAutoPlaying ? progress : 0.0,
+                            minHeight: 3.5,
+                            backgroundColor: AppTheme.charcoalSurface,
+                            color: AppTheme.vermilion,
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (card != null) ...[
+                      Text(
+                        '#$paddedId — ${card.name}',
+                        textAlign: TextAlign.center,
+                        style: AppTheme.displaySerif(
                           context,
-                          drawnCards: controller.drawnCards,
+                          fontSize: 22,
+                          color: AppTheme.alabasterCanvas,
                         ),
-                icon: const Icon(Icons.history),
-              ),
-              IconButton(
-                key: const Key('fullscreen_reshuffle_button'),
-                tooltip: 'New Round',
-                onPressed: () => _handleReshuffle(context),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: card == null
-                          ? GritonCardBack(
-                              key: const Key('fullscreen_card_back'),
-                              deckName: controller.deck.name,
-                              deckStyle: controller.deckStyle,
-                              totalCards: controller.totalCards,
-                              onTap: controller.hasNextCard
-                                  ? controller.drawNext
-                                  : null,
-                            )
-                          : LoteriaCardWidget(
-                              key: const Key('fullscreen_card_widget'),
-                              cardNumber: card.id,
-                              title: card.name,
-                              imagePath: card.imagePath,
-                              fallbackImagePath:
-                                  controller.fallbackImagePathForCard(card.id),
-                              themeStyle: controller.deckStyle,
-                              onTap: controller.hasNextCard
-                                  ? controller.drawNext
-                                  : null,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        card.dicho,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontStyle: FontStyle.italic,
+                              color: AppTheme.charcoalMutedText,
                             ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  ValueListenableBuilder<double>(
-                    valueListenable: controller.autoDrawProgress,
-                    builder: (BuildContext context, double progress, _) {
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: controller.isAutoPlaying ? progress : 0.0,
-                          minHeight: 4,
-                          backgroundColor: colorScheme.surfaceContainerHigh,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  if (card != null) ...[
-                    Text(
-                      '#$paddedId — ${card.name}',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      card.dicho,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontStyle: FontStyle.italic,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ] else
-                    Text(
-                      'Ready to call (${controller.remainingCount} remaining)',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          key: const Key('fullscreen_play_pause_button'),
-                          onPressed: controller.isDeckExhausted
-                              ? null
-                              : controller.toggleAutoPlay,
-                          icon: Icon(
-                            controller.isAutoPlaying
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                          ),
-                          label: Text(
-                            controller.isAutoPlaying ? 'Pause' : 'Auto Play',
-                          ),
-                        ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton.icon(
-                          key: const Key('fullscreen_next_button'),
-                          onPressed: controller.hasNextCard
-                              ? controller.drawNext
-                              : () => _handleReshuffle(context),
-                          icon: Icon(
-                            controller.hasNextCard
-                                ? Icons.skip_next
-                                : Icons.refresh,
-                          ),
-                          label: Text(
-                            controller.hasNextCard ? 'Next' : 'New Round',
+                    ] else
+                      Text(
+                        'Ready to call (${controller.remainingCount} remaining)',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              color: AppTheme.charcoalMutedText,
+                            ),
+                      ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            key: const Key('fullscreen_play_pause_button'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.charcoalSurface,
+                              foregroundColor: AppTheme.alabasterCanvas,
+                              side: BorderSide(
+                                color: AppTheme.alabasterCanvas
+                                    .withValues(alpha: 0.14),
+                              ),
+                            ),
+                            onPressed: controller.isDeckExhausted
+                                ? null
+                                : _toggleAutoPlayWithHaptics,
+                            icon: Icon(
+                              controller.isAutoPlaying
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
+                            ),
+                            label: Text(
+                              controller.isAutoPlaying ? 'Pause' : 'Auto Play',
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: FilledButton.icon(
+                            key: const Key('fullscreen_next_button'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.vermilion,
+                              foregroundColor: AppTheme.paperWhite,
+                            ),
+                            onPressed: controller.hasNextCard
+                                ? _drawWithHaptics
+                                : () => _handleReshuffle(context),
+                            icon: Icon(
+                              controller.hasNextCard
+                                  ? Icons.skip_next
+                                  : Icons.refresh,
+                            ),
+                            label: Text(
+                              controller.hasNextCard ? 'Next' : 'New Round',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

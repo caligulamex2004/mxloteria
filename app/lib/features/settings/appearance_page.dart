@@ -4,8 +4,8 @@ import '../../theme/app_theme.dart';
 
 /// App-level **Appearance** page (separate from card Decks).
 ///
-/// Displays the current static app theme and lays the groundwork for future
-/// app themes.
+/// Displays the active **Papel & Tinta** editorial light theme and lays the
+/// groundwork for future app themes.
 class AppearancePage extends StatelessWidget {
   const AppearancePage({super.key});
 
@@ -28,7 +28,7 @@ class AppearancePage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Controls the app interface colors separately from your card deck.',
+            'Controls the app interface colors and typography separately from your card deck.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -36,22 +36,28 @@ class AppearancePage extends StatelessWidget {
           const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: colorScheme.primary, width: 1.5),
+            ),
             child: ListTile(
-              leading: _ThemeSwatch(
-                background: AppTheme.midnightIndigo,
-                accent: AppTheme.warmGold,
-                secondary: AppTheme.vermilion,
+              leading: const _ThemeSwatch(
+                background: AppTheme.alabasterCanvas,
+                border: AppTheme.hairlineBorder,
+                ink: AppTheme.deepInk,
+                accent: AppTheme.vermilion,
               ),
               title: const Text(
                 AppTheme.currentThemeName,
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               subtitle: const Text(
-                'Deep midnight indigo with warm gold & vermilion accents',
+                'Warm alabaster linen, deep editorial ink & heritage vermilion',
               ),
               trailing: Chip(
                 visualDensity: VisualDensity.compact,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.2),
+                backgroundColor: colorScheme.primaryContainer,
+                side: BorderSide.none,
                 label: Text(
                   'Active',
                   style: TextStyle(
@@ -76,7 +82,7 @@ class AppearancePage extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Additional app themes (such as Warm Parchment Light and Fiesta Daylight) are planned for a future update.',
+                      'Additional app themes (such as Espresso & Ink Dark and Talavera Daylight) are planned for a future update.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -95,13 +101,15 @@ class AppearancePage extends StatelessWidget {
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({
     required this.background,
+    required this.border,
+    required this.ink,
     required this.accent,
-    required this.secondary,
   });
 
   final Color background;
+  final Color border;
+  final Color ink;
   final Color accent;
-  final Color secondary;
 
   @override
   Widget build(BuildContext context) {
@@ -111,17 +119,30 @@ class _ThemeSwatch extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent, width: 2),
+        border: Border.all(color: border, width: 1.5),
       ),
       child: Center(
-        child: Container(
-          width: 16,
-          height: 16,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: secondary,
-            border: Border.all(color: accent, width: 1.5),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: ink,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent,
+              ),
+            ),
+          ],
         ),
       ),
     );

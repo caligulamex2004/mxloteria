@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/main.dart';
+import 'package:mxloteria/theme/app_theme.dart';
 import 'package:mxloteria/widgets/loteria_card_widget.dart';
 
 /// Deterministic [AssetBundle] backed by the real workspace `assets/` files
@@ -33,9 +34,9 @@ Future<void> _pumpLoteriaApp(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('renders 3-tab shell on static dark theme without QA controls', (
-    WidgetTester tester,
-  ) async {
+  testWidgets(
+      'renders 3-tab shell on Papel & Tinta editorial light theme without QA controls',
+      (WidgetTester tester) async {
     await _pumpLoteriaApp(tester);
 
     expect(find.text('Lotería Mexicana'), findsOneWidget);
@@ -43,9 +44,13 @@ void main() {
     expect(find.text('Tabla'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
 
-    // Static dark theme is active and QA buttons are gone.
+    // Papel & Tinta warm editorial light theme is active and QA buttons are gone.
     final scaffoldContext = tester.element(find.byType(Scaffold));
-    expect(Theme.of(scaffoldContext).brightness, equals(Brightness.dark));
+    expect(Theme.of(scaffoldContext).brightness, equals(Brightness.light));
+    expect(
+      Theme.of(scaffoldContext).scaffoldBackgroundColor,
+      equals(AppTheme.alabasterCanvas),
+    );
     expect(find.byKey(const Key('safe_zone_toggle')), findsNothing);
     expect(find.byKey(const Key('theme_segmented_button')), findsNothing);
     expect(find.byKey(const Key('anchor_card_button')), findsNothing);
@@ -68,13 +73,18 @@ void main() {
     expect(find.text('53 / 54 left'), findsOneWidget);
     expect(find.byKey(const Key('griton_recent_list')), findsOneWidget);
 
-    // Open Full Screen Gritón and advance another card (no frijolito button).
+    // Open Full Screen Gritón and advance another card (warm charcoal spotlight, no frijolito).
     await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('fullscreen_next_button')), findsOneWidget);
     expect(find.byKey(const Key('fullscreen_frijolito_toggle')), findsNothing);
     expect(find.text('1 / 54 Called'), findsOneWidget);
+    final fullscreenScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+    expect(
+      fullscreenScaffold.backgroundColor,
+      equals(AppTheme.charcoalSpotlight),
+    );
 
     await tester.tap(find.byKey(const Key('fullscreen_next_button')));
     await tester.pump();
@@ -187,7 +197,7 @@ void main() {
     // Open Appearance subpage.
     await tester.tap(find.byKey(const Key('settings_appearance_tile')));
     await tester.pumpAndSettle();
-    expect(find.text('Midnight Spotlight'), findsOneWidget);
+    expect(find.text('Papel & Tinta'), findsOneWidget);
   });
 
   testWidgets('renders all tabs without layout overflow on narrow phone width',

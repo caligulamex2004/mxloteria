@@ -141,7 +141,8 @@ class _DeckTile extends StatelessWidget {
         trailing: isActive
             ? Chip(
                 visualDensity: VisualDensity.compact,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.2),
+                backgroundColor: colorScheme.primaryContainer,
+                side: BorderSide.none,
                 label: Text(
                   'Active',
                   style: TextStyle(

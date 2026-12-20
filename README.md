@@ -21,7 +21,7 @@ A modern, family-friendly **Mexican Lotería** mobile app built with Flutter, cr
 - **Settings, Decks & Appearance**:
   - Live controls for **Auto-Draw Speed** (`3s` / `4s` / `6s` / `8s`), **Audio Mode** (`Dicho`, `Card Name`, `Mute`), and **Win Patterns** (`Any Line`, `Four Corners`, `Center 2×2`, `X Pattern`, `Full Board`)
   - **Decks** catalog with **Clásica** (free default) and groundwork for upcoming themed decks (`Día de Muertos`, `Lucha Libre`, `Retro 8-Bit`, `Comida Regional`, `Monumentos`, `Maya y Azteca`)
-  - **Appearance** page separated from card decks (currently featuring the static **Midnight Spotlight** dark theme)
+  - **Appearance** page separated from card decks (currently featuring the warm editorial **Papel & Tinta** light theme, with a Warm Charcoal Spotlight full-screen caller mode)
 - **Static TV Receiver (`tv_receiver/`)**: Ready-to-host HTML/CSS/JS receiver supporting both Google Cast CAF (`urn:x-cast:com.bearmoose.mxloteria`) and local Wi-Fi WebSocket events.
 
 ---
@@ -43,7 +43,7 @@ A modern, family-friendly **Mexican Lotería** mobile app built with Flutter, cr
 │   │   ├── core/                     # DeckShuffler, TablaGenerator, WinPatternValidator, GameController
 │   │   ├── models/                   # LoteriaCard, ThemeDeck, DeckThemeStyle, GameSettings
 │   │   ├── services/                 # AudioService, CastService, LocalTvServer contracts
-│   │   ├── theme/                    # Static AppTheme (Midnight Spotlight)
+│   │   ├── theme/                    # Static AppTheme (Papel & Tinta)
 │   │   ├── widgets/                  # LoteriaCardWidget (framed card + frijolito token)
 │   │   └── features/
 │   │       ├── caller/               # Gritón tab, card back, full-screen view, history sheet

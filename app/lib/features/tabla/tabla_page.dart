@@ -1,10 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
 import '../../core/tabla_generator.dart';
 import '../../core/win_pattern_validator.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
 
 const double _kCardAspectRatio = 2 / 3;
@@ -13,9 +15,9 @@ const double _kCardAspectRatio = 2 / 3;
 ///
 /// Features:
 /// - Compact "Now Calling" bar with Play/Pause/Next mini-controls
-/// - Responsive 4×4 grid where players can tap any card to place a frijolito
-/// - Hybrid win UX: subtly highlights valid winning cells and provides a
-///   **"¡Lotería!"** button to verify/declare a win or flag uncalled marks
+/// - Warm linen tabletop mat (`#EFE7D8`) framing the 4×4 grid
+/// - Tactile tap-to-mark frijolitos with haptic feedback
+/// - Hybrid win UX: Ochre Gold winning-cell highlights + **"¡Lotería!"** claim
 class TablaPage extends StatelessWidget {
   const TablaPage({
     super.key,
@@ -24,6 +26,21 @@ class TablaPage extends StatelessWidget {
 
   final GameController controller;
 
+  void _toggleMarkWithHaptics(int cardId) {
+    HapticFeedback.lightImpact();
+    controller.toggleMark(cardId);
+  }
+
+  void _clearMarksWithHaptics() {
+    HapticFeedback.selectionClick();
+    controller.clearMarks();
+  }
+
+  void _shuffleTablaWithHaptics() {
+    HapticFeedback.selectionClick();
+    controller.shuffleTabla();
+  }
+
   Future<void> _handleClaimLoteria(BuildContext context) async {
     final result = controller.claimLoteria();
     if (!context.mounted) {
@@ -31,8 +48,10 @@ class TablaPage extends StatelessWidget {
     }
 
     if (result.isWinner) {
+      HapticFeedback.mediumImpact();
       await _showWinnerDialog(context, result);
     } else {
+      HapticFeedback.selectionClick();
       await _showNotYetDialog(context, result);
     }
   }
@@ -54,10 +73,10 @@ class TablaPage extends StatelessWidget {
       builder: (BuildContext context) {
         return AlertDialog(
           key: const Key('loteria_win_dialog'),
-          icon: Icon(
+          icon: const Icon(
             Icons.emoji_events,
-            size: 40,
-            color: Theme.of(context).colorScheme.primary,
+            size: 42,
+            color: AppTheme.ochreGold,
           ),
           title: const Text('¡Lotería!'),
           content: Column(
@@ -86,6 +105,7 @@ class TablaPage extends StatelessWidget {
             FilledButton(
               key: const Key('play_again_button'),
               onPressed: () {
+                HapticFeedback.mediumImpact();
                 Navigator.of(context).pop();
                 controller.reshuffleRound(newTabla: true);
               },
@@ -116,7 +136,7 @@ class TablaPage extends StatelessWidget {
           icon: Icon(
             Icons.info_outline,
             size: 36,
-            color: Theme.of(context).colorScheme.secondary,
+            color: Theme.of(context).colorScheme.primary,
           ),
           title: const Text('Not a Win Yet'),
           content: Column(
@@ -165,26 +185,29 @@ class TablaPage extends StatelessWidget {
         final markedCardIds = controller.markedCardIds;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
           child: Column(
             children: [
               // Compact live "Now Calling" bar synced to Gritón
               _NowCallingBar(controller: controller),
-              const SizedBox(height: 8),
-              // Responsive 4×4 Tabla board
+              const SizedBox(height: 10),
+              // Responsive 4×4 Tabla framed on a soft warm linen tabletop mat
               Expanded(
                 child: LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints constraints) {
                     const spacing = 6.0;
+                    const matPadding = 8.0;
                     const gridSize = Tabla.gridSize;
                     final totalGap = spacing * (gridSize - 1);
 
                     final maxCellHeight =
-                        (constraints.maxHeight - totalGap - 12) / gridSize;
+                        (constraints.maxHeight - totalGap - matPadding * 2) /
+                            gridSize;
                     final maxCellWidthFromHeight =
                         maxCellHeight * _kCardAspectRatio;
                     final maxCellWidthFromWidth =
-                        (constraints.maxWidth - totalGap - 12) / gridSize;
+                        (constraints.maxWidth - totalGap - matPadding * 2) /
+                            gridSize;
 
                     final cellWidth = math
                         .min(maxCellWidthFromHeight, maxCellWidthFromWidth)
@@ -196,27 +219,27 @@ class TablaPage extends StatelessWidget {
                     return Center(
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 220),
-                        width: boardWidth + 12,
-                        height: boardHeight + 12,
-                        padding: const EdgeInsets.all(6),
+                        width: boardWidth + matPadding * 2,
+                        height: boardHeight + matPadding * 2,
+                        padding: const EdgeInsets.all(matPadding),
                         decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(14),
+                          color: AppTheme.linenMat,
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: validation.isWinner
-                                ? colorScheme.primary
-                                : colorScheme.outlineVariant,
-                            width: validation.isWinner ? 2.5 : 1.5,
+                                ? AppTheme.ochreGold
+                                : AppTheme.hairlineBorder,
+                            width: validation.isWinner ? 2.5 : 1.2,
                           ),
-                          boxShadow: validation.isWinner
-                              ? [
-                                  BoxShadow(
-                                    color: colorScheme.primary
-                                        .withValues(alpha: 0.28),
-                                    blurRadius: 16,
-                                  ),
-                                ]
-                              : null,
+                          boxShadow: [
+                            BoxShadow(
+                              color: validation.isWinner
+                                  ? AppTheme.ochreGold.withValues(alpha: 0.25)
+                                  : AppTheme.deepInk.withValues(alpha: 0.07),
+                              blurRadius: validation.isWinner ? 20 : 14,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: GridView.builder(
                           key: const Key('tabla_grid'),
@@ -253,7 +276,8 @@ class TablaPage extends StatelessWidget {
                                         .fallbackImagePathForCard(card.id),
                                     themeStyle: controller.deckStyle,
                                     isMarked: isMarked,
-                                    onTap: () => controller.toggleMark(card.id),
+                                    onTap: () =>
+                                        _toggleMarkWithHaptics(card.id),
                                   ),
                                   if (isWinningCell)
                                     IgnorePointer(
@@ -263,7 +287,7 @@ class TablaPage extends StatelessWidget {
                                           borderRadius:
                                               BorderRadius.circular(6),
                                           border: Border.all(
-                                            color: colorScheme.primary,
+                                            color: AppTheme.ochreGold,
                                             width: 2.5,
                                           ),
                                         ),
@@ -285,20 +309,25 @@ class TablaPage extends StatelessWidget {
                 children: [
                   Chip(
                     visualDensity: VisualDensity.compact,
-                    label: Text('${markedCardIds.length}/${Tabla.cellCount}'),
+                    label: Text(
+                      '${markedCardIds.length}/${Tabla.cellCount}',
+                      style: const TextStyle(
+                        fontFeatures: AppTheme.tabularFigures,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 4),
                   IconButton(
                     key: const Key('clear_frijolitos_button'),
                     tooltip: 'Clear Frijolitos',
                     onPressed:
-                        markedCardIds.isEmpty ? null : controller.clearMarks,
+                        markedCardIds.isEmpty ? null : _clearMarksWithHaptics,
                     icon: const Icon(Icons.cleaning_services_outlined),
                   ),
                   IconButton(
                     key: const Key('shuffle_tabla_button'),
                     tooltip: 'New Tabla',
-                    onPressed: controller.shuffleTabla,
+                    onPressed: _shuffleTablaWithHaptics,
                     icon: const Icon(Icons.shuffle),
                   ),
                   const SizedBox(width: 8),
@@ -307,13 +336,12 @@ class TablaPage extends StatelessWidget {
                       key: const Key('claim_loteria_button'),
                       style: validation.isWinner
                           ? FilledButton.styleFrom(
-                              backgroundColor: colorScheme.primary,
-                              foregroundColor: colorScheme.onPrimary,
+                              backgroundColor: AppTheme.ochreGold,
+                              foregroundColor: AppTheme.paperWhite,
                             )
                           : FilledButton.styleFrom(
-                              backgroundColor:
-                                  colorScheme.surfaceContainerHigh,
-                              foregroundColor: colorScheme.onSurface,
+                              backgroundColor: colorScheme.primary,
+                              foregroundColor: colorScheme.onPrimary,
                             ),
                       onPressed: markedCardIds.isEmpty
                           ? null
@@ -324,9 +352,15 @@ class TablaPage extends StatelessWidget {
                             : Icons.verified_outlined,
                         size: 20,
                       ),
-                      label: const Text(
+                      label: Text(
                         '¡Lotería!',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+                        style: AppTheme.displaySerif(
+                          context,
+                          fontSize: 16,
+                          color: markedCardIds.isEmpty
+                              ? colorScheme.onSurface.withValues(alpha: 0.38)
+                              : AppTheme.paperWhite,
+                        ),
                       ),
                     ),
                   ),
@@ -358,7 +392,7 @@ class _NowCallingBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+            padding: const EdgeInsets.fromLTRB(12, 7, 6, 7),
             child: Row(
               children: [
                 Icon(
@@ -380,6 +414,7 @@ class _NowCallingBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               fontWeight: FontWeight.w700,
+                              fontFeatures: AppTheme.tabularFigures,
                             ),
                       ),
                       Text(
@@ -390,6 +425,7 @@ class _NowCallingBar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
+                              fontFeatures: AppTheme.tabularFigures,
                             ),
                       ),
                     ],
@@ -397,11 +433,15 @@ class _NowCallingBar extends StatelessWidget {
                 ),
                 IconButton(
                   key: const Key('tabla_play_pause_button'),
-                  tooltip: controller.isAutoPlaying ? 'Pause Gritón' : 'Play Gritón',
+                  tooltip:
+                      controller.isAutoPlaying ? 'Pause Gritón' : 'Play Gritón',
                   visualDensity: VisualDensity.compact,
                   onPressed: controller.isDeckExhausted
                       ? null
-                      : controller.toggleAutoPlay,
+                      : () {
+                          HapticFeedback.selectionClick();
+                          controller.toggleAutoPlay();
+                        },
                   icon: Icon(
                     controller.isAutoPlaying ? Icons.pause : Icons.play_arrow,
                   ),
@@ -410,7 +450,12 @@ class _NowCallingBar extends StatelessWidget {
                   key: const Key('tabla_next_card_button'),
                   tooltip: 'Call Next Card',
                   visualDensity: VisualDensity.compact,
-                  onPressed: controller.hasNextCard ? controller.drawNext : null,
+                  onPressed: controller.hasNextCard
+                      ? () {
+                          HapticFeedback.lightImpact();
+                          controller.drawNext();
+                        }
+                      : null,
                   icon: const Icon(Icons.skip_next),
                 ),
               ],
@@ -423,6 +468,7 @@ class _NowCallingBar extends StatelessWidget {
                 value: controller.isAutoPlaying ? progress : 0.0,
                 minHeight: 2.5,
                 backgroundColor: Colors.transparent,
+                color: AppTheme.vermilion,
               );
             },
           ),
