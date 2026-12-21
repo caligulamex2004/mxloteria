@@ -4,6 +4,7 @@ import 'core/core.dart';
 import 'features/caller/griton_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/tabla/tabla_page.dart';
+import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
 import 'services/settings_storage.dart';
 import 'theme/app_theme.dart';
@@ -19,12 +20,14 @@ class LoteriaApp extends StatefulWidget {
     this.deckLoader = const DeckLoader(),
     this.settingsStorage,
     this.purchaseService,
+    this.audioService,
     this.randomSeed,
   });
 
   final DeckLoader deckLoader;
   final SettingsStorage? settingsStorage;
   final PurchaseService? purchaseService;
+  final AudioService? audioService;
   final int? randomSeed;
 
   @override
@@ -41,6 +44,7 @@ class _LoteriaAppState extends State<LoteriaApp> {
       deckLoader: widget.deckLoader,
       settingsStorage: widget.settingsStorage,
       purchaseService: widget.purchaseService,
+      audioService: widget.audioService,
       randomSeed: widget.randomSeed,
     );
   }

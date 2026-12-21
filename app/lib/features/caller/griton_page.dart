@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
-import '../../models/loteria_card.dart';
+import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
 import 'called_history_sheet.dart';
@@ -194,13 +194,34 @@ class GritonPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (card != null) ...[
-                        Text(
-                          '#${card.id.toString().padLeft(2, '0')} — ${card.name}',
-                          style: AppTheme.displaySerif(
-                            context,
-                            fontSize: 19,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '#${card.id.toString().padLeft(2, '0')} — ${card.name}',
+                                style: AppTheme.displaySerif(
+                                  context,
+                                  fontSize: 19,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (controller.settings.audioMode !=
+                                AudioMode.mute)
+                              IconButton(
+                                key: const Key('griton_replay_audio_button'),
+                                tooltip: 'Replay Call',
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () {
+                                  HapticFeedback.selectionClick();
+                                  controller.replayCurrentCardAudio();
+                                },
+                                icon: const Icon(
+                                  Icons.volume_up_outlined,
+                                  size: 20,
+                                ),
+                              ),
+                          ],
                         ),
                         const SizedBox(height: 3),
                         Text(
@@ -217,7 +238,9 @@ class GritonPage extends StatelessWidget {
                         ),
                       ] else ...[
                         Text(
-                          'Ready to Call',
+                          controller.isAutoPlaying
+                              ? '¡Corre y se va corriendo!'
+                              : 'Ready to Call',
                           style: AppTheme.displaySerif(
                             context,
                             fontSize: 19,
@@ -225,7 +248,9 @@ class GritonPage extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'Tap Next or Play to draw the first card.',
+                          controller.isAutoPlaying
+                              ? 'Starting the round…'
+                              : 'Tap Next or Play to draw the first card.',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall

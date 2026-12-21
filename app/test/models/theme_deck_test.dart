@@ -11,8 +11,8 @@ void main() {
       'name': 'El Gallo',
       'dicho': 'El que le cantó a San Pedro no le volverá a cantar.',
       'imagePath': 'assets/decks/classic/01.webp',
-      'audioNamePath': 'assets/audio/es_mx_names/01.ogg',
-      'audioDichoPath': 'assets/audio/es_mx_dichos/01.ogg',
+      'audioNamePath': 'assets/audio/es_mx_names/01.m4a',
+      'audioDichoPath': 'assets/audio/es_mx_dichos/01.m4a',
     };
 
     test('parses from JSON and serializes back identically', () {
@@ -25,8 +25,8 @@ void main() {
         equals('El que le cantó a San Pedro no le volverá a cantar.'),
       );
       expect(card.imagePath, equals('assets/decks/classic/01.webp'));
-      expect(card.audioNamePath, equals('assets/audio/es_mx_names/01.ogg'));
-      expect(card.audioDichoPath, equals('assets/audio/es_mx_dichos/01.ogg'));
+      expect(card.audioNamePath, equals('assets/audio/es_mx_names/01.m4a'));
+      expect(card.audioDichoPath, equals('assets/audio/es_mx_dichos/01.m4a'));
       expect(card.isPlaceholder, isFalse);
       expect(card.toJson(), equals(sampleJson));
     });
@@ -36,11 +36,11 @@ void main() {
 
       expect(
         card.audioPathFor(AudioMode.nameOnly),
-        equals('assets/audio/es_mx_names/01.ogg'),
+        equals('assets/audio/es_mx_names/01.m4a'),
       );
       expect(
         card.audioPathFor(AudioMode.dicho),
-        equals('assets/audio/es_mx_dichos/01.ogg'),
+        equals('assets/audio/es_mx_dichos/01.m4a'),
       );
       expect(card.audioPathFor(AudioMode.mute), isNull);
     });

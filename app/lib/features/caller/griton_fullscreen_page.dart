@@ -179,10 +179,14 @@ class GritonFullscreenPage extends StatelessWidget {
                       ),
                     ] else
                       Text(
-                        'Ready to call (${controller.remainingCount} remaining)',
+                        controller.isAutoPlaying
+                            ? '¡Corre y se va corriendo!'
+                            : 'Ready to call (${controller.remainingCount} remaining)',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: AppTheme.charcoalMutedText,
+                              color: controller.isAutoPlaying
+                                  ? AppTheme.alabasterCanvas
+                                  : AppTheme.charcoalMutedText,
                             ),
                       ),
                     const SizedBox(height: 16),

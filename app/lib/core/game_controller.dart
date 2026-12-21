@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../services/audio_service.dart';
 import '../services/purchase_service.dart';
 import '../services/settings_storage.dart';
 import 'deck_loader.dart';
@@ -19,6 +20,7 @@ class GameController extends ChangeNotifier {
     this.deckLoader = const DeckLoader(),
     SettingsStorage? settingsStorage,
     PurchaseService? purchaseService,
+    AudioService? audioService,
     GameSettings initialSettings = const GameSettings(
       activeDeckId: 'classic',
       audioMode: AudioMode.dicho,
@@ -32,6 +34,8 @@ class GameController extends ChangeNotifier {
   })  : _settingsStorage =
             settingsStorage ?? const SharedPreferencesSettingsStorage(),
         _ownsPurchaseService = purchaseService == null,
+        _ownsAudioService = audioService == null,
+        _audioService = audioService ?? JustAudioService(),
         _settings = initialSettings {
     _purchaseService = purchaseService ??
         LocalPurchaseService(storage: _settingsStorage);
@@ -49,10 +53,21 @@ class GameController extends ChangeNotifier {
   static const WinPatternValidator _validator = WinPatternValidator();
   static const Duration _progressTickInterval = Duration(milliseconds: 100);
 
+  /// Median duration of `es_mx_names/` clips (~2.4s). Used to derive a
+  /// speed-scaled post-speech breathing pause so:
+  /// - `nameOnly` @ 4s stays ~4.0s total (2.4s audio + 1.6s reaction window),
+  /// - `dicho` clips (3.9s–10.6s) NEVER get cut off mid-verse, and
+  /// - all 4 speed presets (3s / 4s / 6s / 8s) still feel distinctly paced.
+  static const Duration _baselineNameAudioDuration =
+      Duration(milliseconds: 2400);
+  static const Duration _minPostAudioPause = Duration(milliseconds: 1000);
+
   final DeckLoader deckLoader;
   final SettingsStorage _settingsStorage;
   late final PurchaseService _purchaseService;
   final bool _ownsPurchaseService;
+  final AudioService _audioService;
+  final bool _ownsAudioService;
   final int? randomSeed;
 
   DeckThemeId _activeDeckTheme = DeckThemeId.classic;
@@ -69,11 +84,13 @@ class GameController extends ChangeNotifier {
   bool _debugUnlockAllDecks = false;
   bool _isDisposed = false;
   int _loadEpoch = 0;
+  int _autoPlayEpoch = 0;
   int _rngCounter = 0;
 
-  Timer? _autoDrawTimer;
+  Timer? _countdownTimer;
+  Completer<void>? _countdownCompleter;
+  Future<void>? _activeAudioFuture;
   StreamSubscription<Set<String>>? _entitlementsSub;
-  int _elapsedTickMs = 0;
 
   /// Smoothly updated countdown progress (0.0 -> 1.0) while auto-draw runs.
   /// Exposed as a [ValueNotifier] so countdown bars animate without rebuilding
@@ -348,17 +365,67 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  /// Draws the next card from the shuffled deck and resets the auto-draw tick.
+  /// Draws the next card from the shuffled deck, speaks its configured audio
+  /// track (prefixed with "¡Corre y se va corriendo!" on a manual first draw),
+  /// and resets any active auto-draw countdown.
   LoteriaCard? drawNext() {
+    final isFirstDraw = _shuffler.drawnCount == 0;
     final drawn = _shuffler.drawNext();
-    _elapsedTickMs = 0;
-    autoDrawProgress.value = 0.0;
-    if (_shuffler.isExhausted && _isAutoPlaying) {
-      pauseAutoPlay();
-    } else {
-      notifyListeners();
+    _cancelCountdown();
+    if (drawn == null) {
+      if (_isAutoPlaying) {
+        pauseAutoPlay();
+      }
+      return null;
     }
+
+    if (_isAutoPlaying) {
+      final epoch = ++_autoPlayEpoch;
+      if (_shuffler.isExhausted) {
+        unawaited(
+          _trackAudio(_audioService.playCard(drawn, mode: _settings.audioMode)),
+        );
+        pauseAutoPlay();
+      } else {
+        notifyListeners();
+        unawaited(
+          _continueAutoPlayAfterDraw(
+            drawn,
+            epoch,
+            playOpeningSequence: isFirstDraw,
+          ),
+        );
+      }
+      return drawn;
+    }
+
+    unawaited(
+      _trackAudio(
+        isFirstDraw
+            ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
+            : _audioService.playCard(drawn, mode: _settings.audioMode),
+      ),
+    );
+    notifyListeners();
     return drawn;
+  }
+
+  /// Replays the current card's audio clip using the active [AudioMode].
+  ///
+  /// When auto-play is active, resets the current card's countdown so the
+  /// replay is never interrupted mid-sentence.
+  Future<void> replayCurrentCardAudio() async {
+    final card = _shuffler.currentCard;
+    if (card == null) {
+      return;
+    }
+    if (_isAutoPlaying) {
+      final epoch = ++_autoPlayEpoch;
+      _cancelCountdown();
+      await _continueAutoPlayAfterDraw(card, epoch, playOpeningSequence: false);
+      return;
+    }
+    await _trackAudio(_audioService.playCard(card, mode: _settings.audioMode));
   }
 
   /// Starts or pauses the Gritón auto-draw timer.
@@ -370,32 +437,35 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  /// Starts auto-calling cards at [settings.drawInterval]. If no card has been
-  /// drawn yet, immediately draws the first card so play feels responsive.
+  /// Starts audio-aware auto-calling paced by [settings.drawInterval].
+  ///
+  /// On a fresh round (`drawnCount == 0`), plays `"¡Corre y se va corriendo!"`
+  /// as a standalone opening cry first, then flips card #1 and waits for each
+  /// card's audio clip to finish before starting the reaction countdown so
+  /// longer dichos are never cut off mid-verse.
   void startAutoPlay() {
     if (_isAutoPlaying || _shuffler.isExhausted) {
       return;
     }
     _isAutoPlaying = true;
-    if (_shuffler.drawnCount == 0) {
-      _shuffler.drawNext();
-    }
-    _elapsedTickMs = 0;
-    autoDrawProgress.value = 0.0;
-    _startTicker();
+    final epoch = ++_autoPlayEpoch;
+    _cancelCountdown();
     notifyListeners();
+    unawaited(_runAutoPlayLoop(epoch));
   }
 
   /// Pauses auto-calling while keeping the current round state intact.
   void pauseAutoPlay() {
-    if (!_isAutoPlaying && _autoDrawTimer == null) {
+    if (!_isAutoPlaying && _countdownTimer == null) {
       return;
     }
+    final pausedDuringOpeningIntro = _shuffler.drawnCount == 0;
     _isAutoPlaying = false;
-    _autoDrawTimer?.cancel();
-    _autoDrawTimer = null;
-    _elapsedTickMs = 0;
-    autoDrawProgress.value = 0.0;
+    _autoPlayEpoch++;
+    _cancelCountdown();
+    if (pausedDuringOpeningIntro) {
+      unawaited(_audioService.stop());
+    }
     notifyListeners();
   }
 
@@ -403,6 +473,7 @@ class GameController extends ChangeNotifier {
   /// a brand-new 4×4 tabla as well.
   void reshuffleRound({bool newTabla = false}) {
     pauseAutoPlay();
+    unawaited(_audioService.stop());
     _shuffler.reshuffle(random: _nextRandom());
     _markedCardIds.clear();
     if (newTabla) {
@@ -440,11 +511,15 @@ class GameController extends ChangeNotifier {
   }
 
   /// Formally evaluates a player's **"¡Lotería!"** claim against Gritón's
-  /// called cards. Pauses auto-play when the claim is valid.
+  /// called cards. Pauses auto-play and plays the "¡Buenas! / ¡Lotería!"
+  /// celebration callout when the claim is valid.
   WinValidationResult claimLoteria() {
     final result = tablaValidation;
-    if (result.isWinner && _isAutoPlaying) {
-      pauseAutoPlay();
+    if (result.isWinner) {
+      if (_isAutoPlaying) {
+        pauseAutoPlay();
+      }
+      unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
     }
     return result;
   }
@@ -454,9 +529,10 @@ class GameController extends ChangeNotifier {
       return;
     }
     _settings = _settings.copyWith(drawInterval: interval);
-    if (_isAutoPlaying) {
-      _elapsedTickMs = 0;
-      autoDrawProgress.value = 0.0;
+    if (_isAutoPlaying && _countdownTimer != null) {
+      final epoch = ++_autoPlayEpoch;
+      _cancelCountdown();
+      unawaited(_resumeCountdownAndContinue(epoch));
     }
     _persistSettings();
     notifyListeners();
@@ -467,6 +543,9 @@ class GameController extends ChangeNotifier {
       return;
     }
     _settings = _settings.copyWith(audioMode: mode);
+    if (mode == AudioMode.mute) {
+      unawaited(_audioService.stop());
+    }
     _persistSettings();
     notifyListeners();
   }
@@ -504,28 +583,179 @@ class GameController extends ChangeNotifier {
     unawaited(_settingsStorage.saveSettings(_settings));
   }
 
-  void _startTicker() {
-    _autoDrawTimer?.cancel();
-    _autoDrawTimer = Timer.periodic(_progressTickInterval, (_) {
-      if (!_isAutoPlaying || _shuffler.isExhausted) {
+  bool _isActiveAutoPlay(int epoch) =>
+      !_isDisposed && _isAutoPlaying && _autoPlayEpoch == epoch;
+
+  Future<void> _trackAudio(Future<void> future) {
+    _activeAudioFuture = future;
+    future.whenComplete(() {
+      if (identical(_activeAudioFuture, future)) {
+        _activeAudioFuture = null;
+      }
+    });
+    return future;
+  }
+
+  Duration _computePostAudioWait(Duration elapsedAudio) {
+    final targetInterval = _settings.drawInterval;
+    if (_settings.audioMode == AudioMode.mute ||
+        elapsedAudio <= Duration.zero) {
+      return targetInterval;
+    }
+    final remainingForInterval = targetInterval - elapsedAudio;
+    final scaledBreathMs = max(
+      _minPostAudioPause.inMilliseconds,
+      targetInterval.inMilliseconds - _baselineNameAudioDuration.inMilliseconds,
+    );
+    final scaledBreath = Duration(milliseconds: scaledBreathMs);
+    return remainingForInterval > scaledBreath
+        ? remainingForInterval
+        : scaledBreath;
+  }
+
+  Future<void> _runAutoPlayLoop(int epoch) async {
+    if (!_isActiveAutoPlay(epoch)) {
+      return;
+    }
+
+    if (_shuffler.drawnCount == 0) {
+      // Treat "¡Corre y se va corriendo!" as a standalone opening callout
+      // outside of card #1's draw and countdown so card #1 is never skipped.
+      if (_settings.audioMode != AudioMode.mute) {
+        await _trackAudio(
+          _audioService.playCallout(
+            GritonCallout.correYSeVa,
+            mode: _settings.audioMode,
+          ),
+        );
+      }
+      if (!_isActiveAutoPlay(epoch)) {
+        return;
+      }
+    } else {
+      // Resuming mid-round: finish any currently playing clip cleanly, then
+      // run a reaction countdown before drawing the next card.
+      final inFlight = _activeAudioFuture;
+      if (inFlight != null) {
+        final sw = Stopwatch()..start();
+        await inFlight;
+        sw.stop();
+        if (!_isActiveAutoPlay(epoch)) {
+          return;
+        }
+        await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+      } else {
+        await _runCountdown(_settings.drawInterval, epoch);
+      }
+      if (!_isActiveAutoPlay(epoch)) {
+        return;
+      }
+    }
+
+    await _drawLoop(epoch);
+  }
+
+  Future<void> _continueAutoPlayAfterDraw(
+    LoteriaCard drawn,
+    int epoch, {
+    required bool playOpeningSequence,
+  }) async {
+    final sw = Stopwatch()..start();
+    await _trackAudio(
+      playOpeningSequence
+          ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
+          : _audioService.playCard(drawn, mode: _settings.audioMode),
+    );
+    sw.stop();
+    if (!_isActiveAutoPlay(epoch)) {
+      return;
+    }
+    if (_shuffler.isExhausted) {
+      pauseAutoPlay();
+      return;
+    }
+    await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+    if (!_isActiveAutoPlay(epoch)) {
+      return;
+    }
+    await _drawLoop(epoch);
+  }
+
+  Future<void> _resumeCountdownAndContinue(int epoch) async {
+    await _runCountdown(_settings.drawInterval, epoch);
+    if (!_isActiveAutoPlay(epoch)) {
+      return;
+    }
+    await _drawLoop(epoch);
+  }
+
+  Future<void> _drawLoop(int epoch) async {
+    while (_isActiveAutoPlay(epoch)) {
+      if (_shuffler.isExhausted) {
         pauseAutoPlay();
         return;
       }
-      final targetMs = _settings.drawInterval.inMilliseconds;
-      _elapsedTickMs += _progressTickInterval.inMilliseconds;
-      if (_elapsedTickMs >= targetMs) {
-        _elapsedTickMs = 0;
-        autoDrawProgress.value = 0.0;
-        _shuffler.drawNext();
-        if (_shuffler.isExhausted) {
-          pauseAutoPlay();
-        } else {
-          notifyListeners();
-        }
+      final nextCard = _shuffler.drawNext();
+      if (nextCard == null) {
+        pauseAutoPlay();
+        return;
+      }
+      autoDrawProgress.value = 0.0;
+      notifyListeners();
+
+      final sw = Stopwatch()..start();
+      await _trackAudio(
+        _audioService.playCard(nextCard, mode: _settings.audioMode),
+      );
+      sw.stop();
+      if (!_isActiveAutoPlay(epoch)) {
+        return;
+      }
+      if (_shuffler.isExhausted) {
+        pauseAutoPlay();
+        return;
+      }
+
+      await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+    }
+  }
+
+  Future<void> _runCountdown(Duration duration, int epoch) {
+    _cancelCountdown();
+    if (!_isActiveAutoPlay(epoch) || duration <= Duration.zero) {
+      return Future<void>.value();
+    }
+
+    final completer = Completer<void>();
+    _countdownCompleter = completer;
+    final targetMs = duration.inMilliseconds;
+    var elapsedMs = 0;
+
+    _countdownTimer = Timer.periodic(_progressTickInterval, (Timer timer) {
+      if (!_isActiveAutoPlay(epoch)) {
+        _cancelCountdown();
+        return;
+      }
+      elapsedMs += _progressTickInterval.inMilliseconds;
+      if (elapsedMs >= targetMs) {
+        _cancelCountdown();
       } else {
-        autoDrawProgress.value = (_elapsedTickMs / targetMs).clamp(0.0, 1.0);
+        autoDrawProgress.value = (elapsedMs / targetMs).clamp(0.0, 1.0);
       }
     });
+
+    return completer.future;
+  }
+
+  void _cancelCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+    autoDrawProgress.value = 0.0;
+    final completer = _countdownCompleter;
+    _countdownCompleter = null;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete();
+    }
   }
 
   DeckShuffler _rebuildShufflerPreservingProgress(
@@ -564,10 +794,14 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
-    _autoDrawTimer?.cancel();
+    _autoPlayEpoch++;
+    _cancelCountdown();
     unawaited(_entitlementsSub?.cancel());
     if (_ownsPurchaseService) {
       _purchaseService.dispose();
+    }
+    if (_ownsAudioService) {
+      unawaited(_audioService.dispose());
     }
     autoDrawProgress.dispose();
     super.dispose();

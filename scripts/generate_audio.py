@@ -1,0 +1,645 @@
+#!/usr/bin/env python3
+"""Generate Mexican Lotería Gritón audio clips (.m4a) using Gemini 3.8 Flash TTS.
+
+Two-step workflow:
+  1) Design & audition a custom es-MX Gritón voice (saves a reusable voice_... ID):
+       export GEMINI_API_KEY="your-key"   # or put GEMINI_API_KEY=... in repo .env
+       python3 scripts/generate_audio.py design-voice
+
+  2) Generate all 111 clips (54 names + 54 dichos + 3 callouts) from classic/deck.json:
+       python3 scripts/generate_audio.py generate --voice voice_abc123...
+
+  Helpful utilities:
+    - List voices already saved in your Gemini project:
+        python3 scripts/generate_audio.py list-voices
+    - Preview missing clips offline:
+        python3 scripts/generate_audio.py generate --voice voice_abc123... --dry-run
+    - Test cards 1-3 before running all 54:
+        python3 scripts/generate_audio.py generate --voice voice_abc123... --cards 1-3
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+APP_ROOT = REPO_ROOT / "app"
+DEFAULT_DECK_JSON = APP_ROOT / "assets" / "decks" / "classic" / "deck.json"
+DEFAULT_ENV_FILE = REPO_ROOT / ".env"
+
+DEFAULT_MODEL = "gemini-3.8-flash-tts"
+DEFAULT_TIMEOUT_SECONDS = 60.0
+
+DEFAULT_VOICE_PROMPT = (
+    "A warm, resonant, distinctive masculine voice in his 40s with a natural, "
+    "native central Mexican Spanish (es-MX) accent—never Spain or generic neutral "
+    "Latin American. Sounds like a charismatic, seasoned cantador de lotería "
+    "hosting a lively family gathering: conversational, culturally authentic, "
+    "playful, confident, and gently theatrical with natural Mexican picardía, "
+    "crisp diction, and a rhythmic, engaging cadence—never sounding commercial, "
+    "robotic, cartoonish, or like someone reading a script."
+)
+NAME_STYLE_INSTRUCTION = (
+    "high-energy, booming, jubilant Mexican bingo-night announcer calling out "
+    "a card name to a packed festive room, crisp clear triumphant projection, "
+    "rhythmic Chilango cantadito with strong drawn-out emphasis on the final word"
+)
+DICHO_STYLE_INSTRUCTION = (
+    "high-energy, booming, jubilant Mexican bingo-night announcer calling "
+    "Lotería to a packed festive room, crisp clear triumphant projection, "
+    "rhythmic Chilango cantadito with strong drawn-out emphasis on the final "
+    "word of each phrase"
+)
+CALLOUT_STYLE_INSTRUCTION = (
+    "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
+    "festive room, crisp clear triumphant projection, rhythmic Chilango "
+    "cantadito with strong drawn-out emphasis on the final word"
+)
+WIN_BUENAS_STYLE_INSTRUCTION = (
+    "ecstatic, thrilled, booming victory cheer shouting in sudden excitement "
+    "after winning a lively family game night, bright celebratory energy "
+    "jumping with pure joy, energetic Mexican Spanish exclamation"
+)
+WIN_LOTERIA_STYLE_INSTRUCTION = (
+    "ecstatic, explosive, overjoyed victory shout like yelling Yahtzee or "
+    "Bingo after winning the grand prize at a packed fiesta, loud bright "
+    "celebratory cheer bursting with pure excitement and a triumphant "
+    "drawn-out finish"
+)
+
+# Per-card delivery flavors (matched to the jubilant booming announcer tone—no comedic/laugh triggers).
+CARD_STYLE_OVERRIDES: dict[int, str] = {
+    3: "high-energy, booming, gallant, theatrical Mexican bingo-night announcer calling to a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
+    12: "high-energy, bold, booming, triumphant Mexican bingo-night announcer rallying a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
+    14: "high-energy, booming, dramatic, theatrical Mexican bingo-night announcer calling to a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
+}
+
+
+def format_name_transcript(name: str) -> str:
+    return f"¡{name}!"
+
+
+def format_dicho_transcript(
+    card_id: int,
+    name: str,
+    dicho: str,
+    *,
+    append_name: bool = True,
+) -> str:
+    del card_id
+    if append_name:
+        return f"{dicho} <short pause> ¡{name}!"
+    return dicho
+
+# Extra iconic game callouts stored under app/assets/audio/es_mx_callouts/.
+# Tuple: (key, transcript, relative_asset_path, style_instruction)
+EXTRA_CALLOUTS: list[tuple[str, str, str, str]] = [
+    (
+        "corre_y_se_va",
+        "¡Corre y se va corriendo!",
+        "assets/audio/es_mx_callouts/corre_y_se_va.m4a",
+        CALLOUT_STYLE_INSTRUCTION,
+    ),
+    (
+        "buenas",
+        "¡Buenas!",
+        "assets/audio/es_mx_callouts/buenas.m4a",
+        WIN_BUENAS_STYLE_INSTRUCTION,
+    ),
+    (
+        "loteria",
+        "¡Lotería!",
+        "assets/audio/es_mx_callouts/loteria.m4a",
+        WIN_LOTERIA_STYLE_INSTRUCTION,
+    ),
+]
+
+
+def log(message: str, *, err: bool = False) -> None:
+    print(message, file=sys.stderr if err else sys.stdout, flush=True)
+
+
+def load_dotenv_if_needed() -> None:
+    """Loads GEMINI_API_KEY from repo-root .env if not already in environment."""
+    if os.environ.get("GEMINI_API_KEY") or not DEFAULT_ENV_FILE.is_file():
+        return
+    for raw_line in DEFAULT_ENV_FILE.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key == "GEMINI_API_KEY" and val:
+            os.environ["GEMINI_API_KEY"] = val
+            return
+
+
+def parse_card_filter(spec: str | None) -> set[int] | None:
+    """Parses card ID specs like '1,2,5-10' into a set of ints."""
+    if not spec:
+        return None
+    selected: set[int] = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            start_s, end_s = part.split("-", 1)
+            start, end = int(start_s), int(end_s)
+            if start > end:
+                raise ValueError(f"Invalid card range '{part}': start > end.")
+            selected.update(range(start, end + 1))
+        else:
+            selected.add(int(part))
+    return selected
+
+
+def require_ffmpeg() -> None:
+    if shutil.which("ffmpeg") is None:
+        sys.exit("Error: 'ffmpeg' not found in PATH. Install with: brew install ffmpeg")
+
+
+def create_genai_client(*, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> Any:
+    load_dotenv_if_needed()
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        sys.exit(
+            "Error: GEMINI_API_KEY is not set.\n"
+            "Either run: export GEMINI_API_KEY=\"your-key\"\n"
+            "Or add GEMINI_API_KEY=your-key to .env (gitignored) in the repo root."
+        )
+    try:
+        from google import genai
+    except ImportError:
+        sys.exit(
+            "Error: 'google-genai' Python package is not installed.\n"
+            "Run: .venv/bin/pip install -r scripts/requirements.txt"
+        )
+    return genai.Client(
+        http_options={
+            "api_version": "v1beta",
+            "timeout": int(timeout * 1000),
+            "retry_options": {"attempts": 1},
+        }
+    )
+
+
+def encode_wav_to_m4a(wav_bytes: bytes, dest_path: Path, bitrate: str = "96k") -> None:
+    """Normalizes loudness and encodes 24 kHz WAV bytes to AAC .m4a atomically."""
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_m4a = dest_path.with_name(f".{dest_path.stem}.tmp.m4a")
+
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp_wav:
+        tmp_wav.write(wav_bytes)
+        tmp_wav_path = Path(tmp_wav.name)
+
+    try:
+        cmd = [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            str(tmp_wav_path),
+            "-af",
+            "loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-ac",
+            "1",
+            "-c:a",
+            "aac",
+            "-b:a",
+            bitrate,
+            "-movflags",
+            "+faststart",
+            str(tmp_m4a),
+        ]
+        subprocess.run(cmd, check=True)
+        tmp_m4a.replace(dest_path)
+    finally:
+        tmp_wav_path.unlink(missing_ok=True)
+        if tmp_m4a.exists():
+            tmp_m4a.unlink(missing_ok=True)
+
+
+def synthesize_clip(
+    client: Any,
+    *,
+    model: str,
+    voice: str,
+    text: str,
+    style: str,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    max_retries: int = 6,
+) -> bytes:
+    """Calls Gemini 3.8 Flash TTS via Interactions API with visible 429 backoff."""
+    backoff = 5.0
+    for attempt in range(1, max_retries + 1):
+        started = time.monotonic()
+        try:
+            interaction = client.interactions.create(
+                model=model,
+                store=False,
+                timeout=timeout,
+                input=[
+                    {
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": text,
+                                "annotations": [
+                                    {
+                                        "type": "speech_metadata",
+                                        "style": style,
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+                response_format={"type": "audio"},
+                generation_config={
+                    "speech_config": [
+                        {"voice": voice},
+                    ]
+                },
+            )
+            output_audio = getattr(interaction, "output_audio", None)
+            if not output_audio or not getattr(output_audio, "data", None):
+                raise RuntimeError("No audio payload returned in interaction.output_audio.")
+            elapsed = time.monotonic() - started
+            log(f"    synthesized in {elapsed:.1f}s")
+            return base64.b64decode(output_audio.data)
+        except Exception as exc:  # noqa: BLE001
+            elapsed = time.monotonic() - started
+            if attempt == max_retries:
+                raise
+            is_rate_limit = "429" in str(exc) or "rate" in type(exc).__name__.lower()
+            wait_s = max(backoff, 22.0) if is_rate_limit else backoff
+            reason = "rate limit (HTTP 429)" if is_rate_limit else str(exc)
+            log(
+                f"    attempt {attempt} hit {reason} after {elapsed:.1f}s; "
+                f"waiting {wait_s:.0f}s before retry...",
+                err=True,
+            )
+            time.sleep(wait_s)
+            backoff = min(backoff * 2.0, 60.0)
+    raise RuntimeError("Unreachable retry loop termination.")
+
+
+def cmd_list_voices(args: argparse.Namespace) -> int:
+    client = create_genai_client()
+    log("Fetching custom prompted voices from your Gemini project...")
+    response = client.voices.list(type="prompted", timeout=args.timeout)
+    voices = getattr(response, "voices", None) or list(response)
+    if not voices:
+        log("No saved prompted voices found.")
+        return 0
+    for v in voices:
+        vid = getattr(v, "id", getattr(v, "name", "?"))
+        display = getattr(v, "display_name", "")
+        lang = getattr(v, "language_code", "")
+        log(f"  {vid}  |  {display}  ({lang})")
+    return 0
+
+
+def _generate_audition_clips(
+    client: Any,
+    *,
+    model: str,
+    voice_id: str,
+    out_dir: Path,
+    bitrate: str,
+    timeout: float,
+) -> tuple[Path, Path]:
+    sample_name_m4a = out_dir / "audition_01_name.m4a"
+    sample_dicho_m4a = out_dir / "audition_01_dicho.m4a"
+
+    log("[2/3] Generating #01 El Gallo card-name audition...")
+    name_wav = synthesize_clip(
+        client,
+        model=model,
+        voice=voice_id,
+        text=format_name_transcript("El Gallo"),
+        style=NAME_STYLE_INSTRUCTION,
+        timeout=timeout,
+    )
+    encode_wav_to_m4a(name_wav, sample_name_m4a, bitrate=bitrate)
+    log(f"    saved: {sample_name_m4a}")
+
+    log("[3/3] Generating #01 El Gallo dicho audition...")
+    dicho_wav = synthesize_clip(
+        client,
+        model=model,
+        voice=voice_id,
+        text=format_dicho_transcript(
+            1,
+            "El Gallo",
+            "El que le cantó a San Pedro no le volverá a cantar.",
+        ),
+        style=DICHO_STYLE_INSTRUCTION,
+        timeout=timeout,
+    )
+    encode_wav_to_m4a(dicho_wav, sample_dicho_m4a, bitrate=bitrate)
+    log(f"    saved: {sample_dicho_m4a}")
+    return sample_name_m4a, sample_dicho_m4a
+
+
+def cmd_audition(args: argparse.Namespace) -> int:
+    require_ffmpeg()
+    client = create_genai_client(timeout=args.timeout)
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    log(f"[1/3] Using existing voice ID: {args.voice}")
+    sample_name_m4a, sample_dicho_m4a = _generate_audition_clips(
+        client,
+        model=args.model,
+        voice_id=args.voice,
+        out_dir=out_dir,
+        bitrate=args.bitrate,
+        timeout=args.timeout,
+    )
+    log("\nAudition on macOS with:")
+    log(f"  afplay {sample_name_m4a}")
+    log(f"  afplay {sample_dicho_m4a}")
+    return 0
+
+
+def cmd_design_voice(args: argparse.Namespace) -> int:
+    require_ffmpeg()
+    client = create_genai_client(timeout=args.timeout)
+
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    log(f"[1/3] Creating custom es-MX voice with {args.model} (timeout={args.timeout:.0f}s)...")
+    t0 = time.monotonic()
+    created_voice = client.voices.create(
+        store=True,
+        timeout=args.timeout,
+        voice={
+            "model": args.model,
+            "type": "prompted",
+            "display_name": args.display_name,
+            "gender": args.gender,
+            "language_code": "es-MX",
+            "prompted": {
+                "input": args.prompt,
+            },
+        },
+    )
+
+    voice_id = created_voice.id
+    (out_dir / "voice_id.txt").write_text(f"{voice_id}\n", encoding="utf-8")
+    log(f"    created voice ID: {voice_id} (in {time.monotonic() - t0:.1f}s)")
+    log(f"    saved voice ID to: {out_dir / 'voice_id.txt'}")
+
+    sample_audio = getattr(created_voice, "sample_audio", None)
+    if sample_audio and getattr(sample_audio, "data", None):
+        sample_wav = out_dir / "voice_sample.wav"
+        sample_wav.write_bytes(base64.b64decode(sample_audio.data))
+        log(f"    saved model preview: {sample_wav}")
+
+    # Brief pause so newly created voice_id propagates before first TTS synthesis.
+    time.sleep(2.0)
+
+    sample_name_m4a, sample_dicho_m4a = _generate_audition_clips(
+        create_genai_client(timeout=args.timeout),
+        model=args.model,
+        voice_id=voice_id,
+        out_dir=out_dir,
+        bitrate=args.bitrate,
+        timeout=args.timeout,
+    )
+
+    log("\nAudition on macOS with:")
+    log(f"  afplay {sample_name_m4a}")
+    log(f"  afplay {sample_dicho_m4a}")
+    log("\nWhen you love the voice, generate all 111 clips with:")
+    log(f"  .venv/bin/python3 scripts/generate_audio.py generate --voice {voice_id}")
+    return 0
+
+
+def cmd_generate(args: argparse.Namespace) -> int:
+    deck_path = Path(args.deck).expanduser().resolve()
+    if not deck_path.is_file():
+        sys.exit(f"Error: deck.json not found at {deck_path}")
+
+    deck_data = json.loads(deck_path.read_text(encoding="utf-8"))
+    cards: list[dict[str, Any]] = deck_data.get("cards", [])
+    card_filter = parse_card_filter(args.cards)
+    if card_filter is not None:
+        cards = [c for c in cards if c["id"] in card_filter]
+
+    if not cards and args.tracks != "callouts":
+        log("No matching cards found.")
+        return 0
+
+    tasks: list[tuple[str, str, str, str, Path]] = []
+    if args.tracks in ("names", "dichos", "both", "all"):
+        for card in cards:
+            card_id = int(card["id"])
+            name = str(card["name"])
+            dicho = str(card["dicho"])
+
+            if args.tracks in ("names", "both", "all"):
+                dest = APP_ROOT / card["audioNamePath"]
+                card_style = CARD_STYLE_OVERRIDES.get(
+                    card_id,
+                    NAME_STYLE_INSTRUCTION,
+                )
+                tasks.append(
+                    (
+                        f"#{card_id:02d}",
+                        "name",
+                        format_name_transcript(name),
+                        card_style,
+                        dest,
+                    )
+                )
+            if args.tracks in ("dichos", "both", "all"):
+                dest = APP_ROOT / card["audioDichoPath"]
+                spoken_dicho = format_dicho_transcript(
+                    card_id,
+                    name,
+                    dicho,
+                    append_name=args.append_name_to_dicho,
+                )
+                card_style = CARD_STYLE_OVERRIDES.get(
+                    card_id,
+                    DICHO_STYLE_INSTRUCTION,
+                )
+                tasks.append(
+                    (f"#{card_id:02d}", "dicho", spoken_dicho, card_style, dest)
+                )
+
+    if args.tracks == "callouts" or (args.tracks == "all" and card_filter is None):
+        for callout_key, text, rel_path, callout_style in EXTRA_CALLOUTS:
+            tasks.append(
+                (
+                    callout_key,
+                    "callout",
+                    text,
+                    callout_style,
+                    APP_ROOT / rel_path,
+                )
+            )
+
+    pending = [t for t in tasks if args.force or not t[4].exists()]
+    skipped = len(tasks) - len(pending)
+
+    log(
+        f"Deck: {deck_data.get('name', deck_path.name)} | "
+        f"voice={args.voice} | model={args.model}"
+    )
+    log(
+        f"Clips: {len(pending)} to generate, {skipped} already exist "
+        f"({'--force enabled' if args.force else 'resumable'})"
+    )
+
+    if args.dry_run:
+        for label, kind, text, _, dest in pending[:15]:
+            log(f"  plan  {label:<14s} [{kind:7s}] -> {dest.relative_to(REPO_ROOT)} | {text}")
+        if len(pending) > 15:
+            log(f"  ... and {len(pending) - 15} more clip(s).")
+        return 0
+
+    if not pending:
+        log("All requested clips already exist. Pass --force to regenerate.")
+        return 0
+
+    require_ffmpeg()
+    client = create_genai_client()
+
+    generated = 0
+    for idx, (label, kind, text, style, dest) in enumerate(pending, start=1):
+        log(f"[{idx}/{len(pending)}] {label} ({kind}) -> {dest.name} ...")
+        wav_bytes = synthesize_clip(
+            client,
+            model=args.model,
+            voice=args.voice,
+            text=text,
+            style=style,
+            timeout=args.timeout,
+        )
+        encode_wav_to_m4a(wav_bytes, dest, bitrate=args.bitrate)
+        size_kb = dest.stat().st_size / 1024.0
+        log(f"    saved {dest.relative_to(REPO_ROOT)} ({size_kb:.1f} KB)")
+        generated += 1
+        if idx < len(pending) and args.delay > 0:
+            time.sleep(args.delay)
+
+    log(f"\nDone! Generated {generated} clip(s), skipped {skipped}.")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="Generate Lotería Mexicana Gritón .m4a audio clips with Gemini 3.8 Flash TTS."
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_list = sub.add_parser(
+        "list-voices",
+        help="List custom prompted voices saved in your Gemini project.",
+    )
+    p_list.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    p_list.set_defaults(func=cmd_list_voices)
+
+    p_audition = sub.add_parser(
+        "audition",
+        help="Generate #01 El Gallo name + dicho audition clips for an existing voice ID.",
+    )
+    p_audition.add_argument("--voice", required=True)
+    p_audition.add_argument("--model", default=DEFAULT_MODEL)
+    p_audition.add_argument("--bitrate", default="96k")
+    p_audition.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    p_audition.add_argument("--out-dir", default="/tmp/loteria_griton_audition")
+    p_audition.set_defaults(func=cmd_audition)
+
+    p_design = sub.add_parser(
+        "design-voice",
+        help="Create and audition a persistent es-MX Gritón voice via Voice Design.",
+    )
+    p_design.add_argument("--model", default=DEFAULT_MODEL)
+    p_design.add_argument("--display-name", default="Cantador de Lotería MX")
+    p_design.add_argument("--gender", choices=("male", "female"), default="male")
+    p_design.add_argument("--prompt", default=DEFAULT_VOICE_PROMPT)
+    p_design.add_argument("--bitrate", default="96k")
+    p_design.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    p_design.add_argument(
+        "--out-dir",
+        default="/tmp/loteria_griton_audition",
+        help="Directory to write audition WAV/M4A files (default: /tmp/loteria_griton_audition)",
+    )
+    p_design.set_defaults(func=cmd_design_voice)
+
+    p_gen = sub.add_parser(
+        "generate",
+        help="Batch-generate card name, dicho, and callout .m4a clips from deck.json.",
+    )
+    p_gen.add_argument(
+        "--voice",
+        required=True,
+        help="Designed voice ID (voice_...) from design-voice, or a prebuilt voice name (e.g. Puck, Kore).",
+    )
+    p_gen.add_argument("--model", default=DEFAULT_MODEL)
+    p_gen.add_argument("--deck", default=str(DEFAULT_DECK_JSON))
+    p_gen.add_argument(
+        "--tracks",
+        choices=("names", "dichos", "both", "callouts", "all"),
+        default="all",
+        help="Tracks to generate: names, dichos, both, callouts (3 extra), or all (111 total; default: all)",
+    )
+    p_gen.add_argument(
+        "--cards",
+        default=None,
+        help="Optional card ID subset, e.g. '1-5' or '1,26,38' (default: all 54)",
+    )
+    p_gen.add_argument(
+        "--append-name-to-dicho",
+        action="store_true",
+        default=True,
+        help="Finish each dicho clip by announcing the card name (default: true)",
+    )
+    p_gen.add_argument(
+        "--no-append-name-to-dicho",
+        dest="append_name_to_dicho",
+        action="store_false",
+        help="Recite only the dicho verse without appending the card name",
+    )
+    p_gen.add_argument("--bitrate", default="96k")
+    p_gen.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
+    p_gen.add_argument(
+        "--delay",
+        type=float,
+        default=0.75,
+        help="Seconds to pause between API requests to avoid rate limits (default: 0.75)",
+    )
+    p_gen.add_argument("--force", action="store_true", help="Overwrite existing .m4a clips")
+    p_gen.add_argument("--dry-run", action="store_true", help="Preview clips without calling API")
+    p_gen.set_defaults(func=cmd_generate)
+
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

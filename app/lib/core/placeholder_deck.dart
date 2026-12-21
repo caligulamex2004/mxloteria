@@ -31,8 +31,8 @@ class PlaceholderDeckFactory {
         name: 'Carta $padded',
         dicho: 'Dicho de prueba para la carta $padded.',
         imagePath: 'assets/decks/$deckId/$padded.webp',
-        audioNamePath: 'assets/audio/es_mx_names/$padded.ogg',
-        audioDichoPath: 'assets/audio/es_mx_dichos/$padded.ogg',
+        audioNamePath: 'assets/audio/es_mx_names/$padded.m4a',
+        audioDichoPath: 'assets/audio/es_mx_dichos/$padded.m4a',
         isPlaceholder: true,
       );
     });

@@ -142,7 +142,7 @@ class SettingsPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Choose whether Gritón speaks the full dicho, card name only, or stays muted (voice clips coming soon).',
+                      'Choose whether Gritón speaks the full dicho, card name only, or stays muted.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

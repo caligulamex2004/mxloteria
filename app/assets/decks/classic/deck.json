@@ -10,432 +10,432 @@
       "name": "El Gallo",
       "dicho": "El que le cantó a San Pedro no le volverá a cantar.",
       "imagePath": "assets/decks/classic/01.webp",
-      "audioNamePath": "assets/audio/es_mx_names/01.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/01.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/01.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/01.m4a"
     },
     {
       "id": 2,
       "name": "El Diablito",
       "dicho": "Pórtate bien cuatito, si no te lleva el coloradito.",
       "imagePath": "assets/decks/classic/02.webp",
-      "audioNamePath": "assets/audio/es_mx_names/02.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/02.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/02.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/02.m4a"
     },
     {
       "id": 3,
       "name": "La Dama",
       "dicho": "Puliendo el paso, por toda la calle real.",
       "imagePath": "assets/decks/classic/03.webp",
-      "audioNamePath": "assets/audio/es_mx_names/03.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/03.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/03.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/03.m4a"
     },
     {
       "id": 4,
       "name": "El Catrín",
       "dicho": "Don Ferruco en la alameda, su bastón quería tirar.",
       "imagePath": "assets/decks/classic/04.webp",
-      "audioNamePath": "assets/audio/es_mx_names/04.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/04.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/04.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/04.m4a"
     },
     {
       "id": 5,
       "name": "El Paraguas",
       "dicho": "Para el sol y para el agua.",
       "imagePath": "assets/decks/classic/05.webp",
-      "audioNamePath": "assets/audio/es_mx_names/05.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/05.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/05.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/05.m4a"
     },
     {
       "id": 6,
       "name": "La Sirena",
       "dicho": "Con los cantos de sirena, no te vayas a marear.",
       "imagePath": "assets/decks/classic/06.webp",
-      "audioNamePath": "assets/audio/es_mx_names/06.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/06.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/06.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/06.m4a"
     },
     {
       "id": 7,
       "name": "La Escalera",
       "dicho": "Súbeme paso a pasito, no quieras pegar brinquitos.",
       "imagePath": "assets/decks/classic/07.webp",
-      "audioNamePath": "assets/audio/es_mx_names/07.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/07.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/07.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/07.m4a"
     },
     {
       "id": 8,
       "name": "La Botella",
       "dicho": "La herramienta del borracho.",
       "imagePath": "assets/decks/classic/08.webp",
-      "audioNamePath": "assets/audio/es_mx_names/08.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/08.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/08.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/08.m4a"
     },
     {
       "id": 9,
       "name": "El Barril",
       "dicho": "Tanto bebió el albañil, que quedó como barril.",
       "imagePath": "assets/decks/classic/09.webp",
-      "audioNamePath": "assets/audio/es_mx_names/09.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/09.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/09.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/09.m4a"
     },
     {
       "id": 10,
       "name": "El Árbol",
       "dicho": "El que a buen árbol se arrima, buena sombra le cobija.",
       "imagePath": "assets/decks/classic/10.webp",
-      "audioNamePath": "assets/audio/es_mx_names/10.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/10.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/10.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/10.m4a"
     },
     {
       "id": 11,
       "name": "El Melón",
       "dicho": "Me lo das o me lo quitas.",
       "imagePath": "assets/decks/classic/11.webp",
-      "audioNamePath": "assets/audio/es_mx_names/11.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/11.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/11.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/11.m4a"
     },
     {
       "id": 12,
       "name": "El Valiente",
       "dicho": "Por qué le corres cobarde, trayendo tan buen puñal.",
       "imagePath": "assets/decks/classic/12.webp",
-      "audioNamePath": "assets/audio/es_mx_names/12.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/12.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/12.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/12.m4a"
     },
     {
       "id": 13,
       "name": "El Gorrito",
       "dicho": "Ponle su gorrito al nene, no se nos vaya a resfriar.",
       "imagePath": "assets/decks/classic/13.webp",
-      "audioNamePath": "assets/audio/es_mx_names/13.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/13.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/13.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/13.m4a"
     },
     {
       "id": 14,
       "name": "La Muerte",
       "dicho": "La muerte tilica y flaca.",
       "imagePath": "assets/decks/classic/14.webp",
-      "audioNamePath": "assets/audio/es_mx_names/14.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/14.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/14.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/14.m4a"
     },
     {
       "id": 15,
       "name": "La Pera",
       "dicho": "El que espera, desespera.",
       "imagePath": "assets/decks/classic/15.webp",
-      "audioNamePath": "assets/audio/es_mx_names/15.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/15.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/15.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/15.m4a"
     },
     {
       "id": 16,
       "name": "La Bandera",
       "dicho": "Verde, blanco y colorado, la bandera del soldado.",
       "imagePath": "assets/decks/classic/16.webp",
-      "audioNamePath": "assets/audio/es_mx_names/16.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/16.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/16.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/16.m4a"
     },
     {
       "id": 17,
       "name": "El Bandolón",
       "dicho": "Tocando su bandolón, está el mariachi Simón.",
       "imagePath": "assets/decks/classic/17.webp",
-      "audioNamePath": "assets/audio/es_mx_names/17.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/17.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/17.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/17.m4a"
     },
     {
       "id": 18,
       "name": "El Violoncello",
       "dicho": "Creciendo se fue hasta el cielo, y como no fue violín, tuvo que ser violoncello.",
       "imagePath": "assets/decks/classic/18.webp",
-      "audioNamePath": "assets/audio/es_mx_names/18.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/18.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/18.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/18.m4a"
     },
     {
       "id": 19,
       "name": "La Garza",
       "dicho": "Al otro lado del río tengo mi banco de arena, donde se sienta mi chata pico de garza morena.",
       "imagePath": "assets/decks/classic/19.webp",
-      "audioNamePath": "assets/audio/es_mx_names/19.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/19.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/19.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/19.m4a"
     },
     {
       "id": 20,
       "name": "El Pájaro",
       "dicho": "Tú me traes a puros brincos, como pájaro en la rama.",
       "imagePath": "assets/decks/classic/20.webp",
-      "audioNamePath": "assets/audio/es_mx_names/20.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/20.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/20.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/20.m4a"
     },
     {
       "id": 21,
       "name": "La Mano",
       "dicho": "La mano de un criminal.",
       "imagePath": "assets/decks/classic/21.webp",
-      "audioNamePath": "assets/audio/es_mx_names/21.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/21.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/21.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/21.m4a"
     },
     {
       "id": 22,
       "name": "La Bota",
       "dicho": "Una bota igual que la otra.",
       "imagePath": "assets/decks/classic/22.webp",
-      "audioNamePath": "assets/audio/es_mx_names/22.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/22.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/22.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/22.m4a"
     },
     {
       "id": 23,
       "name": "La Luna",
       "dicho": "El farol de los enamorados.",
       "imagePath": "assets/decks/classic/23.webp",
-      "audioNamePath": "assets/audio/es_mx_names/23.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/23.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/23.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/23.m4a"
     },
     {
       "id": 24,
       "name": "El Cotorro",
       "dicho": "Cotorro cotorro saca la pata, y empiézame a platicar.",
       "imagePath": "assets/decks/classic/24.webp",
-      "audioNamePath": "assets/audio/es_mx_names/24.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/24.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/24.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/24.m4a"
     },
     {
       "id": 25,
       "name": "El Borracho",
       "dicho": "A qué borracho tan necio, ya no lo puedo aguantar.",
       "imagePath": "assets/decks/classic/25.webp",
-      "audioNamePath": "assets/audio/es_mx_names/25.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/25.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/25.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/25.m4a"
     },
     {
       "id": 26,
       "name": "El Negrito",
       "dicho": "Con sombrero de palma y paso elegante, saluda con orgullo a todo caminante.",
       "imagePath": "assets/decks/classic/26.webp",
-      "audioNamePath": "assets/audio/es_mx_names/26.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/26.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/26.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/26.m4a"
     },
     {
       "id": 27,
       "name": "El Corazón",
       "dicho": "No me extrañes corazón, que regreso en el camión.",
       "imagePath": "assets/decks/classic/27.webp",
-      "audioNamePath": "assets/audio/es_mx_names/27.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/27.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/27.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/27.m4a"
     },
     {
       "id": 28,
       "name": "La Sandía",
       "dicho": "La barriga que Juan tenía, era empacho de sandía.",
       "imagePath": "assets/decks/classic/28.webp",
-      "audioNamePath": "assets/audio/es_mx_names/28.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/28.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/28.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/28.m4a"
     },
     {
       "id": 29,
       "name": "El Tambor",
       "dicho": "No te arrugues cuero viejo, que te quiero pa' tambor.",
       "imagePath": "assets/decks/classic/29.webp",
-      "audioNamePath": "assets/audio/es_mx_names/29.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/29.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/29.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/29.m4a"
     },
     {
       "id": 30,
       "name": "El Camarón",
       "dicho": "Camarón que se duerme, se lo lleva la corriente.",
       "imagePath": "assets/decks/classic/30.webp",
-      "audioNamePath": "assets/audio/es_mx_names/30.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/30.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/30.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/30.m4a"
     },
     {
       "id": 31,
       "name": "Las Jaras",
       "dicho": "Las jaras del indio Adán, donde pegan, dan.",
       "imagePath": "assets/decks/classic/31.webp",
-      "audioNamePath": "assets/audio/es_mx_names/31.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/31.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/31.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/31.m4a"
     },
     {
       "id": 32,
       "name": "El Músico",
       "dicho": "El músico trompa de hule, ya no me quiere tocar.",
       "imagePath": "assets/decks/classic/32.webp",
-      "audioNamePath": "assets/audio/es_mx_names/32.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/32.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/32.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/32.m4a"
     },
     {
       "id": 33,
       "name": "La Araña",
       "dicho": "Atarántamela a palos, no me la dejes llegar.",
       "imagePath": "assets/decks/classic/33.webp",
-      "audioNamePath": "assets/audio/es_mx_names/33.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/33.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/33.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/33.m4a"
     },
     {
       "id": 34,
       "name": "El Soldado",
       "dicho": "Uno, dos y tres, el soldado p'al cuartel.",
       "imagePath": "assets/decks/classic/34.webp",
-      "audioNamePath": "assets/audio/es_mx_names/34.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/34.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/34.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/34.m4a"
     },
     {
       "id": 35,
       "name": "La Estrella",
       "dicho": "La guía de los marineros.",
       "imagePath": "assets/decks/classic/35.webp",
-      "audioNamePath": "assets/audio/es_mx_names/35.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/35.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/35.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/35.m4a"
     },
     {
       "id": 36,
       "name": "El Cazo",
       "dicho": "El caso que te hago es poco.",
       "imagePath": "assets/decks/classic/36.webp",
-      "audioNamePath": "assets/audio/es_mx_names/36.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/36.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/36.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/36.m4a"
     },
     {
       "id": 37,
       "name": "El Mundo",
       "dicho": "Este mundo es una bola, y nosotros un balón.",
       "imagePath": "assets/decks/classic/37.webp",
-      "audioNamePath": "assets/audio/es_mx_names/37.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/37.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/37.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/37.m4a"
     },
     {
       "id": 38,
       "name": "El Apache",
       "dicho": "Guerrero libre de la sierra y el desierto, camina con paso firme y espíritu despierto.",
       "imagePath": "assets/decks/classic/38.webp",
-      "audioNamePath": "assets/audio/es_mx_names/38.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/38.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/38.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/38.m4a"
     },
     {
       "id": 39,
       "name": "El Nopal",
       "dicho": "Al nopal lo van a ver, nomás cuando tiene tunas.",
       "imagePath": "assets/decks/classic/39.webp",
-      "audioNamePath": "assets/audio/es_mx_names/39.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/39.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/39.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/39.m4a"
     },
     {
       "id": 40,
       "name": "El Alacrán",
       "dicho": "El que con la cola pica, le dan una paliza.",
       "imagePath": "assets/decks/classic/40.webp",
-      "audioNamePath": "assets/audio/es_mx_names/40.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/40.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/40.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/40.m4a"
     },
     {
       "id": 41,
       "name": "La Rosa",
       "dicho": "Rosita, Rosaura, ven que te quiero ahora.",
       "imagePath": "assets/decks/classic/41.webp",
-      "audioNamePath": "assets/audio/es_mx_names/41.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/41.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/41.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/41.m4a"
     },
     {
       "id": 42,
       "name": "La Calavera",
       "dicho": "Al pasar por el panteón, me encontré un calaverón.",
       "imagePath": "assets/decks/classic/42.webp",
-      "audioNamePath": "assets/audio/es_mx_names/42.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/42.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/42.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/42.m4a"
     },
     {
       "id": 43,
       "name": "La Campana",
       "dicho": "Tú con la campana y yo con tu hermana.",
       "imagePath": "assets/decks/classic/43.webp",
-      "audioNamePath": "assets/audio/es_mx_names/43.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/43.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/43.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/43.m4a"
     },
     {
       "id": 44,
       "name": "El Cantarito",
       "dicho": "Tanto va el cántaro al agua, que se quiebra y te moja las enaguas.",
       "imagePath": "assets/decks/classic/44.webp",
-      "audioNamePath": "assets/audio/es_mx_names/44.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/44.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/44.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/44.m4a"
     },
     {
       "id": 45,
       "name": "El Venado",
       "dicho": "Saltando va buscando, pero no ve nada.",
       "imagePath": "assets/decks/classic/45.webp",
-      "audioNamePath": "assets/audio/es_mx_names/45.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/45.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/45.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/45.m4a"
     },
     {
       "id": 46,
       "name": "El Sol",
       "dicho": "La cobija de los pobres.",
       "imagePath": "assets/decks/classic/46.webp",
-      "audioNamePath": "assets/audio/es_mx_names/46.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/46.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/46.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/46.m4a"
     },
     {
       "id": 47,
       "name": "La Corona",
       "dicho": "El sombrero de los reyes.",
       "imagePath": "assets/decks/classic/47.webp",
-      "audioNamePath": "assets/audio/es_mx_names/47.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/47.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/47.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/47.m4a"
     },
     {
       "id": 48,
       "name": "La Chalupa",
       "dicho": "Rema que rema Lupita, sentada en su chalupita.",
       "imagePath": "assets/decks/classic/48.webp",
-      "audioNamePath": "assets/audio/es_mx_names/48.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/48.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/48.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/48.m4a"
     },
     {
       "id": 49,
       "name": "El Pino",
       "dicho": "Fresco y oloroso, en todo tiempo hermoso.",
       "imagePath": "assets/decks/classic/49.webp",
-      "audioNamePath": "assets/audio/es_mx_names/49.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/49.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/49.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/49.m4a"
     },
     {
       "id": 50,
       "name": "El Pescado",
       "dicho": "El que por la boca muere, aunque mudo fuere.",
       "imagePath": "assets/decks/classic/50.webp",
-      "audioNamePath": "assets/audio/es_mx_names/50.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/50.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/50.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/50.m4a"
     },
     {
       "id": 51,
       "name": "La Palma",
       "dicho": "Palmero sube a la palma y bájame un coco real.",
       "imagePath": "assets/decks/classic/51.webp",
-      "audioNamePath": "assets/audio/es_mx_names/51.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/51.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/51.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/51.m4a"
     },
     {
       "id": 52,
       "name": "La Maceta",
       "dicho": "El que nace pa' maceta, no sale del corredor.",
       "imagePath": "assets/decks/classic/52.webp",
-      "audioNamePath": "assets/audio/es_mx_names/52.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/52.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/52.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/52.m4a"
     },
     {
       "id": 53,
       "name": "El Arpa",
       "dicho": "Arpa vieja de mi suegra, ya no sirves pa' tocar.",
       "imagePath": "assets/decks/classic/53.webp",
-      "audioNamePath": "assets/audio/es_mx_names/53.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/53.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/53.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/53.m4a"
     },
     {
       "id": 54,
       "name": "La Rana",
       "dicho": "Al ver a la verde rana, qué brinco pegó tu hermana.",
       "imagePath": "assets/decks/classic/54.webp",
-      "audioNamePath": "assets/audio/es_mx_names/54.ogg",
-      "audioDichoPath": "assets/audio/es_mx_dichos/54.ogg"
+      "audioNamePath": "assets/audio/es_mx_names/54.m4a",
+      "audioDichoPath": "assets/audio/es_mx_dichos/54.m4a"
     }
   ]
 }

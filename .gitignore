@@ -6,9 +6,16 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Temp image optimization artifacts
+# Local secrets, Python tooling & temp media optimization artifacts
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
 *.tmp.webp
 *.tmp.png
+*.tmp.m4a
+*.tmp.wav
 
 # Keep premium/paid deck artwork & manifests off the public GitHub repository
 # (only the free `classic` deck and folder `.gitkeep` placeholders are tracked)

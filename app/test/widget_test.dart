@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/main.dart';
+import 'package:mxloteria/services/audio_service.dart';
 import 'package:mxloteria/services/settings_storage.dart';
 import 'package:mxloteria/theme/app_theme.dart';
 import 'package:mxloteria/widgets/loteria_card_widget.dart';
@@ -30,6 +31,7 @@ Future<void> _pumpLoteriaApp(WidgetTester tester) async {
       randomSeed: 42,
       deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
       settingsStorage: InMemorySettingsStorage(),
+      audioService: NoopAudioService(),
     ),
   );
   await tester.pumpAndSettle();
