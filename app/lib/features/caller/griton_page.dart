@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
 import '../../models/models.dart';
+import '../../services/tv_cast_server.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
 import 'called_history_sheet.dart';
 import 'griton_card_back.dart';
 import 'griton_fullscreen_page.dart';
+import 'tv_cast_sheet.dart';
 
 /// Main **Gritón** (caller) tab with manual draw, Play/Pause auto-draw timer,
 /// subtle 220ms card transitions, haptics, recent cards strip, and full-screen
@@ -19,6 +21,13 @@ class GritonPage extends StatelessWidget {
   });
 
   final GameController controller;
+
+  static const List<Duration> _quickSpeedOptions = <Duration>[
+    Duration(seconds: 3),
+    Duration(seconds: 4),
+    Duration(seconds: 6),
+    Duration(seconds: 8),
+  ];
 
   void _drawWithHaptics() {
     HapticFeedback.lightImpact();
@@ -92,6 +101,30 @@ class GritonPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
+                  ValueListenableBuilder<TvCastStatus>(
+                    valueListenable: controller.tvCastStatus,
+                    builder: (BuildContext context, TvCastStatus castStatus, _) {
+                      return IconButton(
+                        key: const Key('griton_tv_cast_button'),
+                        tooltip: castStatus.isRunning
+                            ? 'TV Cast Live'
+                            : 'Cast to TV',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          showTvCastSheet(context, controller: controller);
+                        },
+                        icon: Icon(
+                          castStatus.isRunning
+                              ? Icons.cast_connected
+                              : Icons.cast,
+                          color: castStatus.isRunning
+                              ? AppTheme.vermilion
+                              : null,
+                        ),
+                      );
+                    },
                   ),
                   IconButton(
                     key: const Key('griton_fullscreen_button'),
@@ -257,7 +290,28 @@ class GritonPage extends StatelessWidget {
                               ?.copyWith(color: colorScheme.onSurfaceVariant),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          _QuickAudioModePill(
+                            audioMode: controller.settings.audioMode,
+                            onSelected: (AudioMode mode) {
+                              HapticFeedback.selectionClick();
+                              controller.setAudioMode(mode);
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          _QuickSpeedPill(
+                            currentInterval: controller.settings.drawInterval,
+                            options: _quickSpeedOptions,
+                            onSelected: (Duration interval) {
+                              HapticFeedback.selectionClick();
+                              controller.setDrawInterval(interval);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       Row(
                         children: [
                           Expanded(
@@ -407,6 +461,180 @@ class _RecentCardsStrip extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickAudioModePill extends StatelessWidget {
+  const _QuickAudioModePill({
+    required this.audioMode,
+    required this.onSelected,
+  });
+
+  final AudioMode audioMode;
+  final ValueChanged<AudioMode> onSelected;
+
+  IconData _iconFor(AudioMode mode) {
+    return switch (mode) {
+      AudioMode.dicho => Icons.record_voice_over_outlined,
+      AudioMode.nameOnly => Icons.volume_up_outlined,
+      AudioMode.mute => Icons.volume_off_outlined,
+    };
+  }
+
+  String _shortLabelFor(AudioMode mode) {
+    return switch (mode) {
+      AudioMode.dicho => 'Dicho',
+      AudioMode.nameOnly => 'Name Only',
+      AudioMode.mute => 'Muted',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final isMuted = audioMode == AudioMode.mute;
+
+    return PopupMenuButton<AudioMode>(
+      key: const Key('griton_quick_audio_button'),
+      tooltip: 'Quick Audio Mode',
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) {
+        return AudioMode.values.map((AudioMode mode) {
+          final selected = mode == audioMode;
+          return PopupMenuItem<AudioMode>(
+            key: Key('quick_audio_option_${mode.name}'),
+            value: mode,
+            child: Row(
+              children: [
+                Icon(
+                  _iconFor(mode),
+                  size: 18,
+                  color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(mode.label)),
+                if (selected)
+                  Icon(Icons.check, size: 18, color: colorScheme.primary),
+              ],
+            ),
+          );
+        }).toList(growable: false);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppTheme.linenMat.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppTheme.hairlineBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              _iconFor(audioMode),
+              size: 15,
+              color: isMuted
+                  ? colorScheme.onSurfaceVariant
+                  : colorScheme.primary,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              _shortLabelFor(audioMode),
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: isMuted
+                        ? colorScheme.onSurfaceVariant
+                        : AppTheme.deepInk,
+                  ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickSpeedPill extends StatelessWidget {
+  const _QuickSpeedPill({
+    required this.currentInterval,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final Duration currentInterval;
+  final List<Duration> options;
+  final ValueChanged<Duration> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return PopupMenuButton<Duration>(
+      key: const Key('griton_quick_speed_button'),
+      tooltip: 'Quick Auto-Draw Speed',
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) {
+        return options.map((Duration duration) {
+          final selected = duration == currentInterval;
+          return PopupMenuItem<Duration>(
+            key: Key('quick_speed_option_${duration.inSeconds}s'),
+            value: duration,
+            child: Row(
+              children: [
+                Icon(
+                  Icons.timer_outlined,
+                  size: 18,
+                  color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${duration.inSeconds} seconds')),
+                if (selected)
+                  Icon(Icons.check, size: 18, color: colorScheme.primary),
+              ],
+            ),
+          );
+        }).toList(growable: false);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppTheme.linenMat.withValues(alpha: 0.75),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: AppTheme.hairlineBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.timer_outlined,
+              size: 15,
+              color: colorScheme.primary,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              '${currentInterval.inSeconds}s',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.deepInk,
+                    fontFeatures: AppTheme.tabularFigures,
+                  ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.arrow_drop_down,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }

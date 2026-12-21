@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mxloteria/core/core.dart';
+import 'package:mxloteria/features/settings/win_pattern_mini_grid.dart';
 import 'package:mxloteria/main.dart';
 import 'package:mxloteria/services/audio_service.dart';
 import 'package:mxloteria/services/settings_storage.dart';
+import 'package:mxloteria/services/tv_cast_server.dart';
+import 'package:mxloteria/services/wakelock_service.dart';
 import 'package:mxloteria/theme/app_theme.dart';
 import 'package:mxloteria/widgets/loteria_card_widget.dart';
 
@@ -32,6 +35,8 @@ Future<void> _pumpLoteriaApp(WidgetTester tester) async {
       deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
       settingsStorage: InMemorySettingsStorage(),
       audioService: NoopAudioService(),
+      wakelockService: const NoopWakelockService(),
+      tvCastService: NoopTvCastService(),
     ),
   );
   await tester.pumpAndSettle();
@@ -240,5 +245,51 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Gritón quick audio/speed controls, TV Cast sheet, and Settings win diagrams work',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    // Quick audio mode menu switches Dicho -> Name Only right from Gritón.
+    expect(find.byKey(const Key('griton_quick_audio_button')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('griton_quick_audio_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick_audio_option_nameOnly')));
+    await tester.pumpAndSettle();
+    expect(find.text('Name Only'), findsOneWidget);
+
+    // Quick speed menu switches 4s -> 6s right from Gritón.
+    await tester.tap(find.byKey(const Key('griton_quick_speed_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick_speed_option_6s')));
+    await tester.pumpAndSettle();
+    expect(find.text('6s'), findsOneWidget);
+
+    // Open Cast to TV sheet and start/stop local cast server cleanly.
+    await tester.tap(find.byKey(const Key('griton_tv_cast_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tv_cast_sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('tv_cast_toggle_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tv_cast_url_text')), findsOneWidget);
+    expect(find.text('Stop TV Cast'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('tv_cast_toggle_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Start Local TV Cast'), findsOneWidget);
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Settings displays visual 4x4 WinPatternMiniGrid diagrams for all 5 selectable patterns.
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('win_pattern_chip_fullBoard')),
+      250,
+    );
+    expect(find.byType(WinPatternMiniGrid), findsNWidgets(5));
   });
 }

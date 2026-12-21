@@ -2,20 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
+import '../../services/tv_cast_server.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
 import 'called_history_sheet.dart';
 import 'griton_card_back.dart';
+import 'tv_cast_sheet.dart';
 
 /// Distraction-free full-screen Gritón calling view on a neutral **Warm
 /// Charcoal Spotlight (`#181512`)** so the active card glows across a room.
-class GritonFullscreenPage extends StatelessWidget {
+class GritonFullscreenPage extends StatefulWidget {
   const GritonFullscreenPage({
     super.key,
     required this.controller,
   });
 
   final GameController controller;
+
+  @override
+  State<GritonFullscreenPage> createState() => _GritonFullscreenPageState();
+}
+
+class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
+  GameController get controller => widget.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller.setFullscreenSpotlightActive(true);
+  }
+
+  @override
+  void dispose() {
+    controller.setFullscreenSpotlightActive(false);
+    super.dispose();
+  }
 
   void _drawWithHaptics() {
     HapticFeedback.lightImpact();
@@ -67,6 +88,28 @@ class GritonFullscreenPage extends StatelessWidget {
                 ),
               ),
               actions: [
+                ValueListenableBuilder<TvCastStatus>(
+                  valueListenable: controller.tvCastStatus,
+                  builder: (BuildContext context, TvCastStatus castStatus, _) {
+                    return IconButton(
+                      key: const Key('fullscreen_tv_cast_button'),
+                      tooltip:
+                          castStatus.isRunning ? 'TV Cast Live' : 'Cast to TV',
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        showTvCastSheet(context, controller: controller);
+                      },
+                      icon: Icon(
+                        castStatus.isRunning
+                            ? Icons.cast_connected
+                            : Icons.cast,
+                        color: castStatus.isRunning
+                            ? AppTheme.vermilion
+                            : null,
+                      ),
+                    );
+                  },
+                ),
                 IconButton(
                   key: const Key('fullscreen_history_button'),
                   tooltip: 'Called Cards History',

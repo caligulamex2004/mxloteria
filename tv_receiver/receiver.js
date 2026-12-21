@@ -2,17 +2,25 @@
   'use strict';
 
   const CAST_NAMESPACE = 'urn:x-cast:com.bearmoose.mxloteria';
-  const MAX_RECENT_CARDS = 12;
+  const MAX_RECENT_CARDS = 14;
 
   const elements = {
     deckLabel: document.getElementById('deck-label'),
     remainingLabel: document.getElementById('remaining-label'),
     connectionStatus: document.getElementById('connection-status'),
+    soundToggle: document.getElementById('sound-toggle'),
+    soundIcon: document.querySelector('#sound-toggle .sound-icon'),
+    soundLabel: document.getElementById('sound-label'),
+    stage: document.getElementById('stage'),
+    idleView: document.getElementById('idle-view'),
+    idleHeadline: document.getElementById('idle-headline'),
+    idleSubline: document.getElementById('idle-subline'),
     activeCard: document.getElementById('active-card'),
+    cardFrame: document.querySelector('.card-frame'),
     cardImage: document.getElementById('card-image'),
-    cardPlaceholder: document.getElementById('card-placeholder'),
-    cardNumber: document.getElementById('card-number'),
-    cardPlaceholderTitle: document.getElementById('card-placeholder-title'),
+    cardFallback: document.getElementById('card-fallback'),
+    cardFallbackNumber: document.getElementById('card-fallback-number'),
+    cardFallbackTitle: document.getElementById('card-fallback-title'),
     cardMeta: document.getElementById('card-meta'),
     cardName: document.getElementById('card-name'),
     cardDicho: document.getElementById('card-dicho'),
@@ -21,26 +29,155 @@
     winnerLabel: document.getElementById('winner-label'),
   };
 
+  let activeSocket = null;
+  let tvSoundEnabled = false;
+  let audioEpoch = 0;
+  let currentAudioEl = null;
+
+  function sendSocketJson(payload) {
+    if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+      activeSocket.send(JSON.stringify(payload));
+    }
+  }
+
   function setConnectionStatus(state, label) {
     elements.connectionStatus.dataset.state = state;
     elements.connectionStatus.textContent = label;
   }
 
-  function showPlaceholderVisual(id, name) {
-    elements.cardImage.hidden = true;
-    elements.cardPlaceholder.hidden = false;
-    elements.activeCard.dataset.placeholder = 'true';
-    elements.cardNumber.textContent = id != null ? `#${String(id).padStart(2, '0')}` : '—';
-    elements.cardPlaceholderTitle.textContent = name || 'Listo para jugar';
+  function updateSoundButton() {
+    elements.soundToggle.dataset.enabled = tvSoundEnabled ? 'true' : 'false';
+    elements.soundToggle.setAttribute('aria-pressed', tvSoundEnabled ? 'true' : 'false');
+    elements.soundIcon.textContent = tvSoundEnabled ? '🔊' : '🔇';
+    elements.soundLabel.textContent = tvSoundEnabled ? 'TV Sound On' : 'Enable TV Sound';
   }
 
-  function renderCard(card, { deckId, remainingCount, history } = {}) {
+  function stopAudio() {
+    audioEpoch += 1;
+    if (currentAudioEl) {
+      currentAudioEl.onended = null;
+      currentAudioEl.onerror = null;
+      currentAudioEl.pause();
+      currentAudioEl.removeAttribute('src');
+      currentAudioEl.load();
+    }
+  }
+
+  function ensureAudioElement() {
+    if (!currentAudioEl) {
+      currentAudioEl = new Audio();
+      currentAudioEl.preload = 'auto';
+    }
+    return currentAudioEl;
+  }
+
+  function playSingleUrl(url, myEpoch) {
+    return new Promise((resolve) => {
+      if (myEpoch !== audioEpoch || !tvSoundEnabled) {
+        resolve();
+        return;
+      }
+      const audio = ensureAudioElement();
+      const finish = () => {
+        audio.onended = null;
+        audio.onerror = null;
+        resolve();
+      };
+      audio.onended = finish;
+      audio.onerror = finish;
+      audio.src = url;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((error) => {
+          console.warn('[Lotería Receiver] Audio playback blocked or failed:', error);
+          finish();
+        });
+      }
+    });
+  }
+
+  async function playAudioSequence(urls, seq) {
+    if (!Array.isArray(urls) || urls.length === 0) {
+      return;
+    }
+    if (!tvSoundEnabled) {
+      if (typeof seq === 'number') {
+        sendSocketJson({ type: 'audio_ended', seq });
+      }
+      return;
+    }
+
+    stopAudio();
+    const myEpoch = audioEpoch;
+
+    for (const url of urls) {
+      if (myEpoch !== audioEpoch || !tvSoundEnabled) {
+        return;
+      }
+      await playSingleUrl(url, myEpoch);
+    }
+
+    if (myEpoch === audioEpoch && typeof seq === 'number') {
+      sendSocketJson({ type: 'audio_ended', seq });
+    }
+  }
+
+  function toggleTvSound() {
+    tvSoundEnabled = !tvSoundEnabled;
+    if (tvSoundEnabled) {
+      // Unlock HTML5 Audio inside this direct click gesture so subsequent
+      // WebSocket-triggered clips play cleanly without autoplay blocking.
+      const audio = ensureAudioElement();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+        }
+      } catch (_) {
+        // Ignore AudioContext fallback errors.
+      }
+      audio.muted = false;
+    } else {
+      stopAudio();
+    }
+    updateSoundButton();
+    sendSocketJson({ type: 'tv_audio_state', enabled: tvSoundEnabled });
+  }
+
+  function showCardFallback(id, name) {
+    elements.cardImage.hidden = true;
+    elements.cardFallback.hidden = false;
+    elements.cardFallbackNumber.textContent = id != null ? `#${String(id).padStart(2, '0')}` : '—';
+    elements.cardFallbackTitle.textContent = name || '';
+  }
+
+  function triggerCardEntrance() {
+    if (!elements.cardFrame) {
+      return;
+    }
+    elements.cardFrame.classList.remove('is-entering');
+    void elements.cardFrame.offsetWidth;
+    elements.cardFrame.classList.add('is-entering');
+  }
+
+  function renderCard(card, { deckId, remainingCount, history, audioUrls, audioSeq } = {}) {
     if (!card) {
       return;
     }
 
+    if (elements.winnerDialog.open) {
+      elements.winnerDialog.close();
+    }
+
+    elements.stage.dataset.stage = 'active';
+    elements.idleView.hidden = true;
+    elements.activeCard.hidden = false;
+
     if (deckId) {
-      elements.deckLabel.textContent = `Baraja: ${deckId}`;
+      elements.deckLabel.textContent = deckId;
     }
     if (typeof remainingCount === 'number') {
       elements.remainingLabel.textContent = `${remainingCount} / 54`;
@@ -48,27 +185,36 @@
 
     const paddedId = String(card.id ?? '').padStart(2, '0');
     elements.cardMeta.textContent = `Carta #${paddedId}`;
-    elements.cardName.textContent = card.name ?? 'Carta';
+    elements.cardName.textContent = card.name ?? '';
     elements.cardDicho.textContent = card.dicho ?? '';
 
-    if (card.imageUrl || card.imagePath) {
-      const src = card.imageUrl || card.imagePath;
+    const src = card.imageUrl || card.imagePath;
+    if (src) {
       elements.cardImage.onload = () => {
         elements.cardImage.hidden = false;
-        elements.cardPlaceholder.hidden = true;
-        elements.activeCard.dataset.placeholder = 'false';
+        elements.cardFallback.hidden = true;
       };
       elements.cardImage.onerror = () => {
-        showPlaceholderVisual(card.id, card.name);
+        showCardFallback(card.id, card.name);
       };
       elements.cardImage.alt = card.name ?? `Carta ${paddedId}`;
       elements.cardImage.src = src;
+      if (elements.cardImage.complete && elements.cardImage.naturalWidth > 0) {
+        elements.cardImage.hidden = false;
+        elements.cardFallback.hidden = true;
+      }
     } else {
-      showPlaceholderVisual(card.id, card.name);
+      showCardFallback(card.id, card.name);
     }
+
+    triggerCardEntrance();
 
     if (Array.isArray(history)) {
       renderHistory(history);
+    }
+
+    if (Array.isArray(audioUrls) && audioUrls.length > 0) {
+      void playAudioSequence(audioUrls, audioSeq);
     }
   }
 
@@ -79,7 +225,7 @@
     if (recent.length === 0) {
       const emptyItem = document.createElement('li');
       emptyItem.className = 'recent-empty';
-      emptyItem.textContent = 'Aún no se han cantado cartas.';
+      emptyItem.textContent = 'No cards called yet.';
       elements.recentCards.appendChild(emptyItem);
       return;
     }
@@ -88,37 +234,68 @@
       const item = document.createElement('li');
       item.className = 'recent-item';
 
+      const thumbSrc = card.imageUrl || card.imagePath;
+      if (thumbSrc) {
+        const thumb = document.createElement('img');
+        thumb.className = 'recent-thumb';
+        thumb.src = thumbSrc;
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        thumb.decoding = 'async';
+        item.appendChild(thumb);
+      }
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'recent-text';
+
       const idSpan = document.createElement('span');
       idSpan.className = 'recent-item-id';
       idSpan.textContent = `#${String(card.id ?? '').padStart(2, '0')}`;
 
       const nameSpan = document.createElement('span');
+      nameSpan.className = 'recent-item-name';
       nameSpan.textContent = card.name ?? '';
 
-      item.append(idSpan, nameSpan);
+      textWrap.append(idSpan, nameSpan);
+      item.appendChild(textWrap);
       elements.recentCards.appendChild(item);
     }
   }
 
   function resetBoard({ deckId } = {}) {
+    stopAudio();
     if (elements.winnerDialog.open) {
       elements.winnerDialog.close();
     }
     if (deckId) {
-      elements.deckLabel.textContent = `Baraja: ${deckId}`;
+      elements.deckLabel.textContent = deckId;
     }
     elements.remainingLabel.textContent = '54 / 54';
-    elements.cardMeta.textContent = 'Carta actual';
-    elements.cardName.textContent = 'Esperando al gritón…';
-    elements.cardDicho.textContent = 'Nueva partida lista. ¡Corre y se va corriendo!';
-    showPlaceholderVisual(null, 'Listo para jugar');
+    elements.stage.dataset.stage = 'idle';
+    elements.idleView.hidden = false;
+    elements.activeCard.hidden = true;
+    elements.idleHeadline.textContent = 'Ready for the Gritón';
+    elements.idleSubline.textContent = 'Tap Play or Next on your phone to draw the first card.';
     renderHistory([]);
   }
 
-  function showWinner({ winnerLabel } = {}) {
+  function showCallout({ text, audioUrls, audioSeq } = {}) {
+    if (elements.stage.dataset.stage === 'idle' && text) {
+      elements.idleHeadline.textContent = text;
+      elements.idleSubline.textContent = 'Starting the round…';
+    }
+    if (Array.isArray(audioUrls) && audioUrls.length > 0) {
+      void playAudioSequence(audioUrls, audioSeq);
+    }
+  }
+
+  function showWinner({ winnerLabel, audioUrls, audioSeq } = {}) {
     elements.winnerLabel.textContent = winnerLabel || '¡Tenemos ganador!';
     if (!elements.winnerDialog.open && typeof elements.winnerDialog.showModal === 'function') {
       elements.winnerDialog.showModal();
+    }
+    if (Array.isArray(audioUrls) && audioUrls.length > 0) {
+      void playAudioSequence(audioUrls, audioSeq);
     }
   }
 
@@ -143,21 +320,44 @@
           deckId: payload.deckId,
           remainingCount: payload.remainingCount,
           history: payload.history,
+          audioUrls: payload.audioUrls,
+          audioSeq: payload.audioSeq,
         });
+        break;
+      case 'callout':
+        showCallout({
+          text: payload.text,
+          audioUrls: payload.audioUrls,
+          audioSeq: payload.audioSeq,
+        });
+        break;
+      case 'play_audio':
+        void playAudioSequence(payload.audioUrls, payload.audioSeq);
+        break;
+      case 'audio_stop':
+        stopAudio();
         break;
       case 'reset':
         resetBoard({ deckId: payload.deckId });
         break;
       case 'winner':
-        showWinner({ winnerLabel: payload.winnerLabel });
+        showWinner({
+          winnerLabel: payload.winnerLabel,
+          audioUrls: payload.audioUrls,
+          audioSeq: payload.audioSeq,
+        });
         break;
       default:
         console.warn('[Lotería Receiver] Unknown message type:', payload.type);
     }
   }
 
+  function isChromecastRuntime() {
+    return /CrKey/i.test(navigator.userAgent || '');
+  }
+
   function initCastReceiver() {
-    if (!window.cast?.framework?.CastReceiverContext) {
+    if (!isChromecastRuntime() || !window.cast?.framework?.CastReceiverContext) {
       return false;
     }
 
@@ -167,7 +367,7 @@
         handleMessage(event.data);
       });
       context.start({ disableIdleTimeout: true });
-      setConnectionStatus('connected', 'Chromecast conectado');
+      setConnectionStatus('connected', 'Chromecast');
       return true;
     } catch (error) {
       console.warn('[Lotería Receiver] Cast SDK unavailable, falling back to WebSocket:', error);
@@ -190,15 +390,18 @@
 
   function initWebSocketReceiver(url, attempt = 0) {
     if (!url) {
-      setConnectionStatus('waiting', 'Modo vista previa local');
+      setConnectionStatus('waiting', 'Local Preview');
       return;
     }
 
-    setConnectionStatus('waiting', 'Conectando por Wi-Fi…');
+    setConnectionStatus('waiting', 'Connecting…');
     const socket = new WebSocket(url);
 
     socket.addEventListener('open', () => {
-      setConnectionStatus('connected', 'Wi-Fi conectado');
+      activeSocket = socket;
+      setConnectionStatus('connected', 'Wi-Fi Connected');
+      // Re-sync browser sound preference immediately on (re)connect.
+      sendSocketJson({ type: 'tv_audio_state', enabled: tvSoundEnabled });
     });
 
     socket.addEventListener('message', (event) => {
@@ -206,24 +409,28 @@
     });
 
     socket.addEventListener('close', () => {
+      if (activeSocket === socket) {
+        activeSocket = null;
+      }
       const retryDelayMs = Math.min(1000 * 2 ** attempt, 10000);
-      setConnectionStatus('waiting', 'Reconectando…');
+      setConnectionStatus('waiting', 'Reconnecting…');
       window.setTimeout(() => initWebSocketReceiver(url, attempt + 1), retryDelayMs);
     });
 
     socket.addEventListener('error', () => {
-      setConnectionStatus('error', 'Error de conexión');
+      setConnectionStatus('error', 'Connection Error');
       socket.close();
     });
   }
 
-  // Expose receiver hooks for local browser testing without a Cast sender.
   window.loteriaReceiver = {
     handleMessage,
     resetBoard,
   };
 
   window.addEventListener('DOMContentLoaded', () => {
+    updateSoundButton();
+    elements.soundToggle?.addEventListener('click', toggleTvSound);
     const castStarted = initCastReceiver();
     if (!castStarted) {
       initWebSocketReceiver(resolveWebSocketUrl());

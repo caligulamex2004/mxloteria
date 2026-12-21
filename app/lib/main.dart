@@ -7,6 +7,8 @@ import 'features/tabla/tabla_page.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
 import 'services/settings_storage.dart';
+import 'services/tv_cast_server.dart';
+import 'services/wakelock_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -21,6 +23,8 @@ class LoteriaApp extends StatefulWidget {
     this.settingsStorage,
     this.purchaseService,
     this.audioService,
+    this.wakelockService,
+    this.tvCastService,
     this.randomSeed,
   });
 
@@ -28,6 +32,8 @@ class LoteriaApp extends StatefulWidget {
   final SettingsStorage? settingsStorage;
   final PurchaseService? purchaseService;
   final AudioService? audioService;
+  final WakelockService? wakelockService;
+  final TvCastService? tvCastService;
   final int? randomSeed;
 
   @override
@@ -45,6 +51,8 @@ class _LoteriaAppState extends State<LoteriaApp> {
       settingsStorage: widget.settingsStorage,
       purchaseService: widget.purchaseService,
       audioService: widget.audioService,
+      wakelockService: widget.wakelockService,
+      tvCastService: widget.tvCastService,
       randomSeed: widget.randomSeed,
     );
   }

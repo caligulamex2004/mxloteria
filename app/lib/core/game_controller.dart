@@ -7,6 +7,8 @@ import '../models/models.dart';
 import '../services/audio_service.dart';
 import '../services/purchase_service.dart';
 import '../services/settings_storage.dart';
+import '../services/tv_cast_server.dart';
+import '../services/wakelock_service.dart';
 import 'deck_loader.dart';
 import 'deck_shuffler.dart';
 import 'placeholder_deck.dart';
@@ -21,6 +23,8 @@ class GameController extends ChangeNotifier {
     SettingsStorage? settingsStorage,
     PurchaseService? purchaseService,
     AudioService? audioService,
+    WakelockService? wakelockService,
+    TvCastService? tvCastService,
     GameSettings initialSettings = const GameSettings(
       activeDeckId: 'classic',
       audioMode: AudioMode.dicho,
@@ -36,6 +40,9 @@ class GameController extends ChangeNotifier {
         _ownsPurchaseService = purchaseService == null,
         _ownsAudioService = audioService == null,
         _audioService = audioService ?? JustAudioService(),
+        _wakelockService = wakelockService ?? const PlatformWakelockService(),
+        _ownsTvCastService = tvCastService == null,
+        _tvCastService = tvCastService ?? LocalTvCastServer(),
         _settings = initialSettings {
     _purchaseService = purchaseService ??
         LocalPurchaseService(storage: _settingsStorage);
@@ -47,6 +54,7 @@ class GameController extends ChangeNotifier {
     _deck = PlaceholderDeckFactory.createForTheme(_activeDeckTheme);
     _shuffler = DeckShuffler(_deck, random: _nextRandom());
     _tabla = _generateTabla(_deck);
+    _tvCastService.status.addListener(_handleTvCastStatusChanged);
     unawaited(_initializeAsync());
   }
 
@@ -68,6 +76,9 @@ class GameController extends ChangeNotifier {
   final bool _ownsPurchaseService;
   final AudioService _audioService;
   final bool _ownsAudioService;
+  final WakelockService _wakelockService;
+  final TvCastService _tvCastService;
+  final bool _ownsTvCastService;
   final int? randomSeed;
 
   DeckThemeId _activeDeckTheme = DeckThemeId.classic;
@@ -80,6 +91,9 @@ class GameController extends ChangeNotifier {
   Map<String, StoreProductInfo> _storeProducts =
       const <String, StoreProductInfo>{};
   bool _isAutoPlaying = false;
+  bool _isFullscreenSpotlightActive = false;
+  bool _wakelockEnabled = false;
+  bool _routeAudioToTv = true;
   bool _isPurchaseBusy = false;
   bool _debugUnlockAllDecks = false;
   bool _isDisposed = false;
@@ -113,6 +127,15 @@ class GameController extends ChangeNotifier {
   bool get isDeckExhausted => _shuffler.isExhausted;
   bool get isRoundInProgress => _shuffler.drawnCount > 0;
   bool get isAutoPlaying => _isAutoPlaying;
+  bool get isFullscreenSpotlightActive => _isFullscreenSpotlightActive;
+  bool get isWakelockEnabled => _wakelockEnabled;
+  ValueListenable<TvCastStatus> get tvCastStatus => _tvCastService.status;
+  bool get isTvCastRunning => _tvCastService.status.value.isRunning;
+  bool get routeAudioToTv => _routeAudioToTv;
+  bool get isUsingTvAudio =>
+      _routeAudioToTv &&
+      isTvCastRunning &&
+      _tvCastService.status.value.tvAudioReady;
   bool get isPurchaseBusy => _isPurchaseBusy;
   bool get isStoreAvailable => _purchaseService.isStoreAvailable;
   bool get debugUnlockAllDecks => _debugUnlockAllDecks;
@@ -283,6 +306,7 @@ class GameController extends ChangeNotifier {
       _tabla = _generateTabla(_deck);
     }
 
+    _broadcastCurrentDeckState();
     notifyListeners();
   }
 
@@ -381,10 +405,18 @@ class GameController extends ChangeNotifier {
 
     if (_isAutoPlaying) {
       final epoch = ++_autoPlayEpoch;
+      final tvAudioSeq = _broadcastCardDrawn(
+        drawn,
+        includeOpeningCallout: isFirstDraw,
+      );
       if (_shuffler.isExhausted) {
-        unawaited(
-          _trackAudio(_audioService.playCard(drawn, mode: _settings.audioMode)),
-        );
+        if (tvAudioSeq == null) {
+          unawaited(
+            _trackAudio(
+              _audioService.playCard(drawn, mode: _settings.audioMode),
+            ),
+          );
+        }
         pauseAutoPlay();
       } else {
         notifyListeners();
@@ -393,19 +425,28 @@ class GameController extends ChangeNotifier {
             drawn,
             epoch,
             playOpeningSequence: isFirstDraw,
+            tvAudioSeq: tvAudioSeq,
           ),
         );
       }
       return drawn;
     }
 
-    unawaited(
-      _trackAudio(
-        isFirstDraw
-            ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
-            : _audioService.playCard(drawn, mode: _settings.audioMode),
-      ),
+    final tvAudioSeq = _broadcastCardDrawn(
+      drawn,
+      includeOpeningCallout: isFirstDraw,
     );
+    if (tvAudioSeq == null) {
+      unawaited(
+        _trackAudio(
+          isFirstDraw
+              ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
+              : _audioService.playCard(drawn, mode: _settings.audioMode),
+        ),
+      );
+    } else {
+      unawaited(_trackAudio(_tvCastService.waitForAudioEnded(tvAudioSeq)));
+    }
     notifyListeners();
     return drawn;
   }
@@ -422,10 +463,23 @@ class GameController extends ChangeNotifier {
     if (_isAutoPlaying) {
       final epoch = ++_autoPlayEpoch;
       _cancelCountdown();
-      await _continueAutoPlayAfterDraw(card, epoch, playOpeningSequence: false);
+      final tvSeq = _broadcastCardAudioReplay(card);
+      await _continueAutoPlayAfterDraw(
+        card,
+        epoch,
+        playOpeningSequence: false,
+        tvAudioSeq: tvSeq,
+      );
       return;
     }
-    await _trackAudio(_audioService.playCard(card, mode: _settings.audioMode));
+    final tvSeq = _broadcastCardAudioReplay(card);
+    if (tvSeq != null) {
+      await _trackAudio(_tvCastService.waitForAudioEnded(tvSeq));
+    } else {
+      await _trackAudio(
+        _audioService.playCard(card, mode: _settings.audioMode),
+      );
+    }
   }
 
   /// Starts or pauses the Gritón auto-draw timer.
@@ -450,6 +504,7 @@ class GameController extends ChangeNotifier {
     _isAutoPlaying = true;
     final epoch = ++_autoPlayEpoch;
     _cancelCountdown();
+    _syncWakelock();
     notifyListeners();
     unawaited(_runAutoPlayLoop(epoch));
   }
@@ -465,8 +520,55 @@ class GameController extends ChangeNotifier {
     _cancelCountdown();
     if (pausedDuringOpeningIntro) {
       unawaited(_audioService.stop());
+      _tvCastService.broadcastAudioStop();
+    }
+    _syncWakelock();
+    notifyListeners();
+  }
+
+  /// Chooses whether Gritón audio should automatically play through connected
+  /// TV browsers (muting the phone speaker to avoid echo) or remain on the
+  /// phone speaker.
+  void setRouteAudioToTv(bool enabled) {
+    if (_routeAudioToTv == enabled) {
+      return;
+    }
+    _routeAudioToTv = enabled;
+    if (enabled && isUsingTvAudio) {
+      unawaited(_audioService.stop());
+    } else if (!enabled) {
+      _tvCastService.broadcastAudioStop();
     }
     notifyListeners();
+  }
+
+  /// Tracks whether Full-Screen Gritón spotlight mode is currently open so the
+  /// device screen stays awake while calling cards across a room.
+  void setFullscreenSpotlightActive(bool active) {
+    if (_isFullscreenSpotlightActive == active) {
+      return;
+    }
+    _isFullscreenSpotlightActive = active;
+    _syncWakelock();
+  }
+
+  /// Starts or stops the local Wi-Fi TV Cast receiver server.
+  Future<void> toggleTvCast() {
+    return isTvCastRunning ? stopTvCast() : startTvCast();
+  }
+
+  /// Starts the local Wi-Fi TV Cast receiver server and syncs the current
+  /// round snapshot to connecting TV/laptop browsers.
+  Future<void> startTvCast() async {
+    await _tvCastService.start(initialSnapshot: _buildTvSnapshot());
+    _syncWakelock();
+  }
+
+  /// Stops the local Wi-Fi TV Cast receiver server and releases wakelock if
+  /// no other hands-free mode is active.
+  Future<void> stopTvCast() async {
+    await _tvCastService.stop();
+    _syncWakelock();
   }
 
   /// Reshuffles the entire 54-card deck for a fresh round, optionally dealing
@@ -479,6 +581,7 @@ class GameController extends ChangeNotifier {
     if (newTabla) {
       _tabla = _generateTabla(_deck);
     }
+    _tvCastService.broadcastReset(deckName: _deck.name);
     notifyListeners();
   }
 
@@ -519,7 +622,25 @@ class GameController extends ChangeNotifier {
       if (_isAutoPlaying) {
         pauseAutoPlay();
       }
-      unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
+      final patternLabels = result.matches
+          .map((WinMatch m) => m.pattern.label)
+          .toSet()
+          .join(' • ');
+      final winAudioUrls = isUsingTvAudio && _settings.audioMode != AudioMode.mute
+          ? <String>[
+              '/${GritonCallout.buenas.assetPath}',
+              '/${GritonCallout.loteria.assetPath}',
+            ]
+          : const <String>[];
+      _tvCastService.broadcastWinner(
+        winnerLabel: patternLabels.isEmpty
+            ? '¡Lotería!'
+            : 'Verified: $patternLabels',
+        audioUrls: winAudioUrls,
+      );
+      if (winAudioUrls.isEmpty) {
+        unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
+      }
     }
     return result;
   }
@@ -545,6 +666,7 @@ class GameController extends ChangeNotifier {
     _settings = _settings.copyWith(audioMode: mode);
     if (mode == AudioMode.mute) {
       unawaited(_audioService.stop());
+      _tvCastService.broadcastAudioStop();
     }
     _persistSettings();
     notifyListeners();
@@ -622,12 +744,23 @@ class GameController extends ChangeNotifier {
       // Treat "¡Corre y se va corriendo!" as a standalone opening callout
       // outside of card #1's draw and countdown so card #1 is never skipped.
       if (_settings.audioMode != AudioMode.mute) {
-        await _trackAudio(
-          _audioService.playCallout(
-            GritonCallout.correYSeVa,
-            mode: _settings.audioMode,
-          ),
+        final tvCalloutUrls = isUsingTvAudio
+            ? <String>['/${GritonCallout.correYSeVa.assetPath}']
+            : const <String>[];
+        final tvSeq = _tvCastService.broadcastCallout(
+          text: '¡Corre y se va corriendo!',
+          audioUrls: tvCalloutUrls,
         );
+        if (tvSeq != null) {
+          await _trackAudio(_tvCastService.waitForAudioEnded(tvSeq));
+        } else {
+          await _trackAudio(
+            _audioService.playCallout(
+              GritonCallout.correYSeVa,
+              mode: _settings.audioMode,
+            ),
+          );
+        }
       }
       if (!_isActiveAutoPlay(epoch)) {
         return;
@@ -659,13 +792,18 @@ class GameController extends ChangeNotifier {
     LoteriaCard drawn,
     int epoch, {
     required bool playOpeningSequence,
+    int? tvAudioSeq,
   }) async {
     final sw = Stopwatch()..start();
-    await _trackAudio(
-      playOpeningSequence
-          ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
-          : _audioService.playCard(drawn, mode: _settings.audioMode),
-    );
+    if (tvAudioSeq != null) {
+      await _trackAudio(_tvCastService.waitForAudioEnded(tvAudioSeq));
+    } else {
+      await _trackAudio(
+        playOpeningSequence
+            ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
+            : _audioService.playCard(drawn, mode: _settings.audioMode),
+      );
+    }
     sw.stop();
     if (!_isActiveAutoPlay(epoch)) {
       return;
@@ -701,12 +839,17 @@ class GameController extends ChangeNotifier {
         return;
       }
       autoDrawProgress.value = 0.0;
+      final tvAudioSeq = _broadcastCardDrawn(nextCard);
       notifyListeners();
 
       final sw = Stopwatch()..start();
-      await _trackAudio(
-        _audioService.playCard(nextCard, mode: _settings.audioMode),
-      );
+      if (tvAudioSeq != null) {
+        await _trackAudio(_tvCastService.waitForAudioEnded(tvAudioSeq));
+      } else {
+        await _trackAudio(
+          _audioService.playCard(nextCard, mode: _settings.audioMode),
+        );
+      }
       sw.stop();
       if (!_isActiveAutoPlay(epoch)) {
         return;
@@ -791,17 +934,103 @@ class GameController extends ChangeNotifier {
     return DeckThemeId.classic;
   }
 
+  void _handleTvCastStatusChanged() {
+    if (_isDisposed) {
+      return;
+    }
+    if (isUsingTvAudio) {
+      unawaited(_audioService.stop());
+    }
+    _syncWakelock();
+    notifyListeners();
+  }
+
+  void _syncWakelock() {
+    final shouldStayAwake =
+        _isAutoPlaying || _isFullscreenSpotlightActive || isTvCastRunning;
+    if (shouldStayAwake == _wakelockEnabled) {
+      return;
+    }
+    _wakelockEnabled = shouldStayAwake;
+    unawaited(_wakelockService.setEnabled(shouldStayAwake));
+  }
+
+  Map<String, Object?> _buildTvSnapshot() {
+    final current = _shuffler.currentCard;
+    if (current == null) {
+      return TvCastProtocol.resetMessage(deckName: _deck.name);
+    }
+    return TvCastProtocol.cardDrawnMessage(
+      card: current,
+      deckName: _deck.name,
+      remainingCount: _shuffler.remainingCount,
+      history: _shuffler.drawnCards,
+    );
+  }
+
+  int? _broadcastCardDrawn(
+    LoteriaCard card, {
+    bool includeOpeningCallout = false,
+    bool allowAudio = true,
+  }) {
+    final audioUrls = <String>[];
+    if (allowAudio && isUsingTvAudio) {
+      final cardAudio = card.audioPathFor(_settings.audioMode);
+      if (cardAudio != null) {
+        if (includeOpeningCallout) {
+          audioUrls.add('/${GritonCallout.correYSeVa.assetPath}');
+        }
+        audioUrls.add('/$cardAudio');
+      }
+    }
+    return _tvCastService.broadcastCardDrawn(
+      card: card,
+      deckName: _deck.name,
+      remainingCount: _shuffler.remainingCount,
+      history: _shuffler.drawnCards,
+      audioUrls: audioUrls,
+    );
+  }
+
+  int? _broadcastCardAudioReplay(LoteriaCard card) {
+    if (!isUsingTvAudio) {
+      return null;
+    }
+    final cardAudio = card.audioPathFor(_settings.audioMode);
+    if (cardAudio == null) {
+      return null;
+    }
+    return _tvCastService.broadcastAudioClip(audioUrls: <String>['/$cardAudio']);
+  }
+
+  void _broadcastCurrentDeckState() {
+    final current = _shuffler.currentCard;
+    if (current == null) {
+      _tvCastService.broadcastReset(deckName: _deck.name);
+    } else {
+      _broadcastCardDrawn(current, allowAudio: false);
+    }
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
     _autoPlayEpoch++;
     _cancelCountdown();
+    _tvCastService.status.removeListener(_handleTvCastStatusChanged);
+    if (_wakelockEnabled) {
+      _wakelockEnabled = false;
+      unawaited(_wakelockService.setEnabled(false));
+    }
     unawaited(_entitlementsSub?.cancel());
     if (_ownsPurchaseService) {
       _purchaseService.dispose();
     }
     if (_ownsAudioService) {
       unawaited(_audioService.dispose());
+    }
+    if (_ownsTvCastService) {
+      unawaited(_tvCastService.dispose());
     }
     autoDrawProgress.dispose();
     super.dispose();

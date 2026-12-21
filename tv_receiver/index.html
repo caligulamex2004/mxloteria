@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Lotería Mexicana — TV Receiver</title>
+  <title>Lotería Mexicana — TV Display</title>
   <link rel="stylesheet" href="styles.css">
-  <!-- Google Cast Web Receiver SDK (loaded safely; ignored when running offline/local WebSocket) -->
+  <!-- Google Cast Web Receiver SDK (loaded safely; only activated on CrKey Cast hardware) -->
   <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js" defer></script>
   <script src="receiver.js" defer></script>
 </head>
@@ -13,39 +13,76 @@
   <div class="tv-layout">
     <header class="tv-header">
       <div class="brand">
-        <span class="brand-badge" aria-hidden="true">54</span>
+        <img
+          src="/assets/branding/app_icon.png"
+          alt="Lotería Mexicana"
+          class="brand-icon"
+          width="44"
+          height="44"
+        >
         <h1 class="brand-title">Lotería Mexicana</h1>
       </div>
       <div class="status-group">
-        <span id="deck-label" class="pill">Baraja: Clásica</span>
-        <span id="remaining-label" class="pill">54 / 54</span>
-        <span id="connection-status" class="pill status-pill" data-state="waiting">Esperando conexión</span>
+        <button
+          id="sound-toggle"
+          type="button"
+          class="pill sound-button"
+          data-enabled="false"
+          aria-pressed="false"
+        >
+          <span class="sound-icon" aria-hidden="true">🔇</span>
+          <span id="sound-label">Enable TV Sound</span>
+        </button>
+        <span id="deck-label" class="pill">Clásica</span>
+        <span id="remaining-label" class="pill tabular">54 / 54</span>
+        <span id="connection-status" class="pill status-pill" data-state="waiting">Connecting…</span>
       </div>
     </header>
 
-    <main class="stage" aria-live="polite" aria-atomic="true">
-      <article id="active-card" class="active-card" data-placeholder="true">
+    <main id="stage" class="stage" data-stage="idle" aria-live="polite" aria-atomic="true">
+      <!-- Clean idle state before the first card is drawn -->
+      <section id="idle-view" class="idle-view" aria-label="Ready to play">
+        <div class="idle-card-back">
+          <div class="idle-card-inner">
+            <img
+              src="/assets/branding/app_icon.png"
+              alt=""
+              class="idle-emblem"
+              width="120"
+              height="120"
+            >
+            <p class="idle-kicker">Lotería Mexicana</p>
+          </div>
+        </div>
+        <div class="idle-copy">
+          <h2 id="idle-headline" class="idle-headline">Ready for the Gritón</h2>
+          <p id="idle-subline" class="idle-subline">
+            Tap Play or Next on your phone to draw the first card.
+          </p>
+        </div>
+      </section>
+
+      <!-- Card-first active spotlight -->
+      <article id="active-card" class="active-card" hidden>
         <div class="card-frame">
-          <img id="card-image" class="card-image" alt="" hidden>
-          <div id="card-placeholder" class="card-placeholder">
-            <span id="card-number" class="card-number">—</span>
-            <span id="card-placeholder-title" class="card-placeholder-title">Listo para jugar</span>
+          <img id="card-image" class="card-image" alt="">
+          <div id="card-fallback" class="card-fallback" hidden>
+            <span id="card-fallback-number" class="card-fallback-number">—</span>
+            <span id="card-fallback-title" class="card-fallback-title"></span>
           </div>
         </div>
         <div class="card-details">
-          <p id="card-meta" class="card-meta">Carta actual</p>
-          <h2 id="card-name" class="card-name">Esperando al gritón…</h2>
-          <blockquote id="card-dicho" class="card-dicho">
-            Conecta tu teléfono por Chromecast o Wi-Fi local para comenzar la partida.
-          </blockquote>
+          <p id="card-meta" class="card-meta">#01</p>
+          <h2 id="card-name" class="card-name"></h2>
+          <blockquote id="card-dicho" class="card-dicho"></blockquote>
         </div>
       </article>
     </main>
 
-    <section class="history-strip" aria-label="Cartas recientes">
+    <section class="history-strip" aria-label="Recent called cards">
       <h2 class="history-heading">Recientes</h2>
       <ol id="recent-cards" class="recent-list">
-        <li class="recent-empty">Aún no se han cantado cartas.</li>
+        <li class="recent-empty">No cards called yet.</li>
       </ol>
     </section>
   </div>

@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/models/models.dart';
 import 'package:mxloteria/services/audio_service.dart';
 import 'package:mxloteria/services/purchase_service.dart';
 import 'package:mxloteria/services/settings_storage.dart';
+import 'package:mxloteria/services/tv_cast_server.dart';
+import 'package:mxloteria/services/wakelock_service.dart';
 
 class _InMemoryDeckLoader extends DeckLoader {
   const _InMemoryDeckLoader();
@@ -73,25 +76,136 @@ class _SpyAudioService implements AudioService {
   Future<void> dispose() async {}
 }
 
+class _SpyWakelockService implements WakelockService {
+  final List<bool> states = <bool>[];
+
+  @override
+  Future<void> setEnabled(bool enabled) async {
+    states.add(enabled);
+  }
+}
+
+class _SpyTvCastService implements TvCastService {
+  final ValueNotifier<TvCastStatus> _status =
+      ValueNotifier<TvCastStatus>(const TvCastStatus());
+
+  final List<int> drawnCardIds = <int>[];
+  final List<List<String>> sentCardAudioUrls = <List<String>>[];
+  final List<String> resets = <String>[];
+  final List<String> winners = <String>[];
+  int audioStopCount = 0;
+  int _seqCounter = 0;
+
+  @override
+  ValueListenable<TvCastStatus> get status => _status;
+
+  void setTvAudioReady(bool ready) {
+    _status.value = _status.value.copyWith(
+      isRunning: true,
+      connectedClients: ready ? 1 : 0,
+      tvAudioReady: ready,
+    );
+  }
+
+  @override
+  Future<void> start({required Map<String, Object?> initialSnapshot}) async {
+    _status.value = const TvCastStatus(
+      isRunning: true,
+      primaryUrl: 'http://192.168.1.99:8080',
+      localhostUrl: 'http://localhost:8080',
+    );
+  }
+
+  @override
+  Future<void> stop() async {
+    _status.value = const TvCastStatus(isRunning: false);
+  }
+
+  @override
+  int? broadcastCardDrawn({
+    required LoteriaCard card,
+    required String deckName,
+    required int remainingCount,
+    required List<LoteriaCard> history,
+    List<String> audioUrls = const <String>[],
+  }) {
+    drawnCardIds.add(card.id);
+    if (audioUrls.isNotEmpty) {
+      sentCardAudioUrls.add(audioUrls);
+      return ++_seqCounter;
+    }
+    return null;
+  }
+
+  @override
+  int? broadcastCallout({
+    required String text,
+    List<String> audioUrls = const <String>[],
+  }) {
+    return audioUrls.isNotEmpty ? ++_seqCounter : null;
+  }
+
+  @override
+  int? broadcastAudioClip({required List<String> audioUrls}) {
+    return audioUrls.isNotEmpty ? ++_seqCounter : null;
+  }
+
+  @override
+  void broadcastAudioStop() {
+    audioStopCount++;
+  }
+
+  @override
+  void broadcastReset({required String deckName}) {
+    resets.add(deckName);
+  }
+
+  @override
+  void broadcastWinner({
+    required String winnerLabel,
+    List<String> audioUrls = const <String>[],
+  }) {
+    winners.add(winnerLabel);
+  }
+
+  @override
+  Future<void> waitForAudioEnded(
+    int seq, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {}
+
+  @override
+  Future<void> dispose() async {
+    _status.dispose();
+  }
+}
+
 void main() {
   group('GameController', () {
     late InMemorySettingsStorage storage;
     late _SpyAudioService audioSpy;
+    late _SpyWakelockService wakelockSpy;
+    late _SpyTvCastService tvCastSpy;
     late GameController controller;
 
     setUp(() {
       storage = InMemorySettingsStorage();
       audioSpy = _SpyAudioService();
+      wakelockSpy = _SpyWakelockService();
+      tvCastSpy = _SpyTvCastService();
       controller = GameController(
         deckLoader: const _InMemoryDeckLoader(),
         settingsStorage: storage,
         audioService: audioSpy,
+        wakelockService: wakelockSpy,
+        tvCastService: tvCastSpy,
         randomSeed: 42,
       );
     });
 
     tearDown(() {
       controller.dispose();
+      tvCastSpy.dispose();
     });
 
     test('starts ready with 54 remaining cards and classic deck active', () {
@@ -195,6 +309,8 @@ void main() {
         deckLoader: const _InMemoryDeckLoader(),
         settingsStorage: seededStorage,
         audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
         randomSeed: 7,
       );
       addTearDown(restored.dispose);
@@ -224,6 +340,8 @@ void main() {
         settingsStorage: sharedStorage,
         purchaseService: purchaseService,
         audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
         randomSeed: 10,
       );
       addTearDown(firstSession.dispose);
@@ -248,6 +366,8 @@ void main() {
         settingsStorage: sharedStorage,
         purchaseService: secondPurchaseService,
         audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
         randomSeed: 10,
       );
       addTearDown(secondSession.dispose);
@@ -372,6 +492,82 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(controller.drawnCount, equals(0));
       expect(audioSpy.played, isEmpty);
+    });
+
+    test('keeps screen awake across auto-play, full-screen spotlight, and TV cast',
+        () async {
+      expect(controller.isWakelockEnabled, isFalse);
+      expect(wakelockSpy.states, isEmpty);
+
+      // Full-screen spotlight enables wakelock.
+      controller.setFullscreenSpotlightActive(true);
+      expect(controller.isWakelockEnabled, isTrue);
+      expect(wakelockSpy.states, equals([true]));
+
+      // Starting TV cast while spotlight is open doesn't emit duplicate toggles.
+      await controller.startTvCast();
+      expect(controller.isTvCastRunning, isTrue);
+      expect(wakelockSpy.states, equals([true]));
+
+      // Closing spotlight keeps wakelock ON because TV cast is still live.
+      controller.setFullscreenSpotlightActive(false);
+      expect(controller.isWakelockEnabled, isTrue);
+      expect(wakelockSpy.states, equals([true]));
+
+      // Stopping TV cast releases wakelock.
+      await controller.stopTvCast();
+      expect(controller.isWakelockEnabled, isFalse);
+      expect(wakelockSpy.states, equals([true, false]));
+    });
+
+    test('broadcasts card draws, reshuffles, and verified wins to TV cast', () {
+      final first = controller.drawNext()!;
+      expect(tvCastSpy.drawnCardIds, contains(first.id));
+
+      final topRowIds = <int>[
+        for (var col = 0; col < Tabla.gridSize; col++)
+          controller.tabla.cardAt(0, col).id,
+      ];
+      for (final id in topRowIds) {
+        controller.toggleMark(id);
+      }
+      while (!controller.drawnCardIds.containsAll(topRowIds)) {
+        controller.drawNext();
+      }
+      expect(controller.claimLoteria().isWinner, isTrue);
+      expect(tvCastSpy.winners, hasLength(1));
+
+      final resetsBefore = tvCastSpy.resets.length;
+      controller.reshuffleRound();
+      expect(tvCastSpy.resets.length, equals(resetsBefore + 1));
+    });
+
+    test('routes audio exclusively to TV when TV sound is enabled (avoiding echo)',
+        () async {
+      await controller.startTvCast();
+      tvCastSpy.setTvAudioReady(true);
+      expect(controller.isUsingTvAudio, isTrue);
+
+      final first = controller.drawNext()!;
+      // Phone speaker stays silent while TV receives corre_y_se_va + card #1 audio.
+      expect(audioSpy.openingDraws, isEmpty);
+      expect(audioSpy.played, isEmpty);
+      expect(tvCastSpy.sentCardAudioUrls, hasLength(1));
+      expect(
+        tvCastSpy.sentCardAudioUrls.first,
+        equals(<String>[
+          '/${GritonCallout.correYSeVa.assetPath}',
+          '/${first.audioDichoPath}',
+        ]),
+      );
+
+      // Disabling TV audio routing sends audio_stop to TV and restores phone speaker.
+      controller.setRouteAudioToTv(false);
+      expect(controller.isUsingTvAudio, isFalse);
+      expect(tvCastSpy.audioStopCount, equals(1));
+
+      final second = controller.drawNext()!;
+      expect(audioSpy.played, equals([(second.id, AudioMode.dicho)]));
     });
   });
 }

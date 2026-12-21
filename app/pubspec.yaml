@@ -36,6 +36,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.5.6
   just_audio: ^0.10.6
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -73,6 +74,7 @@ flutter:
     - assets/audio/es_mx_names/
     - assets/audio/es_mx_dichos/
     - assets/audio/es_mx_callouts/
+    - assets/tv_receiver/
 
 flutter_launcher_icons:
   android: true

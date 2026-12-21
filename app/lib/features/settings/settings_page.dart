@@ -5,6 +5,7 @@ import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../themes/decks_page.dart';
 import 'appearance_page.dart';
+import 'win_pattern_mini_grid.dart';
 
 /// Main **Settings** tab containing live gameplay controls and navigation to
 /// **Decks** and **Appearance** customization subpages.
@@ -185,19 +186,19 @@ class SettingsPage extends StatelessWidget {
                           ),
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _selectableWinPatterns.map((WinPattern p) {
-                        final isSelected =
-                            settings.enabledWinPatterns.contains(p);
-                        return FilterChip(
-                          key: Key('win_pattern_chip_${p.name}'),
-                          label: Text(p.label),
-                          selected: isSelected,
-                          onSelected: (_) => controller.toggleWinPattern(p),
-                        );
-                      }).toList(growable: false),
+                    Column(
+                      children: [
+                        for (var i = 0; i < _selectableWinPatterns.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 8),
+                          _WinPatternOptionTile(
+                            pattern: _selectableWinPatterns[i],
+                            isSelected: settings.enabledWinPatterns
+                                .contains(_selectableWinPatterns[i]),
+                            onTap: () => controller
+                                .toggleWinPattern(_selectableWinPatterns[i]),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -206,6 +207,86 @@ class SettingsPage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _WinPatternOptionTile extends StatelessWidget {
+  const _WinPatternOptionTile({
+    required this.pattern,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final WinPattern pattern;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: isSelected
+          ? AppTheme.vermilion.withValues(alpha: 0.06)
+          : AppTheme.paperWhite,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        key: Key('win_pattern_chip_${pattern.name}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? AppTheme.vermilion.withValues(alpha: 0.55)
+                  : AppTheme.hairlineBorder,
+              width: isSelected ? 1.4 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              WinPatternMiniGrid(
+                pattern: pattern,
+                isSelected: isSelected,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pattern.label,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.deepInk,
+                          ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      WinPatternMiniGrid.shortDescriptionFor(pattern),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isSelected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: isSelected
+                    ? AppTheme.vermilion
+                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
