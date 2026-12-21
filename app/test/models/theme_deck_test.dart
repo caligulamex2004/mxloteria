@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mxloteria/core/placeholder_deck.dart';
 import 'package:mxloteria/models/models.dart';
+import 'package:mxloteria/services/audio_service.dart';
 
 void main() {
   group('LoteriaCard', () {
@@ -105,6 +106,41 @@ void main() {
           String.fromCharCodes(header.sublist(8, 12)),
           equals('WEBP'),
           reason: '${card.imagePath} must have WEBP magic bytes',
+        );
+      }
+
+      // Verify all 108 card audio clips + 3 Gritón callouts exist and are valid MP4/M4A containers.
+      final allAudioPaths = <String>[
+        for (final card in deck.cards) ...<String>[
+          card.audioNamePath,
+          card.audioDichoPath,
+        ],
+        for (final callout in GritonCallout.values) callout.assetPath,
+      ];
+      expect(allAudioPaths, hasLength(111));
+      for (final audioPath in allAudioPaths) {
+        final audioFile = File(audioPath);
+        expect(
+          audioFile.existsSync(),
+          isTrue,
+          reason: 'Missing Gritón audio asset: $audioPath',
+        );
+        expect(
+          audioFile.lengthSync(),
+          greaterThan(1000),
+          reason: 'Audio asset looks empty or truncated: $audioPath',
+        );
+        final raf = audioFile.openSync();
+        late final List<int> header;
+        try {
+          header = raf.readSync(12);
+        } finally {
+          raf.closeSync();
+        }
+        expect(
+          String.fromCharCodes(header.sublist(4, 8)),
+          equals('ftyp'),
+          reason: '$audioPath must be a valid ISO BMFF / M4A container',
         );
       }
     });
