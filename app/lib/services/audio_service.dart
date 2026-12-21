@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/game_settings.dart';
@@ -59,11 +61,16 @@ abstract interface class AudioService {
 /// `assets/audio/es_mx_dichos/`, and `assets/audio/es_mx_callouts/`, and
 /// degrades gracefully if any clip hasn't been generated yet.
 class JustAudioService implements AudioService {
-  JustAudioService({AudioPlayer? player}) {
+  JustAudioService({
+    AudioPlayer? player,
+    AssetBundle? bundle,
+  })  : _bundle = bundle ?? rootBundle {
     _player = player;
   }
 
   AudioPlayer? _player;
+  final AssetBundle _bundle;
+  final Map<String, String> _sessionAudioFiles = <String, String>{};
   bool _isDisposed = false;
   int _playEpoch = 0;
 
@@ -145,7 +152,7 @@ class JustAudioService implements AudioService {
         if (i > 0) {
           await player.stop();
         }
-        await player.setAsset(path);
+        await _loadBundledAudio(player, path);
         if (_isDisposed || requestEpoch != _playEpoch) {
           return;
         }
@@ -160,6 +167,44 @@ class JustAudioService implements AudioService {
         }
       }
     }
+  }
+
+  /// Loads a bundled audio asset safely without hitting `just_audio`'s
+  /// non-atomic `setAsset()` cache bug (which leaves permanent 0-byte cache
+  /// files on disk if an asset is ever missing on an earlier build, and never
+  /// refreshes cached clips after app updates).
+  Future<void> _loadBundledAudio(AudioPlayer player, String assetPath) async {
+    if (kIsWeb) {
+      await player.setAsset(assetPath);
+      return;
+    }
+
+    final existingPath = _sessionAudioFiles[assetPath];
+    if (existingPath != null && File(existingPath).existsSync()) {
+      await player.setFilePath(existingPath);
+      return;
+    }
+
+    // Load bytes from the bundle FIRST so missing assets never touch disk.
+    final data = await _bundle.load(assetPath);
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    if (bytes.isEmpty) {
+      throw StateError('Audio asset $assetPath is empty.');
+    }
+
+    final dest = File(
+      '${Directory.systemTemp.path}${Platform.pathSeparator}loteria_audio${Platform.pathSeparator}$assetPath',
+    );
+    await dest.parent.create(recursive: true);
+    final tmp = File('${dest.path}.tmp');
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(dest.path);
+
+    _sessionAudioFiles[assetPath] = dest.path;
+    await player.setFilePath(dest.path);
   }
 
   @override
