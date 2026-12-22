@@ -70,6 +70,7 @@ class DeckCatalog {
       status: DeckReleaseStatus.comingSoon,
       entitlementId: 'deck_dia_de_muertos',
       productId: 'com.bearmoose.mxloteria.deck.dia_de_muertos',
+      previewCardIds: <int>[1, 27, 41],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.luchaLibre,

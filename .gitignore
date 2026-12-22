@@ -23,6 +23,14 @@ app/assets/decks/*/*
 !app/assets/decks/classic/*
 !app/assets/decks/*/.gitkeep
 
+# Keep premium/paid deck audio tracks off the public GitHub repository
+# (only the free `es_mx_*` tracks and folder `.gitkeep` placeholders are tracked)
+app/assets/audio/*/*
+!app/assets/audio/es_mx_names/*
+!app/assets/audio/es_mx_dichos/*
+!app/assets/audio/es_mx_callouts/*
+!app/assets/audio/*/.gitkeep
+
 # Flutter / Dart build artifacts
 app/build/
 app/.dart_tool/

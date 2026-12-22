@@ -37,6 +37,7 @@ dependencies:
   shared_preferences: ^2.5.6
   just_audio: ^0.10.6
   wakelock_plus: ^1.8.2
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +75,8 @@ flutter:
     - assets/audio/es_mx_names/
     - assets/audio/es_mx_dichos/
     - assets/audio/es_mx_callouts/
+    - assets/audio/dia_de_muertos_names/
+    - assets/audio/dia_de_muertos_dichos/
     - assets/tv_receiver/
 
 flutter_launcher_icons:

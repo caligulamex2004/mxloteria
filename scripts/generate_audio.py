@@ -49,6 +49,16 @@ DEFAULT_VOICE_PROMPT = (
     "crisp diction, and a rhythmic, engaging cadence—never sounding commercial, "
     "robotic, cartoonish, or like someone reading a script."
 )
+NOCTURNAL_VOICE_PROMPT = (
+    "A rich, warm, resonant baritone masculine voice in his late 40s with a "
+    "natural, native central Mexican Spanish (es-MX) accent—never Spain or "
+    "generic neutral Latin American. Sounds like a beloved, charismatic Mexican "
+    "storyteller and cantador de lotería hosting a glowing candlelit Día de "
+    "Muertos family velada: deeply warm, velvety, soulful, affectionately "
+    "theatrical, and quietly celebratory—never gloomy, eerie, scary, spooky, "
+    "robotic, or like a commercial announcer—with crisp diction and a musical, "
+    "rhythmic Mexican cadence."
+)
 NAME_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night announcer calling out "
     "a card name to a packed festive room, crisp clear triumphant projection, "
@@ -59,6 +69,18 @@ DICHO_STYLE_INSTRUCTION = (
     "Lotería to a packed festive room, crisp clear triumphant projection, "
     "rhythmic Chilango cantadito with strong drawn-out emphasis on the final "
     "word of each phrase"
+)
+NOCTURNAL_NAME_STYLE_INSTRUCTION = (
+    "lively, warm, charismatic Mexican Lotería caller announcing a card name "
+    "at a vibrant festive Día de Muertos family game night, brisk energetic "
+    "pacing, rich baritone projection, rhythmic central Mexican cantadito "
+    "with bright celebratory punch on the final word"
+)
+NOCTURNAL_DICHO_STYLE_INSTRUCTION = (
+    "lively, warm, charismatic Mexican Lotería caller hosting a vibrant festive "
+    "Día de Muertos family game night, brisk upbeat conversational pacing, "
+    "rich expressive baritone projection, rhythmic central Mexican cantadito "
+    "with bright celebratory punch on the final card name"
 )
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
@@ -77,12 +99,62 @@ WIN_LOTERIA_STYLE_INSTRUCTION = (
     "drawn-out finish"
 )
 
-# Per-card delivery flavors (matched to the jubilant booming announcer tone—no comedic/laugh triggers).
+# Per-card delivery flavors for Classic deck (matched to the jubilant booming announcer tone—no comedic/laugh triggers).
 CARD_STYLE_OVERRIDES: dict[int, str] = {
     3: "high-energy, booming, gallant, theatrical Mexican bingo-night announcer calling to a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
     12: "high-energy, bold, booming, triumphant Mexican bingo-night announcer rallying a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
     14: "high-energy, booming, dramatic, theatrical Mexican bingo-night announcer calling to a packed festive room, crisp clear projection, rhythmic Chilango cantadito with strong drawn-out emphasis on the final word",
 }
+
+STYLE_PRESETS: dict[str, dict[str, Any]] = {
+    "classic": {
+        "display_name": "Cantador de Lotería MX",
+        "voice_prompt": DEFAULT_VOICE_PROMPT,
+        "name_style": NAME_STYLE_INSTRUCTION,
+        "dicho_style": DICHO_STYLE_INSTRUCTION,
+        "card_overrides": CARD_STYLE_OVERRIDES,
+        "audition_cards": [
+            (
+                1,
+                "El Gallo",
+                "El que le cantó a San Pedro no le volverá a cantar.",
+                True,
+            ),
+        ],
+    },
+    "nocturnal": {
+        "display_name": "Cantador Nocturno Día de Muertos MX",
+        "voice_prompt": NOCTURNAL_VOICE_PROMPT,
+        "name_style": NOCTURNAL_NAME_STYLE_INSTRUCTION,
+        "dicho_style": NOCTURNAL_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "El Xolo",
+                "Xoloitzcuintle fiel, guía de las almas por el Mictlán.",
+                True,
+            ),
+            (
+                27,
+                "La Catrina",
+                "Elegante y sonriente, reina del baile con sombrero de pluma.",
+                False,
+            ),
+        ],
+    },
+}
+
+
+def resolve_style_preset(
+    preset_arg: str,
+    deck_id: str | None = None,
+) -> tuple[str, dict[str, Any]]:
+    if preset_arg == "auto":
+        if deck_id == "dia_de_muertos":
+            return "nocturnal", STYLE_PRESETS["nocturnal"]
+        return "classic", STYLE_PRESETS["classic"]
+    return preset_arg, STYLE_PRESETS[preset_arg]
 
 
 def format_name_transcript(name: str) -> str:
@@ -322,38 +394,48 @@ def _generate_audition_clips(
     out_dir: Path,
     bitrate: str,
     timeout: float,
-) -> tuple[Path, Path]:
-    sample_name_m4a = out_dir / "audition_01_name.m4a"
-    sample_dicho_m4a = out_dir / "audition_01_dicho.m4a"
+    preset: dict[str, Any],
+) -> list[Path]:
+    saved_paths: list[Path] = []
+    audition_cards = preset["audition_cards"]
+    name_style = preset["name_style"]
+    dicho_style = preset["dicho_style"]
 
-    log("[2/3] Generating #01 El Gallo card-name audition...")
-    name_wav = synthesize_clip(
-        client,
-        model=model,
-        voice=voice_id,
-        text=format_name_transcript("El Gallo"),
-        style=NAME_STYLE_INSTRUCTION,
-        timeout=timeout,
-    )
-    encode_wav_to_m4a(name_wav, sample_name_m4a, bitrate=bitrate)
-    log(f"    saved: {sample_name_m4a}")
+    total_clips = sum(2 if include_name else 1 for _, _, _, include_name in audition_cards)
+    step = 0
+    for card_id, name, dicho, include_name in audition_cards:
+        if include_name:
+            step += 1
+            sample_name_m4a = out_dir / f"audition_{card_id:02d}_name.m4a"
+            log(f"[{step}/{total_clips}] Generating #{card_id:02d} {name} card-name audition...")
+            name_wav = synthesize_clip(
+                client,
+                model=model,
+                voice=voice_id,
+                text=format_name_transcript(name),
+                style=name_style,
+                timeout=timeout,
+            )
+            encode_wav_to_m4a(name_wav, sample_name_m4a, bitrate=bitrate)
+            log(f"    saved: {sample_name_m4a}")
+            saved_paths.append(sample_name_m4a)
 
-    log("[3/3] Generating #01 El Gallo dicho audition...")
-    dicho_wav = synthesize_clip(
-        client,
-        model=model,
-        voice=voice_id,
-        text=format_dicho_transcript(
-            1,
-            "El Gallo",
-            "El que le cantó a San Pedro no le volverá a cantar.",
-        ),
-        style=DICHO_STYLE_INSTRUCTION,
-        timeout=timeout,
-    )
-    encode_wav_to_m4a(dicho_wav, sample_dicho_m4a, bitrate=bitrate)
-    log(f"    saved: {sample_dicho_m4a}")
-    return sample_name_m4a, sample_dicho_m4a
+        step += 1
+        sample_dicho_m4a = out_dir / f"audition_{card_id:02d}_dicho.m4a"
+        log(f"[{step}/{total_clips}] Generating #{card_id:02d} {name} dicho audition...")
+        dicho_wav = synthesize_clip(
+            client,
+            model=model,
+            voice=voice_id,
+            text=format_dicho_transcript(card_id, name, dicho),
+            style=dicho_style,
+            timeout=timeout,
+        )
+        encode_wav_to_m4a(dicho_wav, sample_dicho_m4a, bitrate=bitrate)
+        log(f"    saved: {sample_dicho_m4a}")
+        saved_paths.append(sample_dicho_m4a)
+
+    return saved_paths
 
 
 def cmd_audition(args: argparse.Namespace) -> int:
@@ -361,19 +443,21 @@ def cmd_audition(args: argparse.Namespace) -> int:
     client = create_genai_client(timeout=args.timeout)
     out_dir = Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    preset_name, preset = resolve_style_preset(args.style_preset)
 
-    log(f"[1/3] Using existing voice ID: {args.voice}")
-    sample_name_m4a, sample_dicho_m4a = _generate_audition_clips(
+    log(f"Using existing voice ID: {args.voice} (style preset: {preset_name})")
+    saved_paths = _generate_audition_clips(
         client,
         model=args.model,
         voice_id=args.voice,
         out_dir=out_dir,
         bitrate=args.bitrate,
         timeout=args.timeout,
+        preset=preset,
     )
     log("\nAudition on macOS with:")
-    log(f"  afplay {sample_name_m4a}")
-    log(f"  afplay {sample_dicho_m4a}")
+    for p in saved_paths:
+        log(f"  afplay {p}")
     return 0
 
 
@@ -383,8 +467,14 @@ def cmd_design_voice(args: argparse.Namespace) -> int:
 
     out_dir = Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    preset_name, preset = resolve_style_preset(args.style_preset)
+    display_name = args.display_name or preset["display_name"]
+    voice_prompt = args.prompt or preset["voice_prompt"]
 
-    log(f"[1/3] Creating custom es-MX voice with {args.model} (timeout={args.timeout:.0f}s)...")
+    log(
+        f"Creating custom es-MX voice '{display_name}' (preset={preset_name}) "
+        f"with {args.model} (timeout={args.timeout:.0f}s)..."
+    )
     t0 = time.monotonic()
     created_voice = client.voices.create(
         store=True,
@@ -392,11 +482,11 @@ def cmd_design_voice(args: argparse.Namespace) -> int:
         voice={
             "model": args.model,
             "type": "prompted",
-            "display_name": args.display_name,
+            "display_name": display_name,
             "gender": args.gender,
             "language_code": "es-MX",
             "prompted": {
-                "input": args.prompt,
+                "input": voice_prompt,
             },
         },
     )
@@ -415,20 +505,28 @@ def cmd_design_voice(args: argparse.Namespace) -> int:
     # Brief pause so newly created voice_id propagates before first TTS synthesis.
     time.sleep(2.0)
 
-    sample_name_m4a, sample_dicho_m4a = _generate_audition_clips(
+    saved_paths = _generate_audition_clips(
         create_genai_client(timeout=args.timeout),
         model=args.model,
         voice_id=voice_id,
         out_dir=out_dir,
         bitrate=args.bitrate,
         timeout=args.timeout,
+        preset=preset,
     )
 
     log("\nAudition on macOS with:")
-    log(f"  afplay {sample_name_m4a}")
-    log(f"  afplay {sample_dicho_m4a}")
-    log("\nWhen you love the voice, generate all 111 clips with:")
-    log(f"  .venv/bin/python3 scripts/generate_audio.py generate --voice {voice_id}")
+    for p in saved_paths:
+        log(f"  afplay {p}")
+    log("\nWhen you love the voice, generate the deck clips with:")
+    if preset_name == "nocturnal":
+        log(
+            f"  .venv/bin/python3 scripts/generate_audio.py generate "
+            f"--deck app/assets/decks/dia_de_muertos/deck.json --tracks both "
+            f"--style-preset nocturnal --voice {voice_id}"
+        )
+    else:
+        log(f"  .venv/bin/python3 scripts/generate_audio.py generate --voice {voice_id}")
     return 0
 
 
@@ -438,6 +536,12 @@ def cmd_generate(args: argparse.Namespace) -> int:
         sys.exit(f"Error: deck.json not found at {deck_path}")
 
     deck_data = json.loads(deck_path.read_text(encoding="utf-8"))
+    deck_id = str(deck_data.get("deckId", ""))
+    preset_name, preset = resolve_style_preset(args.style_preset, deck_id=deck_id)
+    name_style = preset["name_style"]
+    dicho_style = preset["dicho_style"]
+    card_overrides: dict[int, str] = preset["card_overrides"]
+
     cards: list[dict[str, Any]] = deck_data.get("cards", [])
     card_filter = parse_card_filter(args.cards)
     if card_filter is not None:
@@ -456,9 +560,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
 
             if args.tracks in ("names", "both", "all"):
                 dest = APP_ROOT / card["audioNamePath"]
-                card_style = CARD_STYLE_OVERRIDES.get(
+                card_style = card_overrides.get(
                     card_id,
-                    NAME_STYLE_INSTRUCTION,
+                    name_style,
                 )
                 tasks.append(
                     (
@@ -477,9 +581,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
                     dicho,
                     append_name=args.append_name_to_dicho,
                 )
-                card_style = CARD_STYLE_OVERRIDES.get(
+                card_style = card_overrides.get(
                     card_id,
-                    DICHO_STYLE_INSTRUCTION,
+                    dicho_style,
                 )
                 tasks.append(
                     (f"#{card_id:02d}", "dicho", spoken_dicho, card_style, dest)
@@ -501,7 +605,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
     skipped = len(tasks) - len(pending)
 
     log(
-        f"Deck: {deck_data.get('name', deck_path.name)} | "
+        f"Deck: {deck_data.get('name', deck_path.name)} (preset={preset_name}) | "
         f"voice={args.voice} | model={args.model}"
     )
     log(
@@ -560,10 +664,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_audition = sub.add_parser(
         "audition",
-        help="Generate #01 El Gallo name + dicho audition clips for an existing voice ID.",
+        help="Generate audition clips for an existing voice ID.",
     )
     p_audition.add_argument("--voice", required=True)
     p_audition.add_argument("--model", default=DEFAULT_MODEL)
+    p_audition.add_argument(
+        "--style-preset",
+        choices=("classic", "nocturnal"),
+        default="classic",
+    )
     p_audition.add_argument("--bitrate", default="96k")
     p_audition.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     p_audition.add_argument("--out-dir", default="/tmp/loteria_griton_audition")
@@ -574,9 +683,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Create and audition a persistent es-MX Gritón voice via Voice Design.",
     )
     p_design.add_argument("--model", default=DEFAULT_MODEL)
-    p_design.add_argument("--display-name", default="Cantador de Lotería MX")
+    p_design.add_argument(
+        "--style-preset",
+        choices=("classic", "nocturnal"),
+        default="classic",
+    )
+    p_design.add_argument("--display-name", default=None)
     p_design.add_argument("--gender", choices=("male", "female"), default="male")
-    p_design.add_argument("--prompt", default=DEFAULT_VOICE_PROMPT)
+    p_design.add_argument("--prompt", default=None)
     p_design.add_argument("--bitrate", default="96k")
     p_design.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS)
     p_design.add_argument(
@@ -597,6 +711,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_gen.add_argument("--model", default=DEFAULT_MODEL)
     p_gen.add_argument("--deck", default=str(DEFAULT_DECK_JSON))
+    p_gen.add_argument(
+        "--style-preset",
+        choices=("auto", "classic", "nocturnal"),
+        default="auto",
+        help="Voice style preset (default: auto-detects nocturnal for dia_de_muertos, classic otherwise)",
+    )
     p_gen.add_argument(
         "--tracks",
         choices=("names", "dichos", "both", "callouts", "all"),

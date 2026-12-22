@@ -94,8 +94,17 @@ class GameController extends ChangeNotifier {
   bool _isFullscreenSpotlightActive = false;
   bool _wakelockEnabled = false;
   bool _routeAudioToTv = true;
+  /// Compile-time opt-in (`--dart-define=DEV_PREVIEW_UNLOCK=true`) allowing
+  /// developer preview unlocks in `--release` builds during local QA.
+  /// Always `false` in standard release builds.
+  static const bool _devPreviewFlag =
+      bool.fromEnvironment('DEV_PREVIEW_UNLOCK');
+
+  /// Whether developer preview unlock controls are enabled in this build.
+  static bool get isDevPreviewEnabled => kDebugMode || _devPreviewFlag;
+
   bool _isPurchaseBusy = false;
-  bool _debugUnlockAllDecks = false;
+  bool _debugUnlockAllDecks = _devPreviewFlag;
   bool _isDisposed = false;
   int _loadEpoch = 0;
   int _autoPlayEpoch = 0;
@@ -167,7 +176,7 @@ class GameController extends ChangeNotifier {
     if (isDeckOwned(theme)) {
       return true;
     }
-    return kDebugMode && _debugUnlockAllDecks;
+    return isDevPreviewEnabled && _debugUnlockAllDecks;
   }
 
   /// Localized store product metadata for [theme] if available.
@@ -251,8 +260,12 @@ class GameController extends ChangeNotifier {
     return deckLoader.load(theme);
   }
 
-  /// Loads [theme]'s manifest (or fallback deck) and remaps the active round
-  /// seamlessly without losing draw progress or placed frijolitos.
+  /// Loads [theme]'s manifest (or fallback deck).
+  ///
+  /// Switching to a different deck always starts a fresh shuffled round and
+  /// deals a new 4×4 Tabla so decks with distinct card rosters stay cleanly
+  /// aligned. Reloading the already-active deck (e.g. startup manifest load)
+  /// preserves the active round seamlessly.
   Future<void> loadDeck(
     DeckThemeId theme, {
     bool persistSelection = true,
@@ -261,7 +274,14 @@ class GameController extends ChangeNotifier {
       return;
     }
 
+    final isSwitchingDeck = theme != _activeDeckTheme;
     final requestEpoch = ++_loadEpoch;
+    if (isSwitchingDeck) {
+      pauseAutoPlay();
+      unawaited(_audioService.stop());
+      _tvCastService.broadcastAudioStop();
+    }
+
     _activeDeckTheme = theme;
     _settings = _settings.copyWith(activeDeckId: theme.id);
     if (persistSelection) {
@@ -273,37 +293,43 @@ class GameController extends ChangeNotifier {
       return;
     }
 
-    final drawnIdsBefore = _shuffler.drawnCards.map((c) => c.id).toList();
-    final remainingIdsBefore =
-        _shuffler.remainingCards.map((c) => c.id).toList();
-    final tablaIdsBefore = _tabla.cells.map((c) => c.id).toList();
-
     _deck = loaded;
 
-    // Preserve exact draw order when remapping cards to the loaded deck.
-    final remappedOrder = <LoteriaCard>[
-      ...drawnIdsBefore.map(_deck.cardById).whereType<LoteriaCard>(),
-      ...remainingIdsBefore.map(_deck.cardById).whereType<LoteriaCard>(),
-    ];
-    if (remappedOrder.length == _deck.cards.length) {
-      _shuffler = _rebuildShufflerPreservingProgress(
-        remappedOrder,
-        drawnCount: drawnIdsBefore.length,
-      );
-    } else {
+    if (isSwitchingDeck) {
+      _markedCardIds.clear();
       _shuffler = DeckShuffler(_deck, random: _nextRandom());
-    }
-
-    final remappedTablaCells =
-        tablaIdsBefore.map(_deck.cardById).whereType<LoteriaCard>().toList();
-    if (remappedTablaCells.length == Tabla.cellCount) {
-      _tabla = Tabla(
-        id: _tabla.id,
-        deckId: _deck.deckId,
-        cells: remappedTablaCells,
-      );
-    } else {
       _tabla = _generateTabla(_deck);
+    } else {
+      final drawnIdsBefore = _shuffler.drawnCards.map((c) => c.id).toList();
+      final remainingIdsBefore =
+          _shuffler.remainingCards.map((c) => c.id).toList();
+      final tablaIdsBefore = _tabla.cells.map((c) => c.id).toList();
+
+      // Preserve exact draw order when replacing the initial placeholder deck.
+      final remappedOrder = <LoteriaCard>[
+        ...drawnIdsBefore.map(_deck.cardById).whereType<LoteriaCard>(),
+        ...remainingIdsBefore.map(_deck.cardById).whereType<LoteriaCard>(),
+      ];
+      if (remappedOrder.length == _deck.cards.length) {
+        _shuffler = _rebuildShufflerPreservingProgress(
+          remappedOrder,
+          drawnCount: drawnIdsBefore.length,
+        );
+      } else {
+        _shuffler = DeckShuffler(_deck, random: _nextRandom());
+      }
+
+      final remappedTablaCells =
+          tablaIdsBefore.map(_deck.cardById).whereType<LoteriaCard>().toList();
+      if (remappedTablaCells.length == Tabla.cellCount) {
+        _tabla = Tabla(
+          id: _tabla.id,
+          deckId: _deck.deckId,
+          cells: remappedTablaCells,
+        );
+      } else {
+        _tabla = _generateTabla(_deck);
+      }
     }
 
     _broadcastCurrentDeckState();
@@ -689,9 +715,9 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Debug-only helper to preview upcoming premium decks locally.
+  /// Developer-preview helper to test upcoming premium decks locally.
   void setDebugUnlockAllDecks(bool unlocked) {
-    if (!kDebugMode || _debugUnlockAllDecks == unlocked) {
+    if (!isDevPreviewEnabled || _debugUnlockAllDecks == unlocked) {
       return;
     }
     _debugUnlockAllDecks = unlocked;

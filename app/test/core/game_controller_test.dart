@@ -285,12 +285,21 @@ void main() {
       await controller.loadDeck(DeckThemeId.diaDeMuertos);
       expect(controller.activeDeckTheme, equals(DeckThemeId.classic));
 
-      // Unlock in debug mode and switch deck.
+      // Unlock in debug mode and switch deck while mid-round -> starts fresh round & new Tabla.
+      controller.drawNext();
+      controller.toggleMark(controller.tabla.cells.first.id);
+      expect(controller.drawnCount, equals(1));
+      expect(controller.markedCardIds, hasLength(1));
+
       controller.setDebugUnlockAllDecks(true);
       expect(controller.isDeckUnlocked(DeckThemeId.diaDeMuertos), isTrue);
 
       await controller.loadDeck(DeckThemeId.diaDeMuertos);
       expect(controller.activeDeckTheme, equals(DeckThemeId.diaDeMuertos));
+      expect(controller.drawnCount, equals(0));
+      expect(controller.currentCard, isNull);
+      expect(controller.markedCardIds, isEmpty);
+      expect(controller.tabla.deckId, equals('dia_de_muertos'));
     });
 
     test('persists settings and safely rejects unentitled saved deck on launch',

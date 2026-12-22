@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
@@ -97,6 +97,44 @@ class DecksPage extends StatelessWidget {
     );
   }
 
+  Future<void> _handleSelectDeck(
+    BuildContext context,
+    DeckThemeId themeId,
+  ) async {
+    if (controller.activeDeckTheme == themeId) {
+      return;
+    }
+    if (controller.isRoundInProgress) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return AlertDialog(
+            title: Text('Switch to ${themeId.displayName}?'),
+            content: const Text(
+              'Switching decks starts a fresh round and deals a new 4×4 Tabla.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const Key('confirm_switch_deck_button'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Switch Deck'),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed != true || !context.mounted) {
+        return;
+      }
+    }
+    HapticFeedback.selectionClick();
+    await controller.loadDeck(themeId);
+  }
+
   Future<void> _showDeckPreview(
     BuildContext context,
     DeckCatalogEntry entry,
@@ -178,7 +216,7 @@ class DecksPage extends StatelessWidget {
                   FilledButton(
                     onPressed: () {
                       Navigator.of(sheetContext).pop();
-                      controller.loadDeck(entry.themeId);
+                      _handleSelectDeck(context, entry.themeId);
                     },
                     child: const Text('Use This Deck'),
                   )
@@ -292,7 +330,7 @@ class DecksPage extends StatelessWidget {
                   isBusy: controller.isPurchaseBusy,
                   storeProduct: controller.storeProductFor(entry.themeId),
                   onPreview: () => _showDeckPreview(context, entry),
-                  onSelect: () => controller.loadDeck(entry.themeId),
+                  onSelect: () => _handleSelectDeck(context, entry.themeId),
                   onPurchase: () => _handlePurchaseDeck(context, entry),
                 ),
                 const SizedBox(height: 10),
@@ -307,7 +345,7 @@ class DecksPage extends StatelessWidget {
                       ),
                 ),
               ),
-              if (kDebugMode) ...[
+              if (GameController.isDevPreviewEnabled) ...[
                 const SizedBox(height: 16),
                 Card(
                   margin: EdgeInsets.zero,
@@ -319,7 +357,7 @@ class DecksPage extends StatelessWidget {
                     ),
                     title: const Text('Developer Preview: Unlock All Decks'),
                     subtitle: const Text(
-                      'Visible in debug builds only so you can preview upcoming deck art locally.',
+                      'Visible in debug or DEV_PREVIEW_UNLOCK builds only so you can preview upcoming deck art locally.',
                     ),
                     value: controller.debugUnlockAllDecks,
                     onChanged: controller.setDebugUnlockAllDecks,

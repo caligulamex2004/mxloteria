@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Primary app-wide visual theme (**Papel & Tinta** — Warm Editorial Light).
 ///
