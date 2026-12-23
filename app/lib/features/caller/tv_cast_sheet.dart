@@ -226,37 +226,50 @@ class _TvCastSheetContent extends StatelessWidget {
                           const SizedBox(height: 10),
                           const Divider(height: 1),
                           const SizedBox(height: 10),
-                          if (status.connectedPlayers.isEmpty)
-                            Text(
-                              'Waiting for players to scan the QR code…',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                            )
-                          else
-                            Column(
-                              key: const Key('party_players_roster'),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
+                          Column(
+                            key: const Key('party_players_roster'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                status.hostIsPlaying
+                                    ? 'PLAYERS (${status.totalPlayerCount} • You + ${status.connectedPlayerCount} ${status.connectedPlayerCount == 1 ? 'guest' : 'guests'})'
+                                    : 'JOINED PLAYERS (${status.connectedPlayerCount})',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                      letterSpacing: 0.7,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                              const SizedBox(height: 6),
+                              if (!status.hostIsPlaying &&
+                                  status.connectedPlayers.isEmpty)
                                 Text(
-                                  'JOINED PLAYERS (${status.connectedPlayerCount})',
+                                  'Waiting for players to scan the QR code…',
                                   style: Theme.of(context)
                                       .textTheme
-                                      .labelSmall
+                                      .bodySmall
                                       ?.copyWith(
                                         color: colorScheme.onSurfaceVariant,
-                                        letterSpacing: 0.7,
-                                        fontWeight: FontWeight.w800,
                                       ),
-                                ),
-                                const SizedBox(height: 6),
+                                )
+                              else
                                 Wrap(
                                   spacing: 6,
                                   runSpacing: 6,
                                   children: [
+                                    if (status.hostIsPlaying)
+                                      Chip(
+                                        visualDensity: VisualDensity.compact,
+                                        avatar: Icon(
+                                          Icons.person,
+                                          size: 16,
+                                          color: colorScheme.primary,
+                                        ),
+                                        label: const Text('You (Host)'),
+                                      ),
                                     for (final player
                                         in status.connectedPlayers)
                                       Chip(
@@ -269,9 +282,51 @@ class _TvCastSheetContent extends StatelessWidget {
                                       ),
                                   ],
                                 ),
-                              ],
-                            ),
+                            ],
+                          ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Material(
+                      color: AppTheme.paperWhite,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(color: AppTheme.hairlineBorder),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: SwitchListTile(
+                        key: const Key('host_is_playing_switch'),
+                        dense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 2,
+                        ),
+                        secondary: Icon(
+                          controller.hostIsPlaying
+                              ? Icons.grid_view_rounded
+                              : Icons.campaign_outlined,
+                          color: controller.hostIsPlaying
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                        ),
+                        title: const Text(
+                          'Host is Playing',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          controller.hostIsPlaying
+                              ? 'Counts you (+1) in the player total alongside guests.'
+                              : 'Gritón-only mode — only joined guests are counted.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                        value: controller.hostIsPlaying,
+                        onChanged: (bool value) {
+                          HapticFeedback.selectionClick();
+                          controller.setHostIsPlaying(value);
+                        },
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -450,7 +505,8 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasClients = status.isRunning && status.connectedClients > 0;
+    final bool hasActivity = status.isRunning &&
+        (status.tvClientCount > 0 || status.totalPlayerCount > 0);
     final Color fgColor;
     final Color bgColor;
     final String label;
@@ -459,18 +515,16 @@ class _StatusBadge extends StatelessWidget {
       fgColor = AppTheme.warmGraphite;
       bgColor = AppTheme.linenMat;
       label = 'Off';
-    } else if (hasClients) {
+    } else if (hasActivity) {
       fgColor = AppTheme.cobalt;
       bgColor = AppTheme.cobalt.withValues(alpha: 0.12);
       final parts = <String>[
         if (status.tvClientCount > 0)
           '${status.tvClientCount} ${status.tvClientCount == 1 ? 'screen' : 'screens'}',
-        if (status.connectedPlayerCount > 0)
-          '${status.connectedPlayerCount} ${status.connectedPlayerCount == 1 ? 'player' : 'players'}',
+        if (status.totalPlayerCount > 0)
+          '${status.totalPlayerCount} ${status.totalPlayerCount == 1 ? 'player' : 'players'}',
       ];
-      label = parts.isEmpty
-          ? '${status.connectedClients} connected'
-          : parts.join(' • ');
+      label = parts.join(' • ');
     } else {
       fgColor = AppTheme.ochreGold;
       bgColor = AppTheme.ochreGold.withValues(alpha: 0.14);

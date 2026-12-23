@@ -28,19 +28,42 @@
           type="button"
           class="pill sound-button"
           data-enabled="false"
+          data-speaking="false"
           aria-pressed="false"
         >
           <span class="sound-icon" aria-hidden="true">🔇</span>
+          <span class="sound-bars" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
           <span id="sound-label">Enable Screen Sound</span>
         </button>
+        <span id="patterns-pill" class="pill patterns-pill" hidden></span>
         <span id="players-pill" class="pill players-pill" hidden>👥 0 Players</span>
         <span id="deck-label" class="pill">Clásica</span>
         <span id="remaining-label" class="pill tabular">54 / 54</span>
         <span id="connection-status" class="pill status-pill" data-state="waiting">Connecting…</span>
+        <button
+          id="fullscreen-toggle"
+          type="button"
+          class="pill icon-action-pill"
+          aria-pressed="false"
+          aria-label="Toggle fullscreen (F)"
+          title="Fullscreen (F)"
+        >
+          <span id="fullscreen-icon" aria-hidden="true">⛶</span>
+          <span id="fullscreen-label" class="sr-only-compact">Fullscreen</span>
+        </button>
       </div>
     </header>
 
     <main id="stage" class="stage" data-stage="idle" aria-live="polite" aria-atomic="true">
+      <!-- Festive opening callout banner (e.g. "¡Corre y se va corriendo!") -->
+      <div id="callout-banner" class="callout-banner" role="status" hidden>
+        <span class="callout-spark" aria-hidden="true">✦</span>
+        <span id="callout-banner-text" class="callout-banner-text"></span>
+        <span class="callout-spark" aria-hidden="true">✦</span>
+      </div>
+
       <!-- Clean idle state before the first card is drawn -->
       <section id="idle-view" class="idle-view" aria-label="Ready to play">
         <div class="idle-stage-row">
@@ -84,8 +107,17 @@
 
       <!-- Card-first active spotlight -->
       <article id="active-card" class="active-card" hidden>
-        <div class="card-frame">
+        <div class="card-frame" data-speaking="false">
           <img id="card-image" class="card-image" alt="">
+          <div class="card-vignette" aria-hidden="true"></div>
+          <div class="card-inner-frame" aria-hidden="true">
+            <span class="card-corner card-corner-tl"></span>
+            <span class="card-corner card-corner-tr"></span>
+            <span class="card-corner card-corner-bl"></span>
+            <span class="card-corner card-corner-br"></span>
+          </div>
+          <span id="card-badge-num" class="card-badge-num" aria-hidden="true">1</span>
+          <span id="card-banner-title" class="card-banner-title" aria-hidden="true"></span>
           <div id="card-fallback" class="card-fallback" hidden>
             <span id="card-fallback-number" class="card-fallback-number">—</span>
             <span id="card-fallback-title" class="card-fallback-title"></span>
@@ -99,34 +131,77 @@
       </article>
     </main>
 
-    <section class="history-strip" aria-label="Recent called cards">
-      <h2 class="history-heading">Recientes</h2>
+    <aside class="history-strip" aria-label="Recent called cards">
+      <div class="history-header">
+        <h2 class="history-heading">Recientes</h2>
+        <span id="history-count" class="history-count tabular">0 called</span>
+      </div>
       <ol id="recent-cards" class="recent-list">
         <li class="recent-empty">No cards called yet.</li>
       </ol>
-      <div id="mini-qr-badge" class="mini-qr-badge" hidden aria-label="Scan to join">
+      <button
+        id="mini-qr-badge"
+        type="button"
+        class="mini-qr-badge"
+        hidden
+        aria-label="Enlarge QR code to join Party Play"
+        title="Click to enlarge QR code"
+      >
         <img
           id="mini-qr-img"
           class="mini-qr-img"
           src=""
-          alt="QR code to join Party Play"
-          width="54"
-          height="54"
+          alt=""
+          width="58"
+          height="58"
         >
-        <div class="mini-qr-text">
-          <span class="mini-qr-kicker">Join</span>
+        <span class="mini-qr-text">
+          <span class="mini-qr-kicker">Join on Phone • Tap to Enlarge</span>
           <strong id="mini-qr-code" class="mini-qr-code">----</strong>
-        </div>
-      </div>
-    </section>
+        </span>
+      </button>
+    </aside>
   </div>
 
-  <dialog id="winner-dialog" class="winner-dialog" aria-labelledby="winner-title">
+  <!-- Enlarged Scan-to-Join QR Modal for Latecomers -->
+  <dialog id="qr-dialog" class="qr-dialog" closedby="any" aria-labelledby="qr-dialog-title">
+    <div class="qr-dialog-content">
+      <p class="qr-kicker">Party Play</p>
+      <h1 id="qr-dialog-title" class="qr-dialog-title">Scan to Join on Your Phone</h1>
+      <img
+        id="qr-dialog-img"
+        class="qr-dialog-img"
+        src=""
+        alt="Large QR code to join Lotería Party Play"
+        width="280"
+        height="280"
+      >
+      <p class="qr-room-row">
+        Room Code: <strong id="qr-dialog-code" class="qr-room-code">----</strong>
+      </p>
+      <p id="qr-dialog-url" class="qr-join-url"></p>
+      <ul id="qr-dialog-players" class="qr-player-chips" aria-label="Joined players"></ul>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="close" class="dialog-btn" autofocus>Close</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Winner Verification & Celebration Modal -->
+  <dialog id="winner-dialog" class="winner-dialog" closedby="any" aria-labelledby="winner-title">
+    <div class="winner-confetti" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
     <div class="winner-content">
       <p class="winner-kicker">¡Buenas!</p>
       <h1 id="winner-title" class="winner-title">¡Lotería!</h1>
       <p id="winner-label" class="winner-label"></p>
+      <ol id="winner-cards-grid" class="winner-cards-grid" hidden aria-label="Winning cards"></ol>
       <p id="winner-cards" class="winner-cards" hidden></p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="close" class="dialog-btn" autofocus>Close</button>
+      </form>
     </div>
   </dialog>
 </body>

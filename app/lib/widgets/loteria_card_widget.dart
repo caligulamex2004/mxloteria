@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/deck_theme_style.dart';
@@ -211,10 +213,13 @@ class LoteriaCardWidget extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: Icon(
-                            themeStyle.tokenIcon,
-                            color: themeStyle.tokenIconColor,
-                            size: w * 0.2,
+                          child: Center(
+                            child: DeckTokenEmblem(
+                              kind: themeStyle.tokenKind,
+                              color: themeStyle.tokenIconColor,
+                              cutoutColor: themeStyle.tokenColor,
+                              size: w * 0.23,
+                            ),
                           ),
                         ),
                       ),
@@ -320,5 +325,131 @@ class _PlaceholderArtwork extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Renders the unified deck token vector (`bean`, `marigold`, or `star`) on a
+/// 24×24 unit grid that matches the Party Play web client's SVG paths 1:1.
+class DeckTokenEmblem extends StatelessWidget {
+  const DeckTokenEmblem({
+    super.key,
+    required this.kind,
+    required this.color,
+    required this.cutoutColor,
+    required this.size,
+  });
+
+  final DeckTokenKind kind;
+  final Color color;
+  final Color cutoutColor;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _DeckTokenPainter(
+          kind: kind,
+          color: color,
+          cutoutColor: cutoutColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _DeckTokenPainter extends CustomPainter {
+  const _DeckTokenPainter({
+    required this.kind,
+    required this.color,
+    required this.cutoutColor,
+  });
+
+  final DeckTokenKind kind;
+  final Color color;
+  final Color cutoutColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.shortestSide / 24.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+
+    final fillPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    final detailPaint = Paint()
+      ..color = cutoutColor
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
+    switch (kind) {
+      case DeckTokenKind.bean:
+        // Stylized pinto bean (frijolito) silhouette matching play.js SVG.
+        final beanPath = Path()
+          ..moveTo(15.8, 4.2)
+          ..cubicTo(19.6, 5.2, 21.0, 9.5, 19.0, 14.3)
+          ..cubicTo(17.0, 18.9, 12.1, 21.2, 8.1, 19.7)
+          ..cubicTo(4.9, 18.5, 3.8, 15.0, 5.3, 11.7)
+          ..cubicTo(6.2, 9.7, 8.2, 8.7, 9.6, 7.3)
+          ..cubicTo(10.9, 5.9, 12.4, 3.3, 15.8, 4.2)
+          ..close();
+        canvas.drawPath(beanPath, fillPaint);
+
+        // Concave hilum notch & subtle pinto speckles
+        final hilumPaint = Paint()
+          ..color = cutoutColor.withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round
+          ..isAntiAlias = true;
+        final hilum = Path()
+          ..moveTo(10.6, 8.5)
+          ..quadraticBezierTo(9.2, 10.6, 10.4, 12.8);
+        canvas.drawPath(hilum, hilumPaint);
+        canvas.drawCircle(const Offset(15.2, 9.3), 1.15, detailPaint);
+        canvas.drawCircle(const Offset(13.8, 14.8), 1.35, detailPaint);
+        canvas.drawCircle(const Offset(9.4, 15.6), 0.95, detailPaint);
+
+      case DeckTokenKind.marigold:
+        // Five-petal cempasúchil marigold matching play.js SVG.
+        for (var i = 0; i < 5; i++) {
+          final angle = -math.pi / 2 + i * (2 * math.pi / 5);
+          final cx = 12.0 + math.cos(angle) * 5.2;
+          final cy = 12.0 + math.sin(angle) * 5.2;
+          canvas.drawCircle(Offset(cx, cy), 4.1, fillPaint);
+        }
+        canvas.drawCircle(const Offset(12.0, 12.0), 4.2, fillPaint);
+        canvas.drawCircle(const Offset(12.0, 12.0), 2.55, detailPaint);
+
+      case DeckTokenKind.star:
+        // Five-point championship star matching play.js SVG.
+        final starPath = Path();
+        for (var i = 0; i < 10; i++) {
+          final angle = -math.pi / 2 + i * (math.pi / 5);
+          final r = i.isEven ? 9.4 : 4.1;
+          final x = 12.0 + math.cos(angle) * r;
+          final y = 12.0 + math.sin(angle) * r;
+          if (i == 0) {
+            starPath.moveTo(x, y);
+          } else {
+            starPath.lineTo(x, y);
+          }
+        }
+        starPath.close();
+        canvas.drawPath(starPath, fillPaint);
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _DeckTokenPainter oldDelegate) {
+    return oldDelegate.kind != kind ||
+        oldDelegate.color != color ||
+        oldDelegate.cutoutColor != cutoutColor;
   }
 }

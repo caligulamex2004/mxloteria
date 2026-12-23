@@ -98,6 +98,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   bool _isFullscreenSpotlightActive = false;
   bool _wakelockEnabled = false;
   bool _routeAudioToTv = true;
+  bool _hostIsPlaying = true;
   /// Compile-time opt-in (`--dart-define=DEV_PREVIEW_UNLOCK=true`) allowing
   /// developer preview unlocks in `--release` builds during local QA.
   /// Always `false` in standard release builds.
@@ -150,6 +151,9 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   ValueListenable<TvCastStatus> get tvCastStatus => _tvCastService.status;
   bool get isTvCastRunning => _tvCastService.status.value.isRunning;
   bool get routeAudioToTv => _routeAudioToTv;
+  bool get hostIsPlaying => _hostIsPlaying;
+  @override
+  bool get isHostPlaying => _hostIsPlaying;
   bool get isUsingTvAudio =>
       _routeAudioToTv &&
       isTvCastRunning &&
@@ -581,6 +585,17 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     notifyListeners();
   }
 
+  /// Controls whether the host device is counted (+1) in the live Party Play
+  /// player tally on the Big Screen and host sheet.
+  void setHostIsPlaying(bool playing) {
+    if (_hostIsPlaying == playing) {
+      return;
+    }
+    _hostIsPlaying = playing;
+    _tvCastService.broadcastPlayersUpdated();
+    notifyListeners();
+  }
+
   /// Tracks whether Full-Screen Gritón spotlight mode is currently open so the
   /// device screen stays awake while calling cards across a room.
   void setFullscreenSpotlightActive(bool active) {
@@ -636,7 +651,12 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         session.tabla = _dealUniquePartyTabla(excludePlayerId: session.playerId);
       }
     }
-    _tvCastService.broadcastReset(deckName: _deck.name);
+    _tvCastService.broadcastReset(
+      deckName: _deck.name,
+      deckKey: _activeDeckTheme.id,
+      themeStyle: _serializeDeckStyle(),
+      enabledPatterns: _enabledPatternLabels(),
+    );
     _tvCastService.syncAllPlayers();
     notifyListeners();
   }
@@ -678,10 +698,18 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       if (_isAutoPlaying) {
         pauseAutoPlay();
       }
-      final patternLabels = result.matches
+      final patternLabelsList = result.matches
           .map((WinMatch m) => m.pattern.label)
           .toSet()
-          .join(' • ');
+          .toList(growable: false);
+      final patternLabels = patternLabelsList.join(' • ');
+      final primaryCardIds = result.primaryMatch?.cardIds ?? const <int>[];
+      final winningCards = primaryCardIds
+          .map(_deck.cardById)
+          .whereType<LoteriaCard>()
+          .toList(growable: false);
+      final winningCardNames =
+          winningCards.map((LoteriaCard c) => c.name).toList(growable: false);
       final winAudioUrls = isUsingTvAudio && _settings.audioMode != AudioMode.mute
           ? <String>[
               '/${GritonCallout.buenas.assetPath}',
@@ -692,6 +720,9 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         winnerLabel: patternLabels.isEmpty
             ? '¡Lotería!'
             : 'Verified: $patternLabels',
+        patternLabels: patternLabelsList,
+        winningCardNames: winningCardNames,
+        winningCards: winningCards,
         audioUrls: winAudioUrls,
       );
       if (winAudioUrls.isEmpty) {
@@ -742,6 +773,9 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     }
     _settings = _settings.copyWith(enabledWinPatterns: updated);
     _persistSettings();
+    _tvCastService.broadcastWinPatterns(
+      enabledPatterns: _enabledPatternLabels(),
+    );
     _tvCastService.syncAllPlayers();
     notifyListeners();
   }
@@ -1018,12 +1052,22 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
 
   Map<String, Object?> _buildTvSnapshot() {
     final current = _shuffler.currentCard;
+    final style = _serializeDeckStyle();
+    final patterns = _enabledPatternLabels();
     if (current == null) {
-      return TvCastProtocol.resetMessage(deckName: _deck.name);
+      return TvCastProtocol.resetMessage(
+        deckName: _deck.name,
+        deckKey: _activeDeckTheme.id,
+        themeStyle: style,
+        enabledPatterns: patterns,
+      );
     }
     return TvCastProtocol.cardDrawnMessage(
       card: current,
       deckName: _deck.name,
+      deckKey: _activeDeckTheme.id,
+      themeStyle: style,
+      enabledPatterns: patterns,
       remainingCount: _shuffler.remainingCount,
       history: _shuffler.drawnCards,
     );
@@ -1051,6 +1095,9 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     return _tvCastService.broadcastCardDrawn(
       card: card,
       deckName: _deck.name,
+      deckKey: _activeDeckTheme.id,
+      themeStyle: _serializeDeckStyle(),
+      enabledPatterns: _enabledPatternLabels(),
       remainingCount: _shuffler.remainingCount,
       history: _shuffler.drawnCards,
       audioUrls: audioUrls,
@@ -1072,7 +1119,12 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   void _broadcastCurrentDeckState() {
     final current = _shuffler.currentCard;
     if (current == null) {
-      _tvCastService.broadcastReset(deckName: _deck.name);
+      _tvCastService.broadcastReset(
+        deckName: _deck.name,
+        deckKey: _activeDeckTheme.id,
+        themeStyle: _serializeDeckStyle(),
+        enabledPatterns: _enabledPatternLabels(),
+      );
     } else {
       _broadcastCardDrawn(current, allowAudio: false);
     }
@@ -1175,6 +1227,10 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         .toList(growable: false);
     final primaryCardIds =
         result.primaryMatch?.cardIds ?? const <int>[];
+    final winningCards = primaryCardIds
+        .map(_deck.cardById)
+        .whereType<LoteriaCard>()
+        .toList(growable: false);
     final winningCardNames = primaryCardIds
         .map((int id) => _deck.cardById(id)?.name ?? '#$id')
         .toList(growable: false);
@@ -1201,6 +1257,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       winnerName: event.winnerName,
       patternLabels: event.patternLabels,
       winningCardNames: event.winningCardNames,
+      winningCards: winningCards,
       audioUrls: tvWinUrls,
       guestAudioUrls: winAudioUrls,
     );
@@ -1239,6 +1296,15 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       'drawnCount': _shuffler.drawnCount,
       'canShuffle': !isRoundInProgress,
       'enabledPatterns': _enabledPatternLabels(),
+      'history': _shuffler.drawnCards
+          .map(
+            (LoteriaCard item) => <String, Object?>{
+              'id': item.id,
+              'name': item.name,
+              'imageUrl': '/${item.imagePath}',
+            },
+          )
+          .toList(growable: false),
       if (current != null)
         'currentCard': <String, Object?>{
           'id': current.id,
@@ -1327,11 +1393,6 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
 
   Map<String, Object?> _serializeDeckStyle() {
     final style = deckStyle;
-    final tokenKind = switch (_activeDeckTheme) {
-      DeckThemeId.diaDeMuertos => 'marigold',
-      DeckThemeId.luchaLibre => 'star',
-      _ => 'bean',
-    };
     return <String, Object?>{
       'backgroundColor': _colorToHex(style.backgroundColor),
       'outerBorderColor': _colorToHex(style.outerBorderColor),
@@ -1344,7 +1405,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       'tokenColor': _colorToHex(style.tokenColor),
       'tokenBorderColor': _colorToHex(style.tokenBorderColor),
       'tokenIconColor': _colorToHex(style.tokenIconColor),
-      'tokenKind': tokenKind,
+      'tokenKind': style.tokenKind.wireId,
     };
   }
 

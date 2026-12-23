@@ -3,6 +3,7 @@
 
   const STORAGE_PLAYER_ID = 'loteria_party_player_id';
   const STORAGE_PLAYER_NAME = 'loteria_party_player_name';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
 
   const els = {
     joinScreen: document.getElementById('join-screen'),
@@ -18,6 +19,8 @@
     calledThumbIdle: document.getElementById('called-thumb-idle'),
     calledMeta: document.getElementById('called-meta'),
     calledName: document.getElementById('called-name'),
+    historyBtn: document.getElementById('history-btn'),
+    historyCountBadge: document.getElementById('history-count-badge'),
     soundToggle: document.getElementById('guest-sound-toggle'),
     soundIcon: document.getElementById('guest-sound-icon'),
     connDot: document.getElementById('conn-dot'),
@@ -30,6 +33,9 @@
     shuffleBtn: document.getElementById('shuffle-btn'),
     loteriaBtn: document.getElementById('loteria-btn'),
 
+    historyDialog: document.getElementById('history-dialog'),
+    historyGrid: document.getElementById('history-grid'),
+
     winnerDialog: document.getElementById('winner-dialog'),
     winnerSummary: document.getElementById('winner-summary'),
     winnerCards: document.getElementById('winner-cards'),
@@ -40,6 +46,7 @@
   let playerName = '';
   let playerId = getOrCreatePlayerId();
   let tablaCards = [];
+  let calledHistory = [];
   let markedIds = new Set();
   let canShuffle = true;
   let guestSoundEnabled = false;
@@ -47,7 +54,7 @@
   let audioEpoch = 0;
   let feedbackTimer = null;
   let invalidTimer = null;
-  let tokenGlyph = '🫘';
+  let tokenKind = 'bean';
   let joined = false;
 
   function getOrCreatePlayerId() {
@@ -78,9 +85,7 @@
   function saveName(name) {
     try {
       localStorage.setItem(STORAGE_PLAYER_NAME, name);
-    } catch (_) {
-      // Ignore storage quota errors in private browsing.
-    }
+    } catch (_) {}
   }
 
   function sendJson(payload) {
@@ -119,6 +124,71 @@
         : state === 'error'
           ? 'Connection issue'
           : 'Reconnecting…';
+  }
+
+  // ── Unified 24x24 Token SVG Builder (Matches Flutter LoteriaCardWidget 1:1) ─
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  function createTokenSvg(kind) {
+    const svg = svgEl('svg', {
+      viewBox: '0 0 24 24',
+      class: 'token-svg',
+      'aria-hidden': 'true',
+    });
+
+    if (kind === 'marigold') {
+      for (let i = 0; i < 5; i += 1) {
+        const angle = -Math.PI / 2 + i * ((2 * Math.PI) / 5);
+        const cx = (12 + Math.cos(angle) * 5.2).toFixed(2);
+        const cy = (12 + Math.sin(angle) * 5.2).toFixed(2);
+        svg.appendChild(svgEl('circle', { cx, cy, r: '4.1', fill: 'var(--token-icon)' }));
+      }
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '4.2', fill: 'var(--token-icon)' }));
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '2.55', fill: 'var(--token-bg)' }));
+      return svg;
+    }
+
+    if (kind === 'star') {
+      const pts = [];
+      for (let i = 0; i < 10; i += 1) {
+        const angle = -Math.PI / 2 + i * (Math.PI / 5);
+        const r = i % 2 === 0 ? 9.4 : 4.1;
+        const x = (12 + Math.cos(angle) * r).toFixed(2);
+        const y = (12 + Math.sin(angle) * r).toFixed(2);
+        pts.push(`${x},${y}`);
+      }
+      svg.appendChild(svgEl('polygon', { points: pts.join(' '), fill: 'var(--token-icon)' }));
+      return svg;
+    }
+
+    // Default: stylized pinto bean (frijolito) matching Flutter _DeckTokenPainter.
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M15.8 4.2 C19.6 5.2 21.0 9.5 19.0 14.3 C17.0 18.9 12.1 21.2 8.1 19.7 C4.9 18.5 3.8 15.0 5.3 11.7 C6.2 9.7 8.2 8.7 9.6 7.3 C10.9 5.9 12.4 3.3 15.8 4.2 Z',
+        fill: 'var(--token-icon)',
+      })
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: 'M10.6 8.5 Q9.2 10.6 10.4 12.8',
+        fill: 'none',
+        stroke: 'var(--token-bg)',
+        'stroke-width': '1.5',
+        'stroke-linecap': 'round',
+        'stroke-opacity': '0.72',
+      })
+    );
+    svg.appendChild(svgEl('circle', { cx: '15.2', cy: '9.3', r: '1.15', fill: 'var(--token-bg)' }));
+    svg.appendChild(svgEl('circle', { cx: '13.8', cy: '14.8', r: '1.35', fill: 'var(--token-bg)' }));
+    svg.appendChild(svgEl('circle', { cx: '9.4', cy: '15.6', r: '0.95', fill: 'var(--token-bg)' }));
+    return svg;
   }
 
   // ── Optional Guest Audio (Muted by default to avoid room echo) ─────────────
@@ -203,7 +273,7 @@
     els.soundIcon.textContent = guestSoundEnabled ? '🔊' : '🔇';
   }
 
-  // ── Theme & Board Rendering ────────────────────────────────────────────────
+  // ── Theme, History Sheet & Board Rendering ─────────────────────────────────
 
   function applyThemeStyle(style) {
     if (!style || typeof style !== 'object') {
@@ -228,12 +298,10 @@
         root.setProperty(cssVar, style[key]);
       }
     }
-    if (style.tokenKind === 'marigold') {
-      tokenGlyph = '✿';
-    } else if (style.tokenKind === 'star') {
-      tokenGlyph = '★';
+    if (style.tokenKind === 'marigold' || style.tokenKind === 'star') {
+      tokenKind = style.tokenKind;
     } else {
-      tokenGlyph = '●';
+      tokenKind = 'bean';
     }
   }
 
@@ -260,6 +328,67 @@
       els.calledThumb.hidden = false;
       els.calledThumbIdle.hidden = true;
     }
+  }
+
+  function updateHistory(historyList) {
+    calledHistory = Array.isArray(historyList) ? historyList : [];
+    if (els.historyCountBadge) {
+      els.historyCountBadge.textContent = String(calledHistory.length);
+    }
+    renderHistorySheet();
+  }
+
+  function renderHistorySheet() {
+    if (!els.historyGrid) {
+      return;
+    }
+    els.historyGrid.replaceChildren();
+    if (calledHistory.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'history-empty';
+      li.textContent = 'No cards have been called yet.';
+      els.historyGrid.appendChild(li);
+      return;
+    }
+
+    const newestFirst = calledHistory.slice().reverse();
+    for (const card of newestFirst) {
+      const li = document.createElement('li');
+      li.className = 'history-item';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'history-thumb-wrap';
+
+      if (card.imageUrl) {
+        const img = document.createElement('img');
+        img.className = 'history-thumb';
+        img.src = card.imageUrl;
+        img.alt = card.name || '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.draggable = false;
+        wrap.appendChild(img);
+      }
+
+      const idBadge = document.createElement('span');
+      idBadge.className = 'history-thumb-id';
+      idBadge.textContent = `#${String(card.id ?? '').padStart(2, '0')}`;
+      wrap.appendChild(idBadge);
+
+      const label = document.createElement('span');
+      label.className = 'history-thumb-name';
+      label.textContent = card.name || '';
+
+      li.append(wrap, label);
+      els.historyGrid.appendChild(li);
+    }
+  }
+
+  function updateActionBar() {
+    // Auto-hide Shuffle once Card #1 is called so ¡Lotería! gets extra breathing room.
+    els.shuffleBtn.hidden = !canShuffle;
+    els.shuffleBtn.disabled = !canShuffle;
+    els.clearBtn.disabled = markedIds.size === 0;
   }
 
   function renderTabla() {
@@ -298,7 +427,7 @@
 
       const disc = document.createElement('span');
       disc.className = 'token-disc';
-      disc.textContent = tokenGlyph;
+      disc.appendChild(createTokenSvg(tokenKind));
       tokenOverlay.appendChild(disc);
 
       btn.append(img, frame, num, banner, tokenOverlay);
@@ -306,6 +435,7 @@
       btn.addEventListener('contextmenu', (e) => e.preventDefault());
       els.tablaGrid.appendChild(btn);
     }
+    updateActionBar();
   }
 
   function toggleCellMark(cardId, btn) {
@@ -317,6 +447,7 @@
       btn.setAttribute('aria-pressed', 'true');
     }
     btn.classList.remove('is-invalid');
+    updateActionBar();
     sendJson({
       type: 'player_mark',
       markedCardIds: Array.from(markedIds),
@@ -332,11 +463,8 @@
       btn.setAttribute('aria-pressed', 'false');
       btn.classList.remove('is-invalid');
     }
+    updateActionBar();
     sendJson({ type: 'player_mark', markedCardIds: [] });
-  }
-
-  function updateShuffleButton() {
-    els.shuffleBtn.disabled = !canShuffle;
   }
 
   function applyPlayerState(msg) {
@@ -359,15 +487,15 @@
     els.playerBadge.textContent = msg.name || playerName;
     els.deckBadge.textContent = msg.deckName || 'Clásica';
     if (Array.isArray(msg.enabledPatterns) && msg.enabledPatterns.length > 0) {
-      els.patternsBadge.textContent = msg.enabledPatterns.join(' • ');
+      els.patternsBadge.textContent = `🏆 ${msg.enabledPatterns.join(' • ')}`;
       els.patternsBadge.hidden = false;
     } else {
       els.patternsBadge.hidden = true;
     }
 
     renderCurrentCard(msg.currentCard || null, msg.remainingCount);
+    updateHistory(msg.history || []);
     renderTabla();
-    updateShuffleButton();
   }
 
   function handleClaimRejected(msg) {
@@ -402,6 +530,9 @@
     } else {
       els.winnerCards.hidden = true;
     }
+    if (els.historyDialog?.open) {
+      els.historyDialog.close();
+    }
     if (!els.winnerDialog.open && typeof els.winnerDialog.showModal === 'function') {
       els.winnerDialog.showModal();
     }
@@ -429,11 +560,14 @@
         break;
       case 'card_drawn':
         canShuffle = false;
-        updateShuffleButton();
+        updateActionBar();
         if (els.winnerDialog.open) {
           els.winnerDialog.close();
         }
         renderCurrentCard(msg.card, msg.remainingCount);
+        if (Array.isArray(msg.history)) {
+          updateHistory(msg.history);
+        }
         if (Array.isArray(msg.guestAudioUrls)) {
           void playGuestAudio(msg.guestAudioUrls);
         }
@@ -456,6 +590,7 @@
           els.winnerDialog.close();
         }
         renderCurrentCard(null, 54);
+        updateHistory([]);
         break;
       case 'claim_rejected':
         handleClaimRejected(msg);
@@ -506,7 +641,6 @@
         return;
       }
       socket = null;
-      // Do not auto-retry if server rejected an invalid room code.
       if (event.code === 1008) {
         setConnState('error');
         els.joinSubmit.disabled = false;
@@ -525,6 +659,28 @@
     ws.addEventListener('error', () => {
       setConnState('error');
     });
+  }
+
+  // Safari fallback for <dialog closedby="any"> light-dismiss
+  function installDialogLightDismissFallback() {
+    if ('closedBy' in HTMLDialogElement.prototype) {
+      return;
+    }
+    const isOutside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e, dialog)) {
+          dialog.close();
+        }
+      });
+    }
   }
 
   // ── Init & Event Wiring ────────────────────────────────────────────────────
@@ -568,6 +724,13 @@
       connectWebSocket(0);
     });
 
+    els.historyBtn?.addEventListener('click', () => {
+      if (els.historyDialog && !els.historyDialog.open && typeof els.historyDialog.showModal === 'function') {
+        renderHistorySheet();
+        els.historyDialog.showModal();
+      }
+    });
+
     els.soundToggle.addEventListener('click', toggleGuestSound);
     els.clearBtn.addEventListener('click', clearMarks);
     els.shuffleBtn.addEventListener('click', () => {
@@ -583,11 +746,13 @@
       });
     });
 
-    els.winnerDialog.addEventListener('close', () => {
-      els.winnerDialog.returnValue = '';
-    });
+    for (const dialog of [els.historyDialog, els.winnerDialog]) {
+      dialog?.addEventListener('close', () => {
+        dialog.returnValue = '';
+      });
+    }
+    installDialogLightDismissFallback();
 
-    // Block long-press context menu on board artwork.
     els.tablaGrid.addEventListener('contextmenu', (e) => e.preventDefault());
   });
 })();

@@ -1,5 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Shared token emblem identifier synced identically across Flutter
+/// (`LoteriaCardWidget`) and the Party Play web Tabla (`play.js`).
+enum DeckTokenKind {
+  /// Stylized pinto bean ("frijolito") for the Clásica deck.
+  bean('bean'),
+
+  /// Five-petal cempasúchil marigold for the Día de Muertos deck.
+  marigold('marigold'),
+
+  /// Five-point championship star for the Lucha Libre deck.
+  star('star');
+
+  const DeckTokenKind(this.wireId);
+
+  final String wireId;
+}
+
 class DeckThemeStyle {
   final Color backgroundColor;
   final Color outerBorderColor;
@@ -13,6 +30,7 @@ class DeckThemeStyle {
   final Color tokenBorderColor;
   final Color tokenIconColor;
   final IconData tokenIcon;
+  final DeckTokenKind tokenKind;
   final String fontFamily;
 
   const DeckThemeStyle({
@@ -28,6 +46,7 @@ class DeckThemeStyle {
     required this.tokenBorderColor,
     required this.tokenIconColor,
     required this.tokenIcon,
+    this.tokenKind = DeckTokenKind.bean,
     this.fontFamily = 'serif',
   });
 
@@ -45,6 +64,7 @@ class DeckThemeStyle {
     tokenBorderColor: Color(0xFFFDF7EA),
     tokenIconColor: Color(0xFFD9B382),
     tokenIcon: Icons.spa,
+    tokenKind: DeckTokenKind.bean,
     fontFamily: 'serif',
   );
 
@@ -62,6 +82,7 @@ class DeckThemeStyle {
     tokenBorderColor: Color(0xFFF7EFE1),
     tokenIconColor: Color(0xFF141124),
     tokenIcon: Icons.local_florist,
+    tokenKind: DeckTokenKind.marigold,
     fontFamily: 'serif',
   );
 
@@ -79,6 +100,7 @@ class DeckThemeStyle {
     tokenBorderColor: Color(0xFFFFD166),
     tokenIconColor: Color(0xFFFFD166),
     tokenIcon: Icons.star,
+    tokenKind: DeckTokenKind.star,
     fontFamily: 'sans-serif-condensed',
   );
 

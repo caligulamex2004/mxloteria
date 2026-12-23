@@ -107,6 +107,9 @@ abstract interface class PartyRoomDelegate {
 
   /// Active connected guest players in join order.
   List<PartyPlayerSummary> getConnectedPartyPlayers();
+
+  /// Whether the host phone is playing a Tabla in addition to calling cards.
+  bool get isHostPlaying;
 }
 
 /// Immutable live status for the unified local Wi-Fi Cast & Party Play server.
@@ -122,6 +125,7 @@ class TvCastStatus {
     this.connectedClients = 0,
     this.tvClientCount = 0,
     this.connectedPlayers = const <PartyPlayerSummary>[],
+    this.hostIsPlaying = true,
     this.tvAudioReady = false,
     this.errorMessage,
   });
@@ -135,6 +139,7 @@ class TvCastStatus {
   final int connectedClients;
   final int tvClientCount;
   final List<PartyPlayerSummary> connectedPlayers;
+  final bool hostIsPlaying;
 
   /// `true` once at least one connected TV browser has unlocked audio playback
   /// (after a one-tap user gesture in the browser).
@@ -142,6 +147,9 @@ class TvCastStatus {
   final String? errorMessage;
 
   int get connectedPlayerCount => connectedPlayers.length;
+
+  int get totalPlayerCount =>
+      connectedPlayers.length + (hostIsPlaying ? 1 : 0);
 
   TvCastStatus copyWith({
     bool? isRunning,
@@ -157,6 +165,7 @@ class TvCastStatus {
     int? connectedClients,
     int? tvClientCount,
     List<PartyPlayerSummary>? connectedPlayers,
+    bool? hostIsPlaying,
     bool? tvAudioReady,
     String? errorMessage,
     bool clearError = false,
@@ -173,6 +182,7 @@ class TvCastStatus {
       connectedClients: connectedClients ?? this.connectedClients,
       tvClientCount: tvClientCount ?? this.tvClientCount,
       connectedPlayers: connectedPlayers ?? this.connectedPlayers,
+      hostIsPlaying: hostIsPlaying ?? this.hostIsPlaying,
       tvAudioReady: tvAudioReady ?? this.tvAudioReady,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
@@ -198,6 +208,9 @@ abstract interface class TvCastService {
   int? broadcastCardDrawn({
     required LoteriaCard card,
     required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
@@ -219,13 +232,21 @@ abstract interface class TvCastService {
   /// any pending [waitForAudioEnded] waiter.
   void broadcastAudioStop();
 
-  void broadcastReset({required String deckName});
+  void broadcastReset({
+    required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
+  });
+
+  void broadcastWinPatterns({required List<String> enabledPatterns});
 
   void broadcastWinner({
     required String winnerLabel,
     String? winnerName,
     List<String> patternLabels = const <String>[],
     List<String> winningCardNames = const <String>[],
+    List<LoteriaCard> winningCards = const <LoteriaCard>[],
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   });
@@ -233,6 +254,10 @@ abstract interface class TvCastService {
   /// Pushes fresh `player_state` frames to every connected guest phone (e.g.
   /// after switching decks, starting a new round, or changing win patterns).
   void syncAllPlayers();
+
+  /// Broadcasts the current player roster & host-playing tally to connected
+  /// displays and guest phones.
+  void broadcastPlayersUpdated();
 
   /// Waits until a connected TV browser reports `audio_ended` for [seq], or
   /// completes early if audio is stopped, superseded, disconnected, or times
@@ -253,6 +278,9 @@ class TvCastProtocol {
   static Map<String, Object?> cardDrawnMessage({
     required LoteriaCard card,
     required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
@@ -262,6 +290,9 @@ class TvCastProtocol {
     return <String, Object?>{
       'type': 'card_drawn',
       'deckId': deckName,
+      'deckKey': ?deckKey,
+      'themeStyle': ?themeStyle,
+      if (enabledPatterns.isNotEmpty) 'enabledPatterns': enabledPatterns,
       'remainingCount': remainingCount,
       'card': <String, Object?>{
         'id': card.id,
@@ -316,10 +347,27 @@ class TvCastProtocol {
     };
   }
 
-  static Map<String, Object?> resetMessage({required String deckName}) {
+  static Map<String, Object?> resetMessage({
+    required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
+  }) {
     return <String, Object?>{
       'type': 'reset',
       'deckId': deckName,
+      'deckKey': ?deckKey,
+      'themeStyle': ?themeStyle,
+      if (enabledPatterns.isNotEmpty) 'enabledPatterns': enabledPatterns,
+    };
+  }
+
+  static Map<String, Object?> patternsUpdatedMessage({
+    required List<String> enabledPatterns,
+  }) {
+    return <String, Object?>{
+      'type': 'patterns_updated',
+      'enabledPatterns': enabledPatterns,
     };
   }
 
@@ -328,6 +376,7 @@ class TvCastProtocol {
     String? winnerName,
     List<String> patternLabels = const <String>[],
     List<String> winningCardNames = const <String>[],
+    List<LoteriaCard> winningCards = const <LoteriaCard>[],
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
     int? audioSeq,
@@ -338,6 +387,16 @@ class TvCastProtocol {
       'winnerName': ?winnerName,
       if (patternLabels.isNotEmpty) 'patternLabels': patternLabels,
       if (winningCardNames.isNotEmpty) 'winningCardNames': winningCardNames,
+      if (winningCards.isNotEmpty)
+        'winningCards': winningCards
+            .map(
+              (LoteriaCard item) => <String, Object?>{
+                'id': item.id,
+                'name': item.name,
+                'imageUrl': '/${item.imagePath}',
+              },
+            )
+            .toList(growable: false),
       if (audioUrls.isNotEmpty) 'audioUrls': audioUrls,
       if (guestAudioUrls.isNotEmpty) 'guestAudioUrls': guestAudioUrls,
       'audioSeq': ?audioSeq,
@@ -348,23 +407,29 @@ class TvCastProtocol {
     required String roomCode,
     required String joinUrl,
     required List<PartyPlayerSummary> players,
+    bool hostPlaying = true,
   }) {
     return <String, Object?>{
       'type': 'room_info',
       'roomCode': roomCode,
       'joinUrl': joinUrl,
       'qrUrl': '/qr.svg?r=$roomCode',
-      'playerCount': players.length,
+      'hostPlaying': hostPlaying,
+      'guestCount': players.length,
+      'playerCount': players.length + (hostPlaying ? 1 : 0),
       'players': players.map((p) => p.toJson()).toList(growable: false),
     };
   }
 
   static Map<String, Object?> playersUpdatedMessage({
     required List<PartyPlayerSummary> players,
+    bool hostPlaying = true,
   }) {
     return <String, Object?>{
       'type': 'players_updated',
-      'playerCount': players.length,
+      'hostPlaying': hostPlaying,
+      'guestCount': players.length,
+      'playerCount': players.length + (hostPlaying ? 1 : 0),
       'players': players.map((p) => p.toJson()).toList(growable: false),
     };
   }
@@ -503,6 +568,7 @@ class LocalTvCastServer implements TvCastService {
         connectedClients: _totalClientCount,
         tvClientCount: _tvClients.length,
         connectedPlayers: _currentPlayers(),
+        hostIsPlaying: _isHostPlaying,
         tvAudioReady: _audioReadyClients.isNotEmpty,
       );
     } catch (error) {
@@ -530,6 +596,8 @@ class LocalTvCastServer implements TvCastService {
   }
 
   int get _totalClientCount => _tvClients.length + _playerSocketToId.length;
+
+  bool get _isHostPlaying => _partyDelegate?.isHostPlaying ?? true;
 
   List<PartyPlayerSummary> _currentPlayers() {
     return List<PartyPlayerSummary>.unmodifiable(
@@ -621,6 +689,9 @@ class LocalTvCastServer implements TvCastService {
   int? broadcastCardDrawn({
     required LoteriaCard card,
     required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
@@ -630,6 +701,9 @@ class LocalTvCastServer implements TvCastService {
     final tvPayload = TvCastProtocol.cardDrawnMessage(
       card: card,
       deckName: deckName,
+      deckKey: deckKey,
+      themeStyle: themeStyle,
+      enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
       audioUrls: audioUrls,
@@ -638,14 +712,20 @@ class LocalTvCastServer implements TvCastService {
     final guestPayload = TvCastProtocol.cardDrawnMessage(
       card: card,
       deckName: deckName,
+      deckKey: deckKey,
+      themeStyle: themeStyle,
+      enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
       guestAudioUrls: guestAudioUrls,
     );
-    // Late-joining TV browsers get the visual state without replaying old audio.
+    // Late-joining display browsers get the visual state without replaying old audio.
     _latestSnapshot = TvCastProtocol.cardDrawnMessage(
       card: card,
       deckName: deckName,
+      deckKey: deckKey,
+      themeStyle: themeStyle,
+      enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
     );
@@ -698,12 +778,36 @@ class LocalTvCastServer implements TvCastService {
   }
 
   @override
-  void broadcastReset({required String deckName}) {
+  void broadcastReset({
+    required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
+  }) {
     _resolvePendingAudio();
-    final payload = TvCastProtocol.resetMessage(deckName: deckName);
+    final payload = TvCastProtocol.resetMessage(
+      deckName: deckName,
+      deckKey: deckKey,
+      themeStyle: themeStyle,
+      enabledPatterns: enabledPatterns,
+    );
     _latestSnapshot = payload;
     _broadcastToTv(payload);
     _broadcastToPlayers(payload);
+  }
+
+  @override
+  void broadcastWinPatterns({required List<String> enabledPatterns}) {
+    final snapshot = _latestSnapshot;
+    if (snapshot != null) {
+      _latestSnapshot = <String, Object?>{
+        ...snapshot,
+        'enabledPatterns': enabledPatterns,
+      };
+    }
+    _broadcastToTv(
+      TvCastProtocol.patternsUpdatedMessage(enabledPatterns: enabledPatterns),
+    );
   }
 
   @override
@@ -712,6 +816,7 @@ class LocalTvCastServer implements TvCastService {
     String? winnerName,
     List<String> patternLabels = const <String>[],
     List<String> winningCardNames = const <String>[],
+    List<LoteriaCard> winningCards = const <LoteriaCard>[],
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) {
@@ -722,6 +827,7 @@ class LocalTvCastServer implements TvCastService {
         winnerName: winnerName,
         patternLabels: patternLabels,
         winningCardNames: winningCardNames,
+        winningCards: winningCards,
         audioUrls: audioUrls,
         audioSeq: seq,
       ),
@@ -732,6 +838,7 @@ class LocalTvCastServer implements TvCastService {
         winnerName: winnerName,
         patternLabels: patternLabels,
         winningCardNames: winningCardNames,
+        winningCards: winningCards,
         guestAudioUrls: guestAudioUrls,
       ),
     );
@@ -852,9 +959,16 @@ class LocalTvCastServer implements TvCastService {
     }
   }
 
+  @override
+  void broadcastPlayersUpdated() {
+    _syncClientStatus();
+    _broadcastPlayersUpdated();
+  }
+
   void _broadcastPlayersUpdated() {
     final msg = TvCastProtocol.playersUpdatedMessage(
       players: _currentPlayers(),
+      hostPlaying: _isHostPlaying,
     );
     _broadcastToTv(msg);
     _broadcastToPlayers(msg);
@@ -1013,6 +1127,7 @@ class LocalTvCastServer implements TvCastService {
             roomCode: _roomCode!,
             joinUrl: _partyJoinUrl!,
             players: _currentPlayers(),
+            hostPlaying: _isHostPlaying,
           ),
         );
       }
@@ -1269,6 +1384,7 @@ class LocalTvCastServer implements TvCastService {
       connectedClients: _totalClientCount,
       tvClientCount: _tvClients.length,
       connectedPlayers: _currentPlayers(),
+      hostIsPlaying: _isHostPlaying,
       tvAudioReady: _audioReadyClients.isNotEmpty,
     );
   }
@@ -1413,6 +1529,9 @@ class NoopTvCastService implements TvCastService {
   int? broadcastCardDrawn({
     required LoteriaCard card,
     required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
@@ -1435,7 +1554,15 @@ class NoopTvCastService implements TvCastService {
   void broadcastAudioStop() {}
 
   @override
-  void broadcastReset({required String deckName}) {}
+  void broadcastReset({
+    required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
+  }) {}
+
+  @override
+  void broadcastWinPatterns({required List<String> enabledPatterns}) {}
 
   @override
   void broadcastWinner({
@@ -1443,12 +1570,22 @@ class NoopTvCastService implements TvCastService {
     String? winnerName,
     List<String> patternLabels = const <String>[],
     List<String> winningCardNames = const <String>[],
+    List<LoteriaCard> winningCards = const <LoteriaCard>[],
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) {}
 
   @override
   void syncAllPlayers() {}
+
+  @override
+  void broadcastPlayersUpdated() {
+    if (_status.value.isRunning) {
+      _status.value = _status.value.copyWith(
+        hostIsPlaying: _delegate?.isHostPlaying ?? true,
+      );
+    }
+  }
 
   @override
   Future<void> waitForAudioEnded(

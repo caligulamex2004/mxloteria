@@ -275,6 +275,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('party_play_qr_card')), findsOneWidget);
     expect(find.byKey(const Key('party_room_code_text')), findsOneWidget);
+    expect(find.byKey(const Key('host_is_playing_switch')), findsOneWidget);
     expect(find.byKey(const Key('tv_cast_url_text')), findsOneWidget);
     expect(find.text('Stop Big Screen & Party Play'), findsOneWidget);
 

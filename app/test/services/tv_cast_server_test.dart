@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mxloteria/core/core.dart';
-import 'package:mxloteria/models/loteria_card.dart';
+import 'package:mxloteria/models/models.dart';
 import 'package:mxloteria/services/audio_service.dart';
 import 'package:mxloteria/services/settings_storage.dart';
 import 'package:mxloteria/services/tv_cast_server.dart';
@@ -321,14 +321,34 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       expect(partyServer.status.value.connectedPlayerCount, equals(2));
+      expect(partyServer.status.value.hostIsPlaying, isTrue);
+      expect(partyServer.status.value.totalPlayerCount, equals(3));
       expect(partyServer.status.value.tvClientCount, equals(1));
       expect(
         partyServer.status.value.connectedPlayers.map((p) => p.name).toList(),
         equals(<String>['Abuela Rosa', 'Carlos']),
       );
 
+      // Toggling Host is Playing off updates player count (3 -> 2) live.
+      controller.setHostIsPlaying(false);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(partyServer.status.value.totalPlayerCount, equals(2));
+      final hostOffUpdate = tvFrames.lastWhere(
+        (m) => m['type'] == 'players_updated',
+      );
+      expect(hostOffUpdate['hostPlaying'], isFalse);
+      expect(hostOffUpdate['playerCount'], equals(2));
+      controller.setHostIsPlaying(true);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(partyServer.status.value.totalPlayerCount, equals(3));
+
       final rosaState =
           rosaFrames.firstWhere((m) => m['type'] == 'player_state');
+      expect(rosaState['history'], isA<List<dynamic>>());
+      expect(
+        (rosaState['themeStyle'] as Map<String, dynamic>)['tokenKind'],
+        equals('bean'),
+      );
       final carlosState =
           carlosFrames.firstWhere((m) => m['type'] == 'player_state');
       final rosaIds = (rosaState['tabla'] as List<dynamic>)
@@ -381,7 +401,28 @@ void main() {
 
       final tvWin = tvFrames.firstWhere((m) => m['type'] == 'winner');
       expect(tvWin['winnerName'], equals('Abuela Rosa'));
+      final winCards = tvWin['winningCards'] as List<dynamic>;
+      expect(winCards.length, equals(4));
+      expect(
+        (winCards.first as Map<String, dynamic>)['imageUrl'],
+        startsWith('/assets/decks/'),
+      );
       expect(carlosFrames.any((m) => m['type'] == 'winner'), isTrue);
+
+      // 6. Toggling win patterns broadcasts patterns_updated to Big Screen.
+      final resetFrame = tvFrames.firstWhere((m) => m['type'] == 'reset');
+      expect(resetFrame['deckKey'], equals('classic'));
+      expect(resetFrame['themeStyle'], isA<Map<String, dynamic>>());
+      expect(resetFrame['enabledPatterns'], isA<List<dynamic>>());
+
+      controller.toggleWinPattern(WinPattern.centerSquare);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      final patUpdate =
+          tvFrames.firstWhere((m) => m['type'] == 'patterns_updated');
+      expect(
+        patUpdate['enabledPatterns'],
+        contains(WinPattern.centerSquare.label),
+      );
     });
   });
 }

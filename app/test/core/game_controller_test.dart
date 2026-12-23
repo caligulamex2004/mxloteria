@@ -132,6 +132,9 @@ class _SpyTvCastService implements TvCastService {
   int? broadcastCardDrawn({
     required LoteriaCard card,
     required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
@@ -165,9 +168,17 @@ class _SpyTvCastService implements TvCastService {
   }
 
   @override
-  void broadcastReset({required String deckName}) {
+  void broadcastReset({
+    required String deckName,
+    String? deckKey,
+    Map<String, Object?>? themeStyle,
+    List<String> enabledPatterns = const <String>[],
+  }) {
     resets.add(deckName);
   }
+
+  @override
+  void broadcastWinPatterns({required List<String> enabledPatterns}) {}
 
   @override
   void broadcastWinner({
@@ -175,6 +186,7 @@ class _SpyTvCastService implements TvCastService {
     String? winnerName,
     List<String> patternLabels = const <String>[],
     List<String> winningCardNames = const <String>[],
+    List<LoteriaCard> winningCards = const <LoteriaCard>[],
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) {
@@ -185,6 +197,9 @@ class _SpyTvCastService implements TvCastService {
   void syncAllPlayers() {
     syncAllPlayersCount++;
   }
+
+  @override
+  void broadcastPlayersUpdated() {}
 
   @override
   Future<void> waitForAudioEnded(

@@ -93,6 +93,15 @@
 
       <div class="header-controls">
         <button
+          id="history-btn"
+          type="button"
+          class="history-pill"
+          aria-label="View recently called cards"
+        >
+          <span>History</span>
+          <span id="history-count-badge" class="history-badge tabular">0</span>
+        </button>
+        <button
           id="guest-sound-toggle"
           type="button"
           class="icon-pill"
@@ -111,12 +120,6 @@
       </div>
     </header>
 
-    <div class="subbar">
-      <span id="player-badge" class="subbar-chip">Player</span>
-      <span id="deck-badge" class="subbar-chip">Clásica</span>
-      <span id="patterns-badge" class="subbar-chip subbar-patterns"></span>
-    </div>
-
     <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
 
     <main class="board-stage">
@@ -132,18 +135,20 @@
       <button
         id="clear-btn"
         type="button"
-        class="btn btn-ghost"
+        class="btn btn-compact"
         aria-label="Clear all marks"
       >
-        Clear
+        <span aria-hidden="true">↺</span>
+        <span>Clear</span>
       </button>
       <button
         id="shuffle-btn"
         type="button"
-        class="btn btn-ghost"
+        class="btn btn-compact"
         aria-label="Shuffle a new Tabla before the round starts"
       >
-        Shuffle
+        <span aria-hidden="true">🔀</span>
+        <span>Shuffle</span>
       </button>
       <button
         id="loteria-btn"
@@ -155,8 +160,30 @@
     </footer>
   </div>
 
+  <!-- Recently Called Cards Bottom Sheet -->
+  <dialog id="history-dialog" class="sheet-dialog" closedby="any" aria-labelledby="history-sheet-title">
+    <div class="sheet-body">
+      <div class="sheet-header">
+        <div>
+          <h1 id="history-sheet-title" class="sheet-title">Called Cards</h1>
+          <div class="sheet-meta-row">
+            <span id="player-badge" class="sheet-chip">Player</span>
+            <span id="deck-badge" class="sheet-chip">Clásica</span>
+            <span id="patterns-badge" class="sheet-chip sheet-chip-gold" hidden></span>
+          </div>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-compact" autofocus>
+            Done
+          </button>
+        </form>
+      </div>
+      <ol id="history-grid" class="history-grid" aria-label="Recently called cards"></ol>
+    </div>
+  </dialog>
+
   <!-- Winner Celebration Modal -->
-  <dialog id="winner-dialog" class="modal-dialog" aria-labelledby="winner-heading">
+  <dialog id="winner-dialog" class="modal-dialog" closedby="any" aria-labelledby="winner-heading">
     <div class="modal-body">
       <p class="modal-kicker">¡Buenas!</p>
       <h1 id="winner-heading" class="modal-title">¡Lotería!</h1>
