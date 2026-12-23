@@ -8,6 +8,7 @@ import '../../core/tabla_generator.dart';
 import '../../core/win_pattern_validator.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
+import 'print_tablas_sheet.dart';
 
 const double _kCardAspectRatio = 2 / 3;
 
@@ -320,6 +321,7 @@ class TablaPage extends StatelessWidget {
                   IconButton(
                     key: const Key('clear_frijolitos_button'),
                     tooltip: 'Clear Frijolitos',
+                    visualDensity: VisualDensity.compact,
                     onPressed:
                         markedCardIds.isEmpty ? null : _clearMarksWithHaptics,
                     icon: const Icon(Icons.cleaning_services_outlined),
@@ -327,10 +329,21 @@ class TablaPage extends StatelessWidget {
                   IconButton(
                     key: const Key('shuffle_tabla_button'),
                     tooltip: 'New Tabla',
+                    visualDensity: VisualDensity.compact,
                     onPressed: _shuffleTablaWithHaptics,
                     icon: const Icon(Icons.shuffle),
                   ),
-                  const SizedBox(width: 8),
+                  IconButton(
+                    key: const Key('print_tablas_button'),
+                    tooltip: 'Print Tablas',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      HapticFeedback.selectionClick();
+                      showPrintTablasSheet(context, controller: controller);
+                    },
+                    icon: const Icon(Icons.print_outlined),
+                  ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: FilledButton.icon(
                       key: const Key('claim_loteria_button'),

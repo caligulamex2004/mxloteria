@@ -8,10 +8,10 @@ class QrSvgBuilder {
 
   static QrImage encode(
     String data, {
-    QrErrorCorrectLevel errorCorrectLevel = QrErrorCorrectLevel.medium,
+    int errorCorrectLevel = QrErrorCorrectLevel.M,
   }) {
-    final code = QrCode(
-      payload: QrPayload.fromString(data),
+    final code = QrCode.fromData(
+      data: data,
       errorCorrectLevel: errorCorrectLevel,
     );
     return QrImage(code);

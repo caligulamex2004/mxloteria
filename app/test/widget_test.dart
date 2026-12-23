@@ -295,5 +295,23 @@ void main() {
       250,
     );
     expect(find.byType(WinPatternMiniGrid), findsNWidgets(5));
+
+    // Tabla tab exposes Print Tablas sheet with count & layout controls.
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('print_tablas_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('print_tablas_sheet')), findsOneWidget);
+    expect(find.text('6 Tablas • 3 pages'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('print_preset_12')));
+    await tester.pumpAndSettle();
+    expect(find.text('12 Tablas • 6 pages'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('print_layout_onePerPage')));
+    await tester.pumpAndSettle();
+    expect(find.text('12 Tablas • 12 pages'), findsOneWidget);
+    expect(find.byKey(const Key('share_tablas_pdf_button')), findsOneWidget);
+    expect(find.byKey(const Key('print_tablas_confirm_button')), findsOneWidget);
   });
 }
