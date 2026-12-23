@@ -59,7 +59,7 @@
     elements.soundToggle.dataset.enabled = tvSoundEnabled ? 'true' : 'false';
     elements.soundToggle.setAttribute('aria-pressed', tvSoundEnabled ? 'true' : 'false');
     elements.soundIcon.textContent = tvSoundEnabled ? '🔊' : '🔇';
-    elements.soundLabel.textContent = tvSoundEnabled ? 'TV Sound On' : 'Enable TV Sound';
+    elements.soundLabel.textContent = tvSoundEnabled ? 'Screen Sound On' : 'Enable Screen Sound';
   }
 
   function stopAudio() {

@@ -107,15 +107,15 @@ class GritonPage extends StatelessWidget {
                     builder: (BuildContext context, TvCastStatus castStatus, _) {
                       final icon = Icon(
                         castStatus.isRunning
-                            ? Icons.cast_connected
-                            : Icons.cast,
+                            ? Icons.present_to_all
+                            : Icons.present_to_all_outlined,
                         color: castStatus.isRunning ? AppTheme.vermilion : null,
                       );
                       return IconButton(
                         key: const Key('griton_tv_cast_button'),
                         tooltip: castStatus.isRunning
-                            ? 'Cast & Party Play Live'
-                            : 'Cast & Party Play',
+                            ? 'Big Screen & Party Play Live'
+                            : 'Big Screen & Party Play',
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
                           HapticFeedback.selectionClick();

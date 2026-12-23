@@ -67,7 +67,9 @@ class _TvCastSheetContent extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      status.isRunning ? Icons.cast_connected : Icons.cast,
+                      status.isRunning
+                          ? Icons.present_to_all
+                          : Icons.present_to_all_outlined,
                       color: status.isRunning
                           ? AppTheme.vermilion
                           : colorScheme.primary,
@@ -75,7 +77,7 @@ class _TvCastSheetContent extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Cast & Party Play',
+                        'Big Screen & Party Play',
                         style: AppTheme.displaySerif(context, fontSize: 22),
                       ),
                     ),
@@ -84,9 +86,9 @@ class _TvCastSheetContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Share the Gritón on a TV browser, or let friends scan the QR '
-                  'code to play their own 4×4 Tabla right in Safari or Chrome—'
-                  'no app install needed.',
+                  'Share the Gritón on a laptop, tablet, or desktop browser, or '
+                  'let friends scan the QR code to play their own 4×4 Tabla '
+                  'right in Safari or Chrome—no app install needed.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -285,7 +287,7 @@ class _TvCastSheetContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'OPTIONAL: OPEN ON TV OR LAPTOP BROWSER',
+                          'OPTIONAL: OPEN ON BIG SCREEN BROWSER',
                           style:
                               Theme.of(context).textTheme.labelSmall?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
@@ -312,7 +314,7 @@ class _TvCastSheetContent extends StatelessWidget {
                             ),
                             IconButton(
                               key: const Key('tv_cast_copy_button'),
-                              tooltip: 'Copy TV URL',
+                              tooltip: 'Copy Display URL',
                               onPressed: () => _copyUrl(context, primaryUrl),
                               icon: const Icon(Icons.copy_rounded, size: 20),
                             ),
@@ -332,7 +334,7 @@ class _TvCastSheetContent extends StatelessWidget {
                         ] else if (status.isLoopbackOnly) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Local preview mode (open in your Mac browser). On a physical phone over Wi-Fi, this automatically serves your LAN IP to TVs and phones.',
+                            'Local preview mode (open in your Mac browser). On a physical phone over Wi-Fi, this automatically serves your LAN IP to nearby browsers and phones.',
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
@@ -360,22 +362,22 @@ class _TvCastSheetContent extends StatelessWidget {
                       ),
                       secondary: Icon(
                         controller.isUsingTvAudio
-                            ? Icons.tv
+                            ? Icons.desktop_windows_outlined
                             : Icons.volume_up_outlined,
                         color: controller.isUsingTvAudio
                             ? AppTheme.vermilion
                             : colorScheme.onSurfaceVariant,
                       ),
                       title: const Text(
-                        'Play Gritón Audio on TV',
+                        'Play Gritón Audio on Big Screen',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
                         !controller.routeAudioToTv
                             ? 'Audio stays on your phone speaker.'
                             : status.tvAudioReady
-                                ? 'Playing through TV browser (phone muted to prevent echo).'
-                                : 'Click "Enable TV Sound" in the TV browser to move audio to the big screen.',
+                                ? 'Playing through big screen browser (phone muted to prevent echo).'
+                                : 'Click "Enable Screen Sound" in the browser display to move audio to the big screen.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -422,12 +424,14 @@ class _TvCastSheetContent extends StatelessWidget {
                     controller.toggleTvCast();
                   },
                   icon: Icon(
-                    status.isRunning ? Icons.stop_rounded : Icons.cast,
+                    status.isRunning
+                        ? Icons.stop_rounded
+                        : Icons.present_to_all_outlined,
                   ),
                   label: Text(
                     status.isRunning
-                        ? 'Stop Cast & Party Play'
-                        : 'Start Cast & Party Play',
+                        ? 'Stop Big Screen & Party Play'
+                        : 'Start Big Screen & Party Play',
                   ),
                 ),
               ],
@@ -460,7 +464,7 @@ class _StatusBadge extends StatelessWidget {
       bgColor = AppTheme.cobalt.withValues(alpha: 0.12);
       final parts = <String>[
         if (status.tvClientCount > 0)
-          '${status.tvClientCount} ${status.tvClientCount == 1 ? 'TV' : 'TVs'}',
+          '${status.tvClientCount} ${status.tvClientCount == 1 ? 'screen' : 'screens'}',
         if (status.connectedPlayerCount > 0)
           '${status.connectedPlayerCount} ${status.connectedPlayerCount == 1 ? 'player' : 'players'}',
       ];

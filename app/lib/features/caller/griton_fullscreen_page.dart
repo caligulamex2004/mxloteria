@@ -93,16 +93,17 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                   builder: (BuildContext context, TvCastStatus castStatus, _) {
                     return IconButton(
                       key: const Key('fullscreen_tv_cast_button'),
-                      tooltip:
-                          castStatus.isRunning ? 'TV Cast Live' : 'Cast to TV',
+                      tooltip: castStatus.isRunning
+                          ? 'Big Screen & Party Play Live'
+                          : 'Big Screen & Party Play',
                       onPressed: () {
                         HapticFeedback.selectionClick();
                         showTvCastSheet(context, controller: controller);
                       },
                       icon: Icon(
                         castStatus.isRunning
-                            ? Icons.cast_connected
-                            : Icons.cast,
+                            ? Icons.present_to_all
+                            : Icons.present_to_all_outlined,
                         color: castStatus.isRunning
                             ? AppTheme.vermilion
                             : null,

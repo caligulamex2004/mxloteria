@@ -276,13 +276,13 @@ void main() {
     expect(find.byKey(const Key('party_play_qr_card')), findsOneWidget);
     expect(find.byKey(const Key('party_room_code_text')), findsOneWidget);
     expect(find.byKey(const Key('tv_cast_url_text')), findsOneWidget);
-    expect(find.text('Stop Cast & Party Play'), findsOneWidget);
+    expect(find.text('Stop Big Screen & Party Play'), findsOneWidget);
 
     await tester.ensureVisible(find.byKey(const Key('tv_cast_toggle_button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tv_cast_toggle_button')));
     await tester.pumpAndSettle();
-    expect(find.text('Start Cast & Party Play'), findsOneWidget);
+    expect(find.text('Start Big Screen & Party Play'), findsOneWidget);
 
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
