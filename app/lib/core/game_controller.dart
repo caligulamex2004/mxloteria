@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 
@@ -17,7 +18,7 @@ import 'win_pattern_validator.dart';
 
 /// Shared round controller syncing the **Gritón** (caller), **Tabla** (player
 /// board), auto-draw timer, persisted **Settings**, and IAP deck entitlements.
-class GameController extends ChangeNotifier {
+class GameController extends ChangeNotifier implements PartyRoomDelegate {
   GameController({
     this.deckLoader = const DeckLoader(),
     SettingsStorage? settingsStorage,
@@ -54,6 +55,7 @@ class GameController extends ChangeNotifier {
     _deck = PlaceholderDeckFactory.createForTheme(_activeDeckTheme);
     _shuffler = DeckShuffler(_deck, random: _nextRandom());
     _tabla = _generateTabla(_deck);
+    _tvCastService.attachPartyDelegate(this);
     _tvCastService.status.addListener(_handleTvCastStatusChanged);
     unawaited(_initializeAsync());
   }
@@ -88,6 +90,8 @@ class GameController extends ChangeNotifier {
   GameSettings _settings;
 
   final Set<int> _markedCardIds = <int>{};
+  final Map<String, _PartyPlayerSession> _partyPlayers =
+      <String, _PartyPlayerSession>{};
   Map<String, StoreProductInfo> _storeProducts =
       const <String, StoreProductInfo>{};
   bool _isAutoPlaying = false;
@@ -119,6 +123,11 @@ class GameController extends ChangeNotifier {
   /// Exposed as a [ValueNotifier] so countdown bars animate without rebuilding
   /// the entire widget tree every tick.
   final ValueNotifier<double> autoDrawProgress = ValueNotifier<double>(0.0);
+
+  /// Emits when a Party Play guest validates a winning **¡Lotería!** claim so
+  /// the host UI can present a Keep Playing / New Round celebration dialog.
+  final ValueNotifier<PartyWinnerEvent?> activePartyWinner =
+      ValueNotifier<PartyWinnerEvent?>(null);
 
   DeckThemeId get activeDeckTheme => _activeDeckTheme;
   ThemeDeck get deck => _deck;
@@ -299,6 +308,8 @@ class GameController extends ChangeNotifier {
       _markedCardIds.clear();
       _shuffler = DeckShuffler(_deck, random: _nextRandom());
       _tabla = _generateTabla(_deck);
+      activePartyWinner.value = null;
+      _resetPartyPlayersForNewDeck();
     } else {
       final drawnIdsBefore = _shuffler.drawnCards.map((c) => c.id).toList();
       final remainingIdsBefore =
@@ -330,9 +341,11 @@ class GameController extends ChangeNotifier {
       } else {
         _tabla = _generateTabla(_deck);
       }
+      _remapPartyPlayersToDeck();
     }
 
     _broadcastCurrentDeckState();
+    _tvCastService.syncAllPlayers();
     notifyListeners();
   }
 
@@ -593,8 +606,17 @@ class GameController extends ChangeNotifier {
   /// Stops the local Wi-Fi TV Cast receiver server and releases wakelock if
   /// no other hands-free mode is active.
   Future<void> stopTvCast() async {
+    activePartyWinner.value = null;
     await _tvCastService.stop();
+    _partyPlayers.clear();
     _syncWakelock();
+  }
+
+  /// Dismisses the active Party Play winner alert on the host device.
+  void dismissPartyWinner() {
+    if (activePartyWinner.value != null) {
+      activePartyWinner.value = null;
+    }
   }
 
   /// Reshuffles the entire 54-card deck for a fresh round, optionally dealing
@@ -604,10 +626,18 @@ class GameController extends ChangeNotifier {
     unawaited(_audioService.stop());
     _shuffler.reshuffle(random: _nextRandom());
     _markedCardIds.clear();
+    activePartyWinner.value = null;
     if (newTabla) {
       _tabla = _generateTabla(_deck);
     }
+    for (final session in _partyPlayers.values) {
+      session.markedCardIds.clear();
+      if (newTabla) {
+        session.tabla = _dealUniquePartyTabla(excludePlayerId: session.playerId);
+      }
+    }
     _tvCastService.broadcastReset(deckName: _deck.name);
+    _tvCastService.syncAllPlayers();
     notifyListeners();
   }
 
@@ -712,6 +742,7 @@ class GameController extends ChangeNotifier {
     }
     _settings = _settings.copyWith(enabledWinPatterns: updated);
     _persistSettings();
+    _tvCastService.syncAllPlayers();
     notifyListeners();
   }
 
@@ -773,9 +804,13 @@ class GameController extends ChangeNotifier {
         final tvCalloutUrls = isUsingTvAudio
             ? <String>['/${GritonCallout.correYSeVa.assetPath}']
             : const <String>[];
+        final guestCalloutUrls = <String>[
+          '/${GritonCallout.correYSeVa.assetPath}',
+        ];
         final tvSeq = _tvCastService.broadcastCallout(
           text: '¡Corre y se va corriendo!',
           audioUrls: tvCalloutUrls,
+          guestAudioUrls: guestCalloutUrls,
         );
         if (tvSeq != null) {
           await _trackAudio(_tvCastService.waitForAudioEnded(tvSeq));
@@ -1000,13 +1035,17 @@ class GameController extends ChangeNotifier {
     bool allowAudio = true,
   }) {
     final audioUrls = <String>[];
-    if (allowAudio && isUsingTvAudio) {
+    final guestAudioUrls = <String>[];
+    if (allowAudio && _settings.audioMode != AudioMode.mute) {
       final cardAudio = card.audioPathFor(_settings.audioMode);
       if (cardAudio != null) {
         if (includeOpeningCallout) {
-          audioUrls.add('/${GritonCallout.correYSeVa.assetPath}');
+          guestAudioUrls.add('/${GritonCallout.correYSeVa.assetPath}');
         }
-        audioUrls.add('/$cardAudio');
+        guestAudioUrls.add('/$cardAudio');
+        if (isUsingTvAudio) {
+          audioUrls.addAll(guestAudioUrls);
+        }
       }
     }
     return _tvCastService.broadcastCardDrawn(
@@ -1015,6 +1054,7 @@ class GameController extends ChangeNotifier {
       remainingCount: _shuffler.remainingCount,
       history: _shuffler.drawnCards,
       audioUrls: audioUrls,
+      guestAudioUrls: guestAudioUrls,
     );
   }
 
@@ -1038,12 +1078,289 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  // ── PartyRoomDelegate (Zero-Install Browser Tabla multiplayer) ─────────────
+
+  @override
+  Map<String, Object?> handlePlayerJoin({
+    required String playerId,
+    required String name,
+  }) {
+    final existing = _partyPlayers[playerId];
+    if (existing != null) {
+      existing.name = name;
+      existing.isConnected = true;
+      if (existing.tabla.deckId != _deck.deckId) {
+        existing.tabla = _dealUniquePartyTabla(excludePlayerId: playerId);
+        existing.markedCardIds.clear();
+      }
+    } else {
+      _partyPlayers[playerId] = _PartyPlayerSession(
+        playerId: playerId,
+        name: name,
+        tabla: _dealUniquePartyTabla(excludePlayerId: playerId),
+      );
+    }
+    return buildPlayerState(playerId)!;
+  }
+
+  @override
+  void handlePlayerMark({
+    required String playerId,
+    required List<int> markedCardIds,
+  }) {
+    final session = _partyPlayers[playerId];
+    if (session == null) {
+      return;
+    }
+    session.markedCardIds
+      ..clear()
+      ..addAll(markedCardIds.where(session.tabla.containsCard));
+  }
+
+  @override
+  Map<String, Object?>? handlePlayerShuffleTabla({
+    required String playerId,
+  }) {
+    final session = _partyPlayers[playerId];
+    if (session == null || isRoundInProgress) {
+      return null;
+    }
+    session.tabla = _dealUniquePartyTabla(excludePlayerId: playerId);
+    session.markedCardIds.clear();
+    return buildPlayerState(playerId);
+  }
+
+  @override
+  Map<String, Object?>? handlePlayerClaimLoteria({
+    required String playerId,
+    required List<int> markedCardIds,
+  }) {
+    final session = _partyPlayers[playerId];
+    if (session == null) {
+      return TvCastProtocol.claimRejectedMessage(
+        message: 'Reconnect to the room before claiming ¡Lotería!.',
+        invalidCardIds: const <int>[],
+        enabledPatterns: _enabledPatternLabels(),
+      );
+    }
+
+    handlePlayerMark(playerId: playerId, markedCardIds: markedCardIds);
+
+    final result = _validator.validate(
+      tabla: session.tabla,
+      markedCardIds: session.markedCardIds,
+      calledCardIds: _shuffler.drawnCardIds,
+      patterns: _settings.enabledWinPatterns,
+    );
+
+    if (!result.isWinner) {
+      final invalidIds = result.invalidMarkedCardIds.toList()..sort();
+      final message = invalidIds.isNotEmpty
+          ? 'Not yet — ${invalidIds.length} marked card(s) have not been called yet.'
+          : 'Not yet — complete an active winning pattern first.';
+      return TvCastProtocol.claimRejectedMessage(
+        message: message,
+        invalidCardIds: invalidIds,
+        enabledPatterns: _enabledPatternLabels(),
+      );
+    }
+
+    if (_isAutoPlaying) {
+      pauseAutoPlay();
+    }
+
+    final patternLabels = result.matches
+        .map((WinMatch m) => m.pattern.label)
+        .toSet()
+        .toList(growable: false);
+    final primaryCardIds =
+        result.primaryMatch?.cardIds ?? const <int>[];
+    final winningCardNames = primaryCardIds
+        .map((int id) => _deck.cardById(id)?.name ?? '#$id')
+        .toList(growable: false);
+
+    final event = PartyWinnerEvent(
+      playerId: session.playerId,
+      winnerName: session.name,
+      patternLabels: patternLabels,
+      winningCardNames: winningCardNames,
+      winningCardIds: primaryCardIds,
+    );
+    activePartyWinner.value = event;
+
+    final winAudioUrls = _settings.audioMode != AudioMode.mute
+        ? <String>[
+            '/${GritonCallout.buenas.assetPath}',
+            '/${GritonCallout.loteria.assetPath}',
+          ]
+        : const <String>[];
+    final tvWinUrls = isUsingTvAudio ? winAudioUrls : const <String>[];
+
+    _tvCastService.broadcastWinner(
+      winnerLabel: event.summaryLabel,
+      winnerName: event.winnerName,
+      patternLabels: event.patternLabels,
+      winningCardNames: event.winningCardNames,
+      audioUrls: tvWinUrls,
+      guestAudioUrls: winAudioUrls,
+    );
+    if (tvWinUrls.isEmpty) {
+      unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
+    }
+    notifyListeners();
+    return null;
+  }
+
+  @override
+  Map<String, Object?>? buildPlayerState(String playerId) {
+    final session = _partyPlayers[playerId];
+    if (session == null) {
+      return null;
+    }
+    final current = _shuffler.currentCard;
+    return <String, Object?>{
+      'type': 'player_state',
+      'playerId': session.playerId,
+      'name': session.name,
+      'deckId': _deck.deckId,
+      'deckName': _deck.name,
+      'themeStyle': _serializeDeckStyle(),
+      'tabla': session.tabla.cells
+          .map(
+            (LoteriaCard card) => <String, Object?>{
+              'id': card.id,
+              'name': card.name,
+              'imageUrl': '/${card.imagePath}',
+            },
+          )
+          .toList(growable: false),
+      'markedCardIds': session.markedCardIds.toList(growable: false),
+      'remainingCount': _shuffler.remainingCount,
+      'drawnCount': _shuffler.drawnCount,
+      'canShuffle': !isRoundInProgress,
+      'enabledPatterns': _enabledPatternLabels(),
+      if (current != null)
+        'currentCard': <String, Object?>{
+          'id': current.id,
+          'name': current.name,
+          'dicho': current.dicho,
+          'imageUrl': '/${current.imagePath}',
+        },
+    };
+  }
+
+  @override
+  void handlePlayerDisconnect(String playerId) {
+    final session = _partyPlayers[playerId];
+    if (session != null) {
+      session.isConnected = false;
+    }
+  }
+
+  @override
+  List<PartyPlayerSummary> getConnectedPartyPlayers() {
+    return _partyPlayers.values
+        .where((_PartyPlayerSession s) => s.isConnected)
+        .map(
+          (_PartyPlayerSession s) => PartyPlayerSummary(
+            playerId: s.playerId,
+            name: s.name,
+            isConnected: s.isConnected,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Tabla _dealUniquePartyTabla({String? excludePlayerId}) {
+    final usedSignatures = <String>{
+      _tablaSignature(_tabla),
+      for (final entry in _partyPlayers.entries)
+        if (entry.key != excludePlayerId) _tablaSignature(entry.value.tabla),
+    };
+    Tabla candidate = _generateTabla(_deck);
+    for (var attempt = 0; attempt < 24; attempt++) {
+      if (!usedSignatures.contains(_tablaSignature(candidate))) {
+        return candidate;
+      }
+      candidate = _generateTabla(_deck);
+    }
+    return candidate;
+  }
+
+  static String _tablaSignature(Tabla tabla) {
+    final ids = tabla.cells.map((LoteriaCard c) => c.id).toList()..sort();
+    return ids.join(',');
+  }
+
+  void _resetPartyPlayersForNewDeck() {
+    for (final session in _partyPlayers.values) {
+      session.markedCardIds.clear();
+      session.tabla = _dealUniquePartyTabla(excludePlayerId: session.playerId);
+    }
+  }
+
+  void _remapPartyPlayersToDeck() {
+    for (final session in _partyPlayers.values) {
+      final remapped = session.tabla.cells
+          .map((LoteriaCard c) => _deck.cardById(c.id))
+          .whereType<LoteriaCard>()
+          .toList(growable: false);
+      if (remapped.length == Tabla.cellCount) {
+        session.tabla = Tabla(
+          id: session.tabla.id,
+          deckId: _deck.deckId,
+          cells: remapped,
+        );
+      } else {
+        session.markedCardIds.clear();
+        session.tabla =
+            _dealUniquePartyTabla(excludePlayerId: session.playerId);
+      }
+    }
+  }
+
+  List<String> _enabledPatternLabels() {
+    return _settings.enabledWinPatterns
+        .map((WinPattern p) => p.label)
+        .toList(growable: false);
+  }
+
+  Map<String, Object?> _serializeDeckStyle() {
+    final style = deckStyle;
+    final tokenKind = switch (_activeDeckTheme) {
+      DeckThemeId.diaDeMuertos => 'marigold',
+      DeckThemeId.luchaLibre => 'star',
+      _ => 'bean',
+    };
+    return <String, Object?>{
+      'backgroundColor': _colorToHex(style.backgroundColor),
+      'outerBorderColor': _colorToHex(style.outerBorderColor),
+      'innerBorderColor': _colorToHex(style.innerBorderColor),
+      'cornerAccentColor': _colorToHex(style.cornerAccentColor),
+      'badgeBackgroundColor': _colorToHex(style.badgeBackgroundColor),
+      'badgeTextColor': _colorToHex(style.badgeTextColor),
+      'bannerBackgroundColor': _colorToHex(style.bannerBackgroundColor),
+      'bannerTextColor': _colorToHex(style.bannerTextColor),
+      'tokenColor': _colorToHex(style.tokenColor),
+      'tokenBorderColor': _colorToHex(style.tokenBorderColor),
+      'tokenIconColor': _colorToHex(style.tokenIconColor),
+      'tokenKind': tokenKind,
+    };
+  }
+
+  static String _colorToHex(Color color) {
+    final rgb = color.toARGB32() & 0x00FFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
   @override
   void dispose() {
     _isDisposed = true;
     _autoPlayEpoch++;
     _cancelCountdown();
+    _tvCastService.attachPartyDelegate(null);
     _tvCastService.status.removeListener(_handleTvCastStatusChanged);
+    activePartyWinner.dispose();
     if (_wakelockEnabled) {
       _wakelockEnabled = false;
       unawaited(_wakelockService.setEnabled(false));
@@ -1061,4 +1378,18 @@ class GameController extends ChangeNotifier {
     autoDrawProgress.dispose();
     super.dispose();
   }
+}
+
+class _PartyPlayerSession {
+  _PartyPlayerSession({
+    required this.playerId,
+    required this.name,
+    required this.tabla,
+  });
+
+  final String playerId;
+  String name;
+  Tabla tabla;
+  final Set<int> markedCardIds = <int>{};
+  bool isConnected = true;
 }

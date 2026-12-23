@@ -1,21 +1,127 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/loteria_card.dart';
+import 'qr_svg_builder.dart';
 
-/// Immutable live status for the local Wi-Fi TV Cast receiver bridge.
+/// Public summary of a guest player connected to a local Party Play room.
+@immutable
+class PartyPlayerSummary {
+  const PartyPlayerSummary({
+    required this.playerId,
+    required this.name,
+    this.isConnected = true,
+  });
+
+  final String playerId;
+  final String name;
+  final bool isConnected;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'playerId': playerId,
+        'name': name,
+        'isConnected': isConnected,
+      };
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is PartyPlayerSummary &&
+            other.playerId == playerId &&
+            other.name == name &&
+            other.isConnected == isConnected);
+  }
+
+  @override
+  int get hashCode => Object.hash(playerId, name, isConnected);
+}
+
+/// Winner celebration payload emitted when a Party Play guest wins ¡Lotería!.
+@immutable
+class PartyWinnerEvent {
+  const PartyWinnerEvent({
+    required this.playerId,
+    required this.winnerName,
+    required this.patternLabels,
+    required this.winningCardNames,
+    required this.winningCardIds,
+  });
+
+  final String playerId;
+  final String winnerName;
+  final List<String> patternLabels;
+  final List<String> winningCardNames;
+  final List<int> winningCardIds;
+
+  String get summaryLabel {
+    final patternText = patternLabels.join(', ');
+    return '$winnerName won with $patternText!';
+  }
+}
+
+/// Delegate owned by `GameController` so `LocalTvCastServer` remains decoupled
+/// from game rules while validating guest Tablas and ¡Lotería! claims on host.
+abstract interface class PartyRoomDelegate {
+  /// Registers or restores a guest player and returns their full `player_state`
+  /// payload.
+  Map<String, Object?> handlePlayerJoin({
+    required String playerId,
+    required String name,
+  });
+
+  /// Persists a guest's tapped marks so browser reloads restore seamlessly.
+  void handlePlayerMark({
+    required String playerId,
+    required List<int> markedCardIds,
+  });
+
+  /// Deals a fresh unique 4×4 Tabla for [playerId] before card #1 is drawn.
+  /// Returns the updated `player_state` payload, or `null` if shuffling is
+  /// currently locked (round already in progress).
+  Map<String, Object?>? handlePlayerShuffleTabla({
+    required String playerId,
+  });
+
+  /// Strictly validates a guest's ¡Lotería! claim against the host's called
+  /// cards and active win patterns.
+  ///
+  /// Returns a private `claim_rejected` payload if not yet valid, or `null`
+  /// when valid (in which case the host has already paused auto-play and
+  /// broadcast the celebration).
+  Map<String, Object?>? handlePlayerClaimLoteria({
+    required String playerId,
+    required List<int> markedCardIds,
+  });
+
+  /// Builds the latest `player_state` payload for [playerId], or `null` if
+  /// unknown.
+  Map<String, Object?>? buildPlayerState(String playerId);
+
+  /// Marks [playerId] as disconnected while retaining their Tabla for rejoin.
+  void handlePlayerDisconnect(String playerId);
+
+  /// Active connected guest players in join order.
+  List<PartyPlayerSummary> getConnectedPartyPlayers();
+}
+
+/// Immutable live status for the unified local Wi-Fi Cast & Party Play server.
 @immutable
 class TvCastStatus {
   const TvCastStatus({
     this.isRunning = false,
     this.primaryUrl,
     this.localhostUrl,
+    this.roomCode,
+    this.partyJoinUrl,
     this.isLoopbackOnly = false,
     this.connectedClients = 0,
+    this.tvClientCount = 0,
+    this.connectedPlayers = const <PartyPlayerSummary>[],
     this.tvAudioReady = false,
     this.errorMessage,
   });
@@ -23,13 +129,19 @@ class TvCastStatus {
   final bool isRunning;
   final String? primaryUrl;
   final String? localhostUrl;
+  final String? roomCode;
+  final String? partyJoinUrl;
   final bool isLoopbackOnly;
   final int connectedClients;
+  final int tvClientCount;
+  final List<PartyPlayerSummary> connectedPlayers;
 
   /// `true` once at least one connected TV browser has unlocked audio playback
   /// (after a one-tap user gesture in the browser).
   final bool tvAudioReady;
   final String? errorMessage;
+
+  int get connectedPlayerCount => connectedPlayers.length;
 
   TvCastStatus copyWith({
     bool? isRunning,
@@ -37,8 +149,14 @@ class TvCastStatus {
     bool clearPrimaryUrl = false,
     String? localhostUrl,
     bool clearLocalhostUrl = false,
+    String? roomCode,
+    bool clearRoomCode = false,
+    String? partyJoinUrl,
+    bool clearPartyJoinUrl = false,
     bool? isLoopbackOnly,
     int? connectedClients,
+    int? tvClientCount,
+    List<PartyPlayerSummary>? connectedPlayers,
     bool? tvAudioReady,
     String? errorMessage,
     bool clearError = false,
@@ -48,18 +166,25 @@ class TvCastStatus {
       primaryUrl: clearPrimaryUrl ? null : (primaryUrl ?? this.primaryUrl),
       localhostUrl:
           clearLocalhostUrl ? null : (localhostUrl ?? this.localhostUrl),
+      roomCode: clearRoomCode ? null : (roomCode ?? this.roomCode),
+      partyJoinUrl:
+          clearPartyJoinUrl ? null : (partyJoinUrl ?? this.partyJoinUrl),
       isLoopbackOnly: isLoopbackOnly ?? this.isLoopbackOnly,
       connectedClients: connectedClients ?? this.connectedClients,
+      tvClientCount: tvClientCount ?? this.tvClientCount,
+      connectedPlayers: connectedPlayers ?? this.connectedPlayers,
       tvAudioReady: tvAudioReady ?? this.tvAudioReady,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
 
-/// Contract for broadcasting live Gritón visuals and optional synchronized
-/// audio playback to connected TV/laptop browsers.
+/// Contract for broadcasting live Gritón visuals, synchronized TV audio, and
+/// interactive Party Play browser Tablas over local Wi-Fi.
 abstract interface class TvCastService {
   ValueListenable<TvCastStatus> get status;
+
+  void attachPartyDelegate(PartyRoomDelegate? delegate);
 
   Future<void> start({required Map<String, Object?> initialSnapshot});
 
@@ -67,18 +192,23 @@ abstract interface class TvCastService {
 
   /// Broadcasts a newly drawn card. When [audioUrls] is non-empty, returns an
   /// audio sequence ID that can be awaited with [waitForAudioEnded].
+  ///
+  /// [guestAudioUrls] optionally provides clip URLs for guest phones that have
+  /// explicitly opted into sound without affecting TV audio sequencing.
   int? broadcastCardDrawn({
     required LoteriaCard card,
     required String deckName,
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   });
 
   /// Broadcasts a standalone callout (such as "¡Corre y se va corriendo!").
   int? broadcastCallout({
     required String text,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   });
 
   /// Broadcasts a standalone audio replay clip without changing the displayed
@@ -93,8 +223,16 @@ abstract interface class TvCastService {
 
   void broadcastWinner({
     required String winnerLabel,
+    String? winnerName,
+    List<String> patternLabels = const <String>[],
+    List<String> winningCardNames = const <String>[],
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   });
+
+  /// Pushes fresh `player_state` frames to every connected guest phone (e.g.
+  /// after switching decks, starting a new round, or changing win patterns).
+  void syncAllPlayers();
 
   /// Waits until a connected TV browser reports `audio_ended` for [seq], or
   /// completes early if audio is stopped, superseded, disconnected, or times
@@ -107,7 +245,8 @@ abstract interface class TvCastService {
   Future<void> dispose();
 }
 
-/// Builds JSON wire messages matching `tv_receiver/receiver.js`.
+/// Builds JSON wire messages matching `tv_receiver/receiver.js` and
+/// `tv_receiver/play.js`.
 class TvCastProtocol {
   const TvCastProtocol._();
 
@@ -117,6 +256,7 @@ class TvCastProtocol {
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
     int? audioSeq,
   }) {
     return <String, Object?>{
@@ -139,6 +279,7 @@ class TvCastProtocol {
           )
           .toList(growable: false),
       if (audioUrls.isNotEmpty) 'audioUrls': audioUrls,
+      if (guestAudioUrls.isNotEmpty) 'guestAudioUrls': guestAudioUrls,
       'audioSeq': ?audioSeq,
     };
   }
@@ -146,12 +287,14 @@ class TvCastProtocol {
   static Map<String, Object?> calloutMessage({
     required String text,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
     int? audioSeq,
   }) {
     return <String, Object?>{
       'type': 'callout',
       'text': text,
       if (audioUrls.isNotEmpty) 'audioUrls': audioUrls,
+      if (guestAudioUrls.isNotEmpty) 'guestAudioUrls': guestAudioUrls,
       'audioSeq': ?audioSeq,
     };
   }
@@ -182,37 +325,103 @@ class TvCastProtocol {
 
   static Map<String, Object?> winnerMessage({
     required String winnerLabel,
+    String? winnerName,
+    List<String> patternLabels = const <String>[],
+    List<String> winningCardNames = const <String>[],
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
     int? audioSeq,
   }) {
     return <String, Object?>{
       'type': 'winner',
       'winnerLabel': winnerLabel,
+      'winnerName': ?winnerName,
+      if (patternLabels.isNotEmpty) 'patternLabels': patternLabels,
+      if (winningCardNames.isNotEmpty) 'winningCardNames': winningCardNames,
       if (audioUrls.isNotEmpty) 'audioUrls': audioUrls,
+      if (guestAudioUrls.isNotEmpty) 'guestAudioUrls': guestAudioUrls,
       'audioSeq': ?audioSeq,
+    };
+  }
+
+  static Map<String, Object?> roomInfoMessage({
+    required String roomCode,
+    required String joinUrl,
+    required List<PartyPlayerSummary> players,
+  }) {
+    return <String, Object?>{
+      'type': 'room_info',
+      'roomCode': roomCode,
+      'joinUrl': joinUrl,
+      'qrUrl': '/qr.svg?r=$roomCode',
+      'playerCount': players.length,
+      'players': players.map((p) => p.toJson()).toList(growable: false),
+    };
+  }
+
+  static Map<String, Object?> playersUpdatedMessage({
+    required List<PartyPlayerSummary> players,
+  }) {
+    return <String, Object?>{
+      'type': 'players_updated',
+      'playerCount': players.length,
+      'players': players.map((p) => p.toJson()).toList(growable: false),
+    };
+  }
+
+  static Map<String, Object?> claimRejectedMessage({
+    required String message,
+    required List<int> invalidCardIds,
+    required List<String> enabledPatterns,
+  }) {
+    return <String, Object?>{
+      'type': 'claim_rejected',
+      'message': message,
+      'invalidCardIds': invalidCardIds,
+      'enabledPatterns': enabledPatterns,
+    };
+  }
+
+  static Map<String, Object?> roomErrorMessage(String message) {
+    return <String, Object?>{
+      'type': 'room_error',
+      'message': message,
     };
   }
 }
 
 /// Built-in local Wi-Fi HTTP + WebSocket server that serves the bundled
-/// `assets/tv_receiver/` big-screen UI, streams card `.webp` artwork + `.m4a`
-/// Gritón audio clips (with HTTP Range support), and synchronizes live draws
-/// and audio completion over `/ws`.
+/// `assets/tv_receiver/` TV display and Party Play mobile Tabla app, streams
+/// card `.webp` artwork + `.m4a` Gritón audio clips (with HTTP Range support),
+/// serves `/qr.svg` offline, and synchronizes live draws, TV audio, and guest
+/// Tabla claims over `/ws`.
 class LocalTvCastServer implements TvCastService {
   LocalTvCastServer({
     AssetBundle? bundle,
     this.preferredPort = 8080,
-  }) : _bundle = bundle ?? rootBundle;
+    this.fixedRoomCode,
+    Random? random,
+  })  : _bundle = bundle ?? rootBundle,
+        _random = random ?? Random.secure();
+
+  static const String _roomAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
   final AssetBundle _bundle;
   final int preferredPort;
+  final String? fixedRoomCode;
+  final Random _random;
 
   final ValueNotifier<TvCastStatus> _status =
       ValueNotifier<TvCastStatus>(const TvCastStatus());
 
+  PartyRoomDelegate? _partyDelegate;
   HttpServer? _server;
-  final Set<WebSocket> _clients = <WebSocket>{};
+  String? _roomCode;
+  String? _partyJoinUrl;
+  final Set<WebSocket> _tvClients = <WebSocket>{};
   final Set<WebSocket> _audioReadyClients = <WebSocket>{};
+  final Map<WebSocket, String> _playerSocketToId = <WebSocket, String>{};
+  final Map<String, WebSocket> _playerIdToSocket = <String, WebSocket>{};
   Map<String, Object?>? _latestSnapshot;
   int _audioSeqCounter = 0;
   int? _pendingAudioSeq;
@@ -224,6 +433,11 @@ class LocalTvCastServer implements TvCastService {
 
   /// Bound TCP port when running, or `null` when stopped.
   int? get port => _server?.port;
+
+  @override
+  void attachPartyDelegate(PartyRoomDelegate? delegate) {
+    _partyDelegate = delegate;
+  }
 
   @override
   Future<void> start({required Map<String, Object?> initialSnapshot}) async {
@@ -238,7 +452,7 @@ class LocalTvCastServer implements TvCastService {
       _status.value = const TvCastStatus(
         isRunning: false,
         errorMessage:
-            'Local Wi-Fi TV casting is supported on iOS, Android, and desktop.',
+            'Local Wi-Fi casting & Party Play are supported on iOS, Android, and desktop.',
       );
       return;
     }
@@ -254,6 +468,7 @@ class LocalTvCastServer implements TvCastService {
       }
 
       _server = server;
+      _roomCode = _normalizeRoomCode(fixedRoomCode) ?? _generateRoomCode();
       server.listen(
         _handleHttpRequest,
         onError: (Object error) {
@@ -271,6 +486,7 @@ class LocalTvCastServer implements TvCastService {
               : (boundAddress.isLoopback
                   ? localhostUrl
                   : 'http://${boundAddress.address}:${server.port}'));
+      _partyJoinUrl = '$primaryUrl/play?r=$_roomCode';
 
       if (_isDisposed) {
         await server.close(force: true);
@@ -281,16 +497,45 @@ class LocalTvCastServer implements TvCastService {
         isRunning: true,
         primaryUrl: primaryUrl,
         localhostUrl: localhostUrl,
+        roomCode: _roomCode,
+        partyJoinUrl: _partyJoinUrl,
         isLoopbackOnly: isLoopbackOnly,
-        connectedClients: _clients.length,
+        connectedClients: _totalClientCount,
+        tvClientCount: _tvClients.length,
+        connectedPlayers: _currentPlayers(),
         tvAudioReady: _audioReadyClients.isNotEmpty,
       );
     } catch (error) {
       _status.value = TvCastStatus(
         isRunning: false,
-        errorMessage: 'Could not start TV Cast server: $error',
+        errorMessage: 'Could not start Cast & Party Play server: $error',
       );
     }
+  }
+
+  String _generateRoomCode() {
+    final buf = StringBuffer();
+    for (var i = 0; i < 4; i++) {
+      buf.write(_roomAlphabet[_random.nextInt(_roomAlphabet.length)]);
+    }
+    return buf.toString();
+  }
+
+  static String? _normalizeRoomCode(String? code) {
+    if (code == null) {
+      return null;
+    }
+    final cleaned = code.trim().toUpperCase();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  int get _totalClientCount => _tvClients.length + _playerSocketToId.length;
+
+  List<PartyPlayerSummary> _currentPlayers() {
+    return List<PartyPlayerSummary>.unmodifiable(
+      _partyDelegate?.getConnectedPartyPlayers() ??
+          const <PartyPlayerSummary>[],
+    );
   }
 
   /// Tries binding on all LAN interfaces (`0.0.0.0`), then the specific LAN
@@ -319,8 +564,6 @@ class LocalTvCastServer implements TvCastService {
           );
         } on SocketException catch (error) {
           lastError = error;
-          // If OS forbids binding this interface (EPERM/EACCES), skip straight
-          // to the next candidate address rather than retrying port 0 on it.
           final errno = error.osError?.errorCode;
           if (errno == 1 || errno == 13) {
             break;
@@ -335,12 +578,25 @@ class LocalTvCastServer implements TvCastService {
   Future<void> stop() async {
     final server = _server;
     _server = null;
+    _roomCode = null;
+    _partyJoinUrl = null;
     _resolvePendingAudio();
 
-    final clientsCopy = List<WebSocket>.of(_clients);
-    _clients.clear();
+    final allSockets = <WebSocket>[
+      ..._tvClients,
+      ..._playerSocketToId.keys,
+    ];
+    final disconnectedIds = _playerSocketToId.values.toList(growable: false);
+    _tvClients.clear();
     _audioReadyClients.clear();
-    for (final socket in clientsCopy) {
+    _playerSocketToId.clear();
+    _playerIdToSocket.clear();
+
+    for (final playerId in disconnectedIds) {
+      _partyDelegate?.handlePlayerDisconnect(playerId);
+    }
+
+    for (final socket in allSockets) {
       try {
         await socket.close();
       } catch (_) {
@@ -368,15 +624,23 @@ class LocalTvCastServer implements TvCastService {
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     final seq = audioUrls.isNotEmpty ? _beginAudioSequence() : null;
-    final livePayload = TvCastProtocol.cardDrawnMessage(
+    final tvPayload = TvCastProtocol.cardDrawnMessage(
       card: card,
       deckName: deckName,
       remainingCount: remainingCount,
       history: history,
       audioUrls: audioUrls,
       audioSeq: seq,
+    );
+    final guestPayload = TvCastProtocol.cardDrawnMessage(
+      card: card,
+      deckName: deckName,
+      remainingCount: remainingCount,
+      history: history,
+      guestAudioUrls: guestAudioUrls,
     );
     // Late-joining TV browsers get the visual state without replaying old audio.
     _latestSnapshot = TvCastProtocol.cardDrawnMessage(
@@ -385,7 +649,8 @@ class LocalTvCastServer implements TvCastService {
       remainingCount: remainingCount,
       history: history,
     );
-    _broadcastJson(livePayload);
+    _broadcastToTv(tvPayload);
+    _broadcastToPlayers(guestPayload);
     return seq;
   }
 
@@ -393,14 +658,22 @@ class LocalTvCastServer implements TvCastService {
   int? broadcastCallout({
     required String text,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     final seq = audioUrls.isNotEmpty ? _beginAudioSequence() : null;
-    final payload = TvCastProtocol.calloutMessage(
-      text: text,
-      audioUrls: audioUrls,
-      audioSeq: seq,
+    _broadcastToTv(
+      TvCastProtocol.calloutMessage(
+        text: text,
+        audioUrls: audioUrls,
+        audioSeq: seq,
+      ),
     );
-    _broadcastJson(payload);
+    _broadcastToPlayers(
+      TvCastProtocol.calloutMessage(
+        text: text,
+        guestAudioUrls: guestAudioUrls,
+      ),
+    );
     return seq;
   }
 
@@ -410,7 +683,7 @@ class LocalTvCastServer implements TvCastService {
       return null;
     }
     final seq = _beginAudioSequence();
-    _broadcastJson(
+    _broadcastToTv(
       TvCastProtocol.playAudioMessage(audioUrls: audioUrls, audioSeq: seq),
     );
     return seq;
@@ -419,7 +692,9 @@ class LocalTvCastServer implements TvCastService {
   @override
   void broadcastAudioStop() {
     _resolvePendingAudio();
-    _broadcastJson(TvCastProtocol.audioStopMessage());
+    final msg = TvCastProtocol.audioStopMessage();
+    _broadcastToTv(msg);
+    _broadcastToPlayers(msg);
   }
 
   @override
@@ -427,21 +702,65 @@ class LocalTvCastServer implements TvCastService {
     _resolvePendingAudio();
     final payload = TvCastProtocol.resetMessage(deckName: deckName);
     _latestSnapshot = payload;
-    _broadcastJson(payload);
+    _broadcastToTv(payload);
+    _broadcastToPlayers(payload);
   }
 
   @override
   void broadcastWinner({
     required String winnerLabel,
+    String? winnerName,
+    List<String> patternLabels = const <String>[],
+    List<String> winningCardNames = const <String>[],
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     final seq = audioUrls.isNotEmpty ? _beginAudioSequence() : null;
-    final payload = TvCastProtocol.winnerMessage(
-      winnerLabel: winnerLabel,
-      audioUrls: audioUrls,
-      audioSeq: seq,
+    _broadcastToTv(
+      TvCastProtocol.winnerMessage(
+        winnerLabel: winnerLabel,
+        winnerName: winnerName,
+        patternLabels: patternLabels,
+        winningCardNames: winningCardNames,
+        audioUrls: audioUrls,
+        audioSeq: seq,
+      ),
     );
-    _broadcastJson(payload);
+    _broadcastToPlayers(
+      TvCastProtocol.winnerMessage(
+        winnerLabel: winnerLabel,
+        winnerName: winnerName,
+        patternLabels: patternLabels,
+        winningCardNames: winningCardNames,
+        guestAudioUrls: guestAudioUrls,
+      ),
+    );
+  }
+
+  @override
+  void syncAllPlayers() {
+    final delegate = _partyDelegate;
+    if (delegate == null || _playerSocketToId.isEmpty) {
+      return;
+    }
+    final entries = _playerSocketToId.entries.toList(growable: false);
+    final stale = <WebSocket>[];
+    for (final entry in entries) {
+      final state = delegate.buildPlayerState(entry.value);
+      if (state == null) {
+        continue;
+      }
+      if (!_safeSend(entry.key, state)) {
+        stale.add(entry.key);
+      }
+    }
+    if (stale.isNotEmpty) {
+      for (final socket in stale) {
+        _removePlayerSocket(socket);
+      }
+      _syncClientStatus();
+      _broadcastPlayersUpdated();
+    }
   }
 
   @override
@@ -483,29 +802,69 @@ class LocalTvCastServer implements TvCastService {
     }
   }
 
-  void _broadcastJson(Map<String, Object?> payload) {
-    if (_clients.isEmpty) {
+  bool _safeSend(WebSocket socket, Map<String, Object?> payload) {
+    try {
+      if (socket.readyState == WebSocket.open) {
+        socket.add(jsonEncode(payload));
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _broadcastToTv(Map<String, Object?> payload) {
+    if (_tvClients.isEmpty) {
       return;
     }
-    final encoded = jsonEncode(payload);
     final stale = <WebSocket>[];
-    for (final client in _clients) {
-      try {
-        if (client.readyState == WebSocket.open) {
-          client.add(encoded);
-        } else {
-          stale.add(client);
-        }
-      } catch (_) {
+    for (final client in _tvClients) {
+      if (!_safeSend(client, payload)) {
         stale.add(client);
       }
     }
     if (stale.isNotEmpty) {
       for (final socket in stale) {
-        _clients.remove(socket);
+        _tvClients.remove(socket);
         _audioReadyClients.remove(socket);
       }
       _syncClientStatus();
+    }
+  }
+
+  void _broadcastToPlayers(Map<String, Object?> payload) {
+    if (_playerSocketToId.isEmpty) {
+      return;
+    }
+    final stale = <WebSocket>[];
+    for (final socket in _playerSocketToId.keys) {
+      if (!_safeSend(socket, payload)) {
+        stale.add(socket);
+      }
+    }
+    if (stale.isNotEmpty) {
+      for (final socket in stale) {
+        _removePlayerSocket(socket);
+      }
+      _syncClientStatus();
+      _broadcastPlayersUpdated();
+    }
+  }
+
+  void _broadcastPlayersUpdated() {
+    final msg = TvCastProtocol.playersUpdatedMessage(
+      players: _currentPlayers(),
+    );
+    _broadcastToTv(msg);
+    _broadcastToPlayers(msg);
+  }
+
+  void _removePlayerSocket(WebSocket socket) {
+    final playerId = _playerSocketToId.remove(socket);
+    if (playerId != null && identical(_playerIdToSocket[playerId], socket)) {
+      _playerIdToSocket.remove(playerId);
+      _partyDelegate?.handlePlayerDisconnect(playerId);
     }
   }
 
@@ -514,6 +873,11 @@ class LocalTvCastServer implements TvCastService {
 
     if (path == '/ws') {
       await _handleWebSocket(request);
+      return;
+    }
+
+    if (path == '/qr.svg') {
+      await _serveQrSvg(request);
       return;
     }
 
@@ -541,6 +905,30 @@ class LocalTvCastServer implements TvCastService {
       );
       return;
     }
+    if (path == '/play' || path == '/play.html') {
+      await _serveBundledAsset(
+        request,
+        'assets/tv_receiver/play.html',
+        ContentType.html,
+      );
+      return;
+    }
+    if (path == '/play.css') {
+      await _serveBundledAsset(
+        request,
+        'assets/tv_receiver/play.css',
+        ContentType('text', 'css', charset: 'utf-8'),
+      );
+      return;
+    }
+    if (path == '/play.js') {
+      await _serveBundledAsset(
+        request,
+        'assets/tv_receiver/play.js',
+        ContentType('application', 'javascript', charset: 'utf-8'),
+      );
+      return;
+    }
     if (path.startsWith('/assets/')) {
       final assetKey = path.substring(1);
       if (_isAllowedPublicAsset(assetKey)) {
@@ -560,33 +948,86 @@ class LocalTvCastServer implements TvCastService {
     await request.response.close();
   }
 
+  Future<void> _serveQrSvg(HttpRequest request) async {
+    final joinUrl = _partyJoinUrl;
+    if (joinUrl == null) {
+      request.response
+        ..statusCode = HttpStatus.serviceUnavailable
+        ..write('Room unavailable');
+      await request.response.close();
+      return;
+    }
+    final svg = QrSvgBuilder.buildSvg(joinUrl);
+    final bytes = utf8.encode(svg);
+    request.response.headers.contentType =
+        ContentType('image', 'svg+xml', charset: 'utf-8');
+    request.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+    request.response.headers.contentLength = bytes.length;
+    request.response.add(bytes);
+    await request.response.close();
+  }
+
   Future<void> _handleWebSocket(HttpRequest request) async {
+    final role = request.uri.queryParameters['role'] ?? 'tv';
+    final isPlayer = role == 'player';
+
     try {
       final socket = await WebSocketTransformer.upgrade(request);
       if (_isDisposed || _server == null) {
         await socket.close();
         return;
       }
-      _clients.add(socket);
+
+      if (isPlayer) {
+        final suppliedCode =
+            _normalizeRoomCode(request.uri.queryParameters['r']);
+        if (suppliedCode != null &&
+            _roomCode != null &&
+            suppliedCode != _roomCode) {
+          _safeSend(
+            socket,
+            TvCastProtocol.roomErrorMessage(
+              'Room code does not match. Please scan the QR code again.',
+            ),
+          );
+          await socket.close(WebSocketStatus.policyViolation, 'Invalid room');
+          return;
+        }
+        _listenPlayerSocket(socket);
+        return;
+      }
+
+      _tvClients.add(socket);
       _syncClientStatus();
 
-      // Immediately sync the newly connected TV browser to the live round state.
+      // Immediately sync the newly connected TV browser to the live round state
+      // and current Party Play QR / player roster.
       final snapshot = _latestSnapshot;
-      if (snapshot != null && socket.readyState == WebSocket.open) {
-        socket.add(jsonEncode(snapshot));
+      if (snapshot != null) {
+        _safeSend(socket, snapshot);
+      }
+      if (_roomCode != null && _partyJoinUrl != null) {
+        _safeSend(
+          socket,
+          TvCastProtocol.roomInfoMessage(
+            roomCode: _roomCode!,
+            joinUrl: _partyJoinUrl!,
+            players: _currentPlayers(),
+          ),
+        );
       }
 
       socket.listen(
-        (dynamic raw) => _handleClientMessage(socket, raw),
+        (dynamic raw) => _handleTvClientMessage(socket, raw),
         onDone: () {
-          final removed = _clients.remove(socket);
+          final removed = _tvClients.remove(socket);
           final audioRemoved = _audioReadyClients.remove(socket);
           if (removed || audioRemoved) {
             _syncClientStatus();
           }
         },
         onError: (_) {
-          final removed = _clients.remove(socket);
+          final removed = _tvClients.remove(socket);
           final audioRemoved = _audioReadyClients.remove(socket);
           if (removed || audioRemoved) {
             _syncClientStatus();
@@ -604,7 +1045,27 @@ class LocalTvCastServer implements TvCastService {
     }
   }
 
-  void _handleClientMessage(WebSocket socket, dynamic raw) {
+  void _listenPlayerSocket(WebSocket socket) {
+    socket.listen(
+      (dynamic raw) => _handlePlayerClientMessage(socket, raw),
+      onDone: () {
+        if (_playerSocketToId.containsKey(socket)) {
+          _removePlayerSocket(socket);
+          _syncClientStatus();
+          _broadcastPlayersUpdated();
+        }
+      },
+      onError: (_) {
+        if (_playerSocketToId.containsKey(socket)) {
+          _removePlayerSocket(socket);
+          _syncClientStatus();
+          _broadcastPlayersUpdated();
+        }
+      },
+    );
+  }
+
+  void _handleTvClientMessage(WebSocket socket, dynamic raw) {
     if (raw is! String) {
       return;
     }
@@ -630,6 +1091,110 @@ class LocalTvCastServer implements TvCastService {
       }
     } catch (_) {
       // Ignore malformed client frames.
+    }
+  }
+
+  void _handlePlayerClientMessage(WebSocket socket, dynamic raw) {
+    if (raw is! String) {
+      return;
+    }
+    final delegate = _partyDelegate;
+    if (delegate == null) {
+      _safeSend(
+        socket,
+        TvCastProtocol.roomErrorMessage('Host room is not ready yet.'),
+      );
+      return;
+    }
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return;
+      }
+      final type = decoded['type'];
+
+      if (type == 'player_join') {
+        final suppliedCode =
+            _normalizeRoomCode(decoded['roomCode'] as String?);
+        if (_roomCode != null && suppliedCode != _roomCode) {
+          _safeSend(
+            socket,
+            TvCastProtocol.roomErrorMessage(
+              'Invalid room code. Check the 4-letter code on the screen.',
+            ),
+          );
+          return;
+        }
+        final rawId = (decoded['playerId'] as String? ?? '').trim();
+        final playerId = rawId.isEmpty
+            ? 'p-${DateTime.now().microsecondsSinceEpoch}'
+            : rawId.substring(0, min(rawId.length, 48));
+        final rawName = (decoded['name'] as String? ?? '').trim();
+        final sanitizedName = rawName.isEmpty
+            ? 'Player'
+            : rawName.substring(0, min(rawName.length, 24));
+
+        // Replace stale socket if this playerId reconnected before close fired.
+        final previous = _playerIdToSocket[playerId];
+        if (previous != null && !identical(previous, socket)) {
+          _playerSocketToId.remove(previous);
+          unawaited(previous.close());
+        }
+
+        _playerSocketToId[socket] = playerId;
+        _playerIdToSocket[playerId] = socket;
+
+        final state = delegate.handlePlayerJoin(
+          playerId: playerId,
+          name: sanitizedName,
+        );
+        _safeSend(socket, state);
+        _syncClientStatus();
+        _broadcastPlayersUpdated();
+        return;
+      }
+
+      final boundPlayerId = _playerSocketToId[socket];
+      if (boundPlayerId == null) {
+        _safeSend(
+          socket,
+          TvCastProtocol.roomErrorMessage('Please join the room first.'),
+        );
+        return;
+      }
+
+      if (type == 'player_mark') {
+        final rawMarks = decoded['markedCardIds'];
+        if (rawMarks is List) {
+          final marks = rawMarks.whereType<num>().map((n) => n.toInt()).toList();
+          delegate.handlePlayerMark(
+            playerId: boundPlayerId,
+            markedCardIds: marks,
+          );
+        }
+      } else if (type == 'player_shuffle_tabla') {
+        final updated = delegate.handlePlayerShuffleTabla(
+          playerId: boundPlayerId,
+        );
+        if (updated != null) {
+          _safeSend(socket, updated);
+        }
+      } else if (type == 'player_claim_loteria') {
+        final rawMarks = decoded['markedCardIds'];
+        final marks = rawMarks is List
+            ? rawMarks.whereType<num>().map((n) => n.toInt()).toList()
+            : const <int>[];
+        final rejection = delegate.handlePlayerClaimLoteria(
+          playerId: boundPlayerId,
+          markedCardIds: marks,
+        );
+        if (rejection != null) {
+          _safeSend(socket, rejection);
+        }
+      }
+    } catch (_) {
+      // Ignore malformed player frames.
     }
   }
 
@@ -701,7 +1266,9 @@ class LocalTvCastServer implements TvCastService {
       return;
     }
     _status.value = _status.value.copyWith(
-      connectedClients: _clients.length,
+      connectedClients: _totalClientCount,
+      tvClientCount: _tvClients.length,
+      connectedPlayers: _currentPlayers(),
       tvAudioReady: _audioReadyClients.isNotEmpty,
     );
   }
@@ -732,6 +1299,9 @@ class LocalTvCastServer implements TvCastService {
     if (lower.endsWith('.ogg')) {
       return ContentType('audio', 'ogg');
     }
+    if (lower.endsWith('.svg')) {
+      return ContentType('image', 'svg+xml', charset: 'utf-8');
+    }
     if (lower.endsWith('.json')) {
       return ContentType.json;
     }
@@ -750,7 +1320,6 @@ class LocalTvCastServer implements TvCastService {
 
       for (final iface in interfaces) {
         final name = iface.name.toLowerCase();
-        // Skip VPN tunnels, cellular modems, and Wi-Fi Direct/hotspot interfaces.
         if (name.startsWith('tun') ||
             name.startsWith('tap') ||
             name.startsWith('utun') ||
@@ -812,8 +1381,17 @@ class NoopTvCastService implements TvCastService {
   final ValueNotifier<TvCastStatus> _status =
       ValueNotifier<TvCastStatus>(const TvCastStatus());
 
+  PartyRoomDelegate? _delegate;
+
   @override
   ValueListenable<TvCastStatus> get status => _status;
+
+  PartyRoomDelegate? get attachedDelegate => _delegate;
+
+  @override
+  void attachPartyDelegate(PartyRoomDelegate? delegate) {
+    _delegate = delegate;
+  }
 
   @override
   Future<void> start({required Map<String, Object?> initialSnapshot}) async {
@@ -821,6 +1399,8 @@ class NoopTvCastService implements TvCastService {
       isRunning: true,
       primaryUrl: 'http://192.168.1.42:8080',
       localhostUrl: 'http://localhost:8080',
+      roomCode: 'TEST',
+      partyJoinUrl: 'http://192.168.1.42:8080/play?r=TEST',
     );
   }
 
@@ -836,6 +1416,7 @@ class NoopTvCastService implements TvCastService {
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) =>
       null;
 
@@ -843,6 +1424,7 @@ class NoopTvCastService implements TvCastService {
   int? broadcastCallout({
     required String text,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) =>
       null;
 
@@ -858,8 +1440,15 @@ class NoopTvCastService implements TvCastService {
   @override
   void broadcastWinner({
     required String winnerLabel,
+    String? winnerName,
+    List<String> patternLabels = const <String>[],
+    List<String> winningCardNames = const <String>[],
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {}
+
+  @override
+  void syncAllPlayers() {}
 
   @override
   Future<void> waitForAudioEnded(

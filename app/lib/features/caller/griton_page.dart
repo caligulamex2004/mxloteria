@@ -105,24 +105,30 @@ class GritonPage extends StatelessWidget {
                   ValueListenableBuilder<TvCastStatus>(
                     valueListenable: controller.tvCastStatus,
                     builder: (BuildContext context, TvCastStatus castStatus, _) {
+                      final icon = Icon(
+                        castStatus.isRunning
+                            ? Icons.cast_connected
+                            : Icons.cast,
+                        color: castStatus.isRunning ? AppTheme.vermilion : null,
+                      );
                       return IconButton(
                         key: const Key('griton_tv_cast_button'),
                         tooltip: castStatus.isRunning
-                            ? 'TV Cast Live'
-                            : 'Cast to TV',
+                            ? 'Cast & Party Play Live'
+                            : 'Cast & Party Play',
                         visualDensity: VisualDensity.compact,
                         onPressed: () {
                           HapticFeedback.selectionClick();
                           showTvCastSheet(context, controller: controller);
                         },
-                        icon: Icon(
-                          castStatus.isRunning
-                              ? Icons.cast_connected
-                              : Icons.cast,
-                          color: castStatus.isRunning
-                              ? AppTheme.vermilion
-                              : null,
-                        ),
+                        icon: castStatus.connectedPlayerCount > 0
+                            ? Badge.count(
+                                count: castStatus.connectedPlayerCount,
+                                backgroundColor: AppTheme.ochreGold,
+                                textColor: AppTheme.deepInk,
+                                child: icon,
+                              )
+                            : icon,
                       );
                     },
                   ),

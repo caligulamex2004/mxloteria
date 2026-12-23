@@ -267,18 +267,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('6s'), findsOneWidget);
 
-    // Open Cast to TV sheet and start/stop local cast server cleanly.
+    // Open Cast & Party Play sheet and start/stop local server cleanly.
     await tester.tap(find.byKey(const Key('griton_tv_cast_button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('tv_cast_sheet')), findsOneWidget);
     await tester.tap(find.byKey(const Key('tv_cast_toggle_button')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('party_play_qr_card')), findsOneWidget);
+    expect(find.byKey(const Key('party_room_code_text')), findsOneWidget);
     expect(find.byKey(const Key('tv_cast_url_text')), findsOneWidget);
-    expect(find.text('Stop TV Cast'), findsOneWidget);
+    expect(find.text('Stop Cast & Party Play'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('tv_cast_toggle_button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tv_cast_toggle_button')));
     await tester.pumpAndSettle();
-    expect(find.text('Start Local TV Cast'), findsOneWidget);
+    expect(find.text('Start Cast & Party Play'), findsOneWidget);
 
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();

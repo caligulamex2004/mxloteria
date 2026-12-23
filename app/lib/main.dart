@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/core.dart';
@@ -90,6 +91,98 @@ class LoteriaShell extends StatefulWidget {
 
 class _LoteriaShellState extends State<LoteriaShell> {
   int _selectedTabIndex = 0;
+  bool _isPartyWinnerDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.activePartyWinner.addListener(_handlePartyWinnerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant LoteriaShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.activePartyWinner
+          .removeListener(_handlePartyWinnerChanged);
+      widget.controller.activePartyWinner
+          .addListener(_handlePartyWinnerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.activePartyWinner
+        .removeListener(_handlePartyWinnerChanged);
+    super.dispose();
+  }
+
+  void _handlePartyWinnerChanged() {
+    final event = widget.controller.activePartyWinner.value;
+    if (event == null || !mounted || _isPartyWinnerDialogOpen) {
+      return;
+    }
+    _isPartyWinnerDialogOpen = true;
+    HapticFeedback.mediumImpact();
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: const Key('party_winner_dialog'),
+          icon: const Icon(
+            Icons.emoji_events,
+            size: 42,
+            color: AppTheme.ochreGold,
+          ),
+          title: const Text('¡Lotería!'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                event.summaryLabel,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+                textAlign: TextAlign.center,
+              ),
+              if (event.winningCardNames.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  event.winningCardNames.join(' • '),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(dialogContext)
+                            .colorScheme
+                            .onSurfaceVariant,
+                      ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              key: const Key('party_winner_keep_playing_button'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                widget.controller.dismissPartyWinner();
+              },
+              child: const Text('Keep Playing'),
+            ),
+            FilledButton(
+              key: const Key('party_winner_new_round_button'),
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                Navigator.of(dialogContext).pop();
+                widget.controller.reshuffleRound(newTabla: true);
+              },
+              child: const Text('New Round'),
+            ),
+          ],
+        );
+      },
+    ).whenComplete(() {
+      _isPartyWinnerDialogOpen = false;
+      widget.controller.dismissPartyWinner();
+    });
+  }
 
   String get _appBarTitle =>
       _selectedTabIndex == 2 ? 'Settings' : 'Lotería Mexicana';

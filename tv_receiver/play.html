@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Lotería Mexicana — Party Tabla</title>
+  <link rel="stylesheet" href="/play.css">
+  <script src="/play.js" defer></script>
+</head>
+<body>
+  <!-- Join / Name Entry Screen -->
+  <main id="join-screen" class="join-screen">
+    <section class="join-card" aria-labelledby="join-title">
+      <div class="join-brand">
+        <img
+          src="/assets/branding/app_icon.png"
+          alt="Lotería Mexicana"
+          class="join-logo"
+          width="60"
+          height="60"
+          draggable="false"
+        >
+        <div>
+          <p class="join-kicker">Party Play</p>
+          <h1 id="join-title" class="join-title">Lotería Mexicana</h1>
+        </div>
+      </div>
+
+      <p class="join-copy">
+        Enter your name to get a unique 4×4 Tabla synced live with the Gritón.
+      </p>
+
+      <form id="join-form" class="join-form" novalidate>
+        <div class="field-group">
+          <label for="player-name" class="field-label">Your Name</label>
+          <input
+            id="player-name"
+            name="name"
+            type="text"
+            class="field-input"
+            placeholder="e.g. Rosa, Carlos, Abuela…"
+            maxlength="24"
+            autocomplete="nickname"
+            required
+            autofocus
+          >
+        </div>
+
+        <div id="room-code-group" class="field-group">
+          <label for="room-code" class="field-label">Room Code</label>
+          <input
+            id="room-code"
+            name="roomCode"
+            type="text"
+            class="field-input field-code"
+            placeholder="4-letter code"
+            maxlength="6"
+            autocapitalize="characters"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          >
+        </div>
+
+        <p id="join-error" class="join-error" role="alert" hidden></p>
+
+        <button id="join-submit" type="submit" class="btn btn-primary btn-block">
+          Join Game
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Live Interactive 4x4 Tabla Screen -->
+  <div id="game-screen" class="game-screen" hidden>
+    <header class="play-header">
+      <div class="now-calling" aria-live="polite" aria-atomic="true">
+        <div id="called-thumb-wrap" class="called-thumb-wrap">
+          <img
+            id="called-thumb"
+            class="called-thumb"
+            alt=""
+            draggable="false"
+            hidden
+          >
+          <span id="called-thumb-idle" class="called-thumb-idle" aria-hidden="true">🃏</span>
+        </div>
+        <div class="called-copy">
+          <span id="called-meta" class="called-meta">Waiting for Gritón…</span>
+          <strong id="called-name" class="called-name">Ready to Play</strong>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <button
+          id="guest-sound-toggle"
+          type="button"
+          class="icon-pill"
+          data-enabled="false"
+          aria-pressed="false"
+          aria-label="Toggle Gritón audio on this phone"
+        >
+          <span id="guest-sound-icon" aria-hidden="true">🔇</span>
+        </button>
+        <span
+          id="conn-dot"
+          class="conn-pill"
+          data-state="waiting"
+          aria-label="Connection status"
+        >●</span>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <span id="player-badge" class="subbar-chip">Player</span>
+      <span id="deck-badge" class="subbar-chip">Clásica</span>
+      <span id="patterns-badge" class="subbar-chip subbar-patterns"></span>
+    </div>
+
+    <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite" hidden></div>
+
+    <main class="board-stage">
+      <div
+        id="tabla-grid"
+        class="tabla-grid"
+        role="group"
+        aria-label="Your 4 by 4 Lotería Tabla"
+      ></div>
+    </main>
+
+    <footer class="action-bar">
+      <button
+        id="clear-btn"
+        type="button"
+        class="btn btn-ghost"
+        aria-label="Clear all marks"
+      >
+        Clear
+      </button>
+      <button
+        id="shuffle-btn"
+        type="button"
+        class="btn btn-ghost"
+        aria-label="Shuffle a new Tabla before the round starts"
+      >
+        Shuffle
+      </button>
+      <button
+        id="loteria-btn"
+        type="button"
+        class="btn btn-loteria"
+      >
+        ¡Lotería!
+      </button>
+    </footer>
+  </div>
+
+  <!-- Winner Celebration Modal -->
+  <dialog id="winner-dialog" class="modal-dialog" aria-labelledby="winner-heading">
+    <div class="modal-body">
+      <p class="modal-kicker">¡Buenas!</p>
+      <h1 id="winner-heading" class="modal-title">¡Lotería!</h1>
+      <p id="winner-summary" class="modal-summary"></p>
+      <p id="winner-cards" class="modal-cards"></p>
+      <form method="dialog" class="modal-actions">
+        <button type="submit" value="ok" class="btn btn-primary" autofocus>
+          Awesome!
+        </button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>

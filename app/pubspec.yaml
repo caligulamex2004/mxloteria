@@ -38,6 +38,7 @@ dependencies:
   just_audio: ^0.10.6
   wakelock_plus: ^1.8.2
   material_ui: ^1.14.0
+  qr: ^4.0.1
 
 dev_dependencies:
   flutter_test:

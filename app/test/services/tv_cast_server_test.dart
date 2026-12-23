@@ -4,8 +4,12 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/models/loteria_card.dart';
+import 'package:mxloteria/services/audio_service.dart';
+import 'package:mxloteria/services/settings_storage.dart';
 import 'package:mxloteria/services/tv_cast_server.dart';
+import 'package:mxloteria/services/wakelock_service.dart';
 
 class _DiskAssetBundle extends CachingAssetBundle {
   @override
@@ -108,7 +112,7 @@ void main() {
       socket.listen((dynamic raw) {
         final decoded = jsonDecode(raw as String) as Map<String, dynamic>;
         received.add(decoded);
-        if (received.length >= 3 && !completer.isCompleted) {
+        if (received.length >= 4 && !completer.isCompleted) {
           completer.complete();
         }
       });
@@ -166,23 +170,218 @@ void main() {
       await completer.future.timeout(const Duration(seconds: 3));
 
       expect(received[0]['type'], equals('reset'));
-      expect(received[1]['type'], equals('card_drawn'));
+      expect(received[1]['type'], equals('room_info'));
+      expect(received[1]['roomCode'], isA<String>());
+      expect(received[2]['type'], equals('card_drawn'));
       expect(
-        (received[1]['card'] as Map<String, dynamic>)['imageUrl'],
+        (received[2]['card'] as Map<String, dynamic>)['imageUrl'],
         equals('/assets/decks/classic/01.webp'),
       );
-      final historyList = received[1]['history'] as List<dynamic>;
+      final historyList = received[2]['history'] as List<dynamic>;
       expect(
         (historyList.first as Map<String, dynamic>)['imageUrl'],
         equals('/assets/decks/classic/01.webp'),
       );
-      expect(received[2]['type'], equals('winner'));
-      expect(received[2]['winnerLabel'], equals('Verified: Any Line'));
+      expect(received[3]['type'], equals('winner'));
+      expect(received[3]['winnerLabel'], equals('Verified: Any Line'));
 
       await socket.close();
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(server.status.value.connectedClients, equals(0));
       expect(server.status.value.tvAudioReady, isFalse);
+    });
+
+    test('serves offline /qr.svg and Party Play /play web app assets',
+        () async {
+      final partyServer = LocalTvCastServer(
+        bundle: _DiskAssetBundle(),
+        preferredPort: 0,
+        fixedRoomCode: '4K9M',
+      );
+      addTearDown(partyServer.dispose);
+
+      await partyServer.start(
+        initialSnapshot: TvCastProtocol.resetMessage(deckName: 'Clásica'),
+      );
+      expect(partyServer.status.value.roomCode, equals('4K9M'));
+      expect(partyServer.status.value.partyJoinUrl, endsWith('/play?r=4K9M'));
+
+      final port = partyServer.port!;
+      final client = HttpClient();
+      addTearDown(client.close);
+
+      // Offline SVG QR code
+      final qrReq = await client.get('127.0.0.1', port, '/qr.svg');
+      final qrRes = await qrReq.close();
+      final qrBody = await qrRes.transform(utf8.decoder).join();
+      expect(qrRes.statusCode, equals(HttpStatus.ok));
+      expect(qrRes.headers.contentType?.mimeType, equals('image/svg+xml'));
+      expect(qrBody, contains('<svg'));
+      expect(qrBody, contains('<path d="M'));
+
+      // Guest Party Tabla HTML / CSS / JS
+      for (final (path, mime) in <(String, String)>[
+        ('/play', 'text/html'),
+        ('/play.css', 'text/css'),
+        ('/play.js', 'application/javascript'),
+      ]) {
+        final req = await client.get('127.0.0.1', port, path);
+        final res = await req.close();
+        final body = await res.transform(utf8.decoder).join();
+        expect(res.statusCode, equals(HttpStatus.ok), reason: path);
+        expect(res.headers.contentType?.mimeType, equals(mime), reason: path);
+        expect(body.isNotEmpty, isTrue, reason: path);
+      }
+    });
+
+    test(
+        'Party Play validates room code, deals unique Tablas, rejects false '
+        'claims privately, and broadcasts verified ¡Lotería! wins', () async {
+      final partyServer = LocalTvCastServer(
+        bundle: _DiskAssetBundle(),
+        preferredPort: 0,
+        fixedRoomCode: 'MX26',
+      );
+      final controller = GameController(
+        settingsStorage: InMemorySettingsStorage(),
+        audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: partyServer,
+        randomSeed: 77,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await partyServer.dispose();
+      });
+
+      await controller.startTvCast();
+      final port = partyServer.port!;
+
+      // 1. Wrong room code is rejected cleanly.
+      final badSocket = await WebSocket.connect(
+        'ws://127.0.0.1:$port/ws?role=player&r=NOPE',
+      );
+      final badFrames = <Map<String, dynamic>>[];
+      final badClosed = Completer<void>();
+      badSocket.listen(
+        (dynamic raw) {
+          badFrames.add(jsonDecode(raw as String) as Map<String, dynamic>);
+        },
+        onDone: () {
+          if (!badClosed.isCompleted) {
+            badClosed.complete();
+          }
+        },
+      );
+      await badClosed.future.timeout(const Duration(seconds: 2));
+      expect(badFrames.any((m) => m['type'] == 'room_error'), isTrue);
+
+      // 2. Connect a TV display + two guest players with valid room code.
+      final tvSocket = await WebSocket.connect('ws://127.0.0.1:$port/ws');
+      final tvFrames = <Map<String, dynamic>>[];
+      tvSocket.listen((dynamic raw) {
+        tvFrames.add(jsonDecode(raw as String) as Map<String, dynamic>);
+      });
+
+      final rosaSocket = await WebSocket.connect(
+        'ws://127.0.0.1:$port/ws?role=player&r=MX26',
+      );
+      final rosaFrames = <Map<String, dynamic>>[];
+      rosaSocket.listen((dynamic raw) {
+        rosaFrames.add(jsonDecode(raw as String) as Map<String, dynamic>);
+      });
+
+      final carlosSocket = await WebSocket.connect(
+        'ws://127.0.0.1:$port/ws?role=player&r=MX26',
+      );
+      final carlosFrames = <Map<String, dynamic>>[];
+      carlosSocket.listen((dynamic raw) {
+        carlosFrames.add(jsonDecode(raw as String) as Map<String, dynamic>);
+      });
+
+      addTearDown(() async {
+        await tvSocket.close();
+        await rosaSocket.close();
+        await carlosSocket.close();
+      });
+
+      rosaSocket.add(jsonEncode(<String, Object?>{
+        'type': 'player_join',
+        'playerId': 'guest-rosa',
+        'name': 'Abuela Rosa',
+        'roomCode': 'MX26',
+      }));
+      carlosSocket.add(jsonEncode(<String, Object?>{
+        'type': 'player_join',
+        'playerId': 'guest-carlos',
+        'name': 'Carlos',
+        'roomCode': 'MX26',
+      }));
+
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      expect(partyServer.status.value.connectedPlayerCount, equals(2));
+      expect(partyServer.status.value.tvClientCount, equals(1));
+      expect(
+        partyServer.status.value.connectedPlayers.map((p) => p.name).toList(),
+        equals(<String>['Abuela Rosa', 'Carlos']),
+      );
+
+      final rosaState =
+          rosaFrames.firstWhere((m) => m['type'] == 'player_state');
+      final carlosState =
+          carlosFrames.firstWhere((m) => m['type'] == 'player_state');
+      final rosaIds = (rosaState['tabla'] as List<dynamic>)
+          .map((dynamic c) => (c as Map<String, dynamic>)['id'] as int)
+          .toList();
+      final carlosIds = (carlosState['tabla'] as List<dynamic>)
+          .map((dynamic c) => (c as Map<String, dynamic>)['id'] as int)
+          .toList();
+      expect(rosaIds.length, equals(16));
+      expect(carlosIds.length, equals(16));
+      expect(rosaIds.toSet(), isNot(equals(carlosIds.toSet())));
+      expect(rosaState['canShuffle'], isTrue);
+
+      // 3. False claim by Rosa stays private (Carlos & TV receive no winner).
+      final topRowIds = rosaIds.sublist(0, 4);
+      rosaSocket.add(jsonEncode(<String, Object?>{
+        'type': 'player_claim_loteria',
+        'markedCardIds': topRowIds,
+      }));
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+
+      final rejection =
+          rosaFrames.firstWhere((m) => m['type'] == 'claim_rejected');
+      expect(
+        (rejection['invalidCardIds'] as List<dynamic>).length,
+        equals(4),
+      );
+      expect(controller.activePartyWinner.value, isNull);
+      expect(tvFrames.where((m) => m['type'] == 'winner'), isEmpty);
+
+      // 4. Draw cards until all 4 of Rosa's top-row cards have been called.
+      final needed = topRowIds.toSet();
+      while (!needed.every(controller.drawnCardIds.contains) &&
+          controller.hasNextCard) {
+        controller.drawNext();
+      }
+      expect(needed.every(controller.drawnCardIds.contains), isTrue);
+
+      // 5. Valid claim by Rosa triggers winner broadcast to TV, guests, & host.
+      rosaSocket.add(jsonEncode(<String, Object?>{
+        'type': 'player_claim_loteria',
+        'markedCardIds': topRowIds,
+      }));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      final winnerEvent = controller.activePartyWinner.value;
+      expect(winnerEvent, isNotNull);
+      expect(winnerEvent!.winnerName, equals('Abuela Rosa'));
+      expect(winnerEvent.winningCardIds, equals(topRowIds));
+
+      final tvWin = tvFrames.firstWhere((m) => m['type'] == 'winner');
+      expect(tvWin['winnerName'], equals('Abuela Rosa'));
+      expect(carlosFrames.any((m) => m['type'] == 'winner'), isTrue);
     });
   });
 }

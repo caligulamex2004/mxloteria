@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import '../../core/game_controller.dart';
 import '../../services/tv_cast_server.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/qr_code_widget.dart';
 
-/// Shows the **Cast to TV** modal bottom sheet for broadcasting the live Gritón
-/// card display over local Wi-Fi to any Smart TV, laptop, or tablet browser.
+/// Shows the **Cast & Party Play** modal bottom sheet for broadcasting the live
+/// Gritón display to any TV/laptop browser and letting guests join with
+/// zero-install browser Tablas via QR code.
 Future<void> showTvCastSheet(
   BuildContext context, {
   required GameController controller,
@@ -49,14 +51,16 @@ class _TvCastSheetContent extends StatelessWidget {
         final status = controller.tvCastStatus.value;
         final primaryUrl = status.primaryUrl;
         final localhostUrl = status.localhostUrl;
+        final partyJoinUrl = status.partyJoinUrl;
+        final roomCode = status.roomCode;
         final showSecondaryLocalhost =
             localhostUrl != null && localhostUrl != primaryUrl;
 
         return SafeArea(
-          child: Padding(
-            key: const Key('tv_cast_sheet'),
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             child: Column(
+              key: const Key('tv_cast_sheet'),
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -71,7 +75,7 @@ class _TvCastSheetContent extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Cast to TV Screen',
+                        'Cast & Party Play',
                         style: AppTheme.displaySerif(context, fontSize: 22),
                       ),
                     ),
@@ -80,8 +84,9 @@ class _TvCastSheetContent extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Share the live Gritón spotlight on any Smart TV, laptop, or '
-                  'tablet browser connected to the same Wi-Fi network.',
+                  'Share the Gritón on a TV browser, or let friends scan the QR '
+                  'code to play their own 4×4 Tabla right in Safari or Chrome—'
+                  'no app install needed.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -108,6 +113,167 @@ class _TvCastSheetContent extends StatelessWidget {
                   const SizedBox(height: 14),
                 ],
                 if (status.isRunning && primaryUrl != null) ...[
+                  if (partyJoinUrl != null && roomCode != null) ...[
+                    Container(
+                      key: const Key('party_play_qr_card'),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.paperWhite,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppTheme.ochreGold.withValues(alpha: 0.7),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    border: Border.all(
+                                      color: AppTheme.hairlineBorder,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: QrCodeWidget(
+                                    key: const Key('party_play_qr_widget'),
+                                    data: partyJoinUrl,
+                                    size: 132,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'SCAN TO PLAY TABLA',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall
+                                          ?.copyWith(
+                                            color: AppTheme.vermilion,
+                                            letterSpacing: 0.8,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.linenMat,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        'Code: $roomCode',
+                                        key: const Key('party_room_code_text'),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontFamily: 'monospace',
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 1.4,
+                                              color: AppTheme.deepInk,
+                                            ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Guests play your active deck '
+                                      '(${controller.activeDeckTheme.displayName}) '
+                                      'with live ¡Lotería! validation.',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    TextButton.icon(
+                                      key: const Key('party_copy_url_button'),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      onPressed: () =>
+                                          _copyUrl(context, partyJoinUrl),
+                                      icon: const Icon(
+                                        Icons.copy_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text('Copy Join Link'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          const Divider(height: 1),
+                          const SizedBox(height: 10),
+                          if (status.connectedPlayers.isEmpty)
+                            Text(
+                              'Waiting for players to scan the QR code…',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            )
+                          else
+                            Column(
+                              key: const Key('party_players_roster'),
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'JOINED PLAYERS (${status.connectedPlayerCount})',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                        letterSpacing: 0.7,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                ),
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final player
+                                        in status.connectedPlayers)
+                                      Chip(
+                                        visualDensity: VisualDensity.compact,
+                                        avatar: const Icon(
+                                          Icons.person_outline,
+                                          size: 16,
+                                        ),
+                                        label: Text(player.name),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Container(
                     padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
                     decoration: BoxDecoration(
@@ -119,7 +285,7 @@ class _TvCastSheetContent extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'OPEN ON YOUR TV OR LAPTOP BROWSER',
+                          'OPTIONAL: OPEN ON TV OR LAPTOP BROWSER',
                           style:
                               Theme.of(context).textTheme.labelSmall?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
@@ -146,7 +312,7 @@ class _TvCastSheetContent extends StatelessWidget {
                             ),
                             IconButton(
                               key: const Key('tv_cast_copy_button'),
-                              tooltip: 'Copy URL',
+                              tooltip: 'Copy TV URL',
                               onPressed: () => _copyUrl(context, primaryUrl),
                               icon: const Icon(Icons.copy_rounded, size: 20),
                             ),
@@ -166,7 +332,7 @@ class _TvCastSheetContent extends StatelessWidget {
                         ] else if (status.isLoopbackOnly) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Local preview mode (open in your Mac browser). On a physical phone over Wi-Fi, this automatically serves your LAN IP to TVs.',
+                            'Local preview mode (open in your Mac browser). On a physical phone over Wi-Fi, this automatically serves your LAN IP to TVs and phones.',
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: colorScheme.onSurfaceVariant,
@@ -232,7 +398,7 @@ class _TvCastSheetContent extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Screen stays awake automatically while casting.',
+                          'Screen stays awake automatically while hosting.',
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
@@ -260,8 +426,8 @@ class _TvCastSheetContent extends StatelessWidget {
                   ),
                   label: Text(
                     status.isRunning
-                        ? 'Stop TV Cast'
-                        : 'Start Local TV Cast',
+                        ? 'Stop Cast & Party Play'
+                        : 'Start Cast & Party Play',
                   ),
                 ),
               ],
@@ -292,8 +458,15 @@ class _StatusBadge extends StatelessWidget {
     } else if (hasClients) {
       fgColor = AppTheme.cobalt;
       bgColor = AppTheme.cobalt.withValues(alpha: 0.12);
-      label =
-          '${status.connectedClients} ${status.connectedClients == 1 ? 'screen' : 'screens'}';
+      final parts = <String>[
+        if (status.tvClientCount > 0)
+          '${status.tvClientCount} ${status.tvClientCount == 1 ? 'TV' : 'TVs'}',
+        if (status.connectedPlayerCount > 0)
+          '${status.connectedPlayerCount} ${status.connectedPlayerCount == 1 ? 'player' : 'players'}',
+      ];
+      label = parts.isEmpty
+          ? '${status.connectedClients} connected'
+          : parts.join(' • ');
     } else {
       fgColor = AppTheme.ochreGold;
       bgColor = AppTheme.ochreGold.withValues(alpha: 0.14);

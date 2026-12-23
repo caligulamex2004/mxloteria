@@ -5,6 +5,7 @@
   const MAX_RECENT_CARDS = 14;
 
   const elements = {
+    playersPill: document.getElementById('players-pill'),
     deckLabel: document.getElementById('deck-label'),
     remainingLabel: document.getElementById('remaining-label'),
     connectionStatus: document.getElementById('connection-status'),
@@ -13,6 +14,11 @@
     soundLabel: document.getElementById('sound-label'),
     stage: document.getElementById('stage'),
     idleView: document.getElementById('idle-view'),
+    idleQrPanel: document.getElementById('idle-qr-panel'),
+    idleQrImg: document.getElementById('idle-qr-img'),
+    idleRoomCode: document.getElementById('idle-room-code'),
+    idleJoinUrl: document.getElementById('idle-join-url'),
+    idlePlayerChips: document.getElementById('idle-player-chips'),
     idleHeadline: document.getElementById('idle-headline'),
     idleSubline: document.getElementById('idle-subline'),
     activeCard: document.getElementById('active-card'),
@@ -25,8 +31,12 @@
     cardName: document.getElementById('card-name'),
     cardDicho: document.getElementById('card-dicho'),
     recentCards: document.getElementById('recent-cards'),
+    miniQrBadge: document.getElementById('mini-qr-badge'),
+    miniQrImg: document.getElementById('mini-qr-img'),
+    miniQrCode: document.getElementById('mini-qr-code'),
     winnerDialog: document.getElementById('winner-dialog'),
     winnerLabel: document.getElementById('winner-label'),
+    winnerCards: document.getElementById('winner-cards'),
   };
 
   let activeSocket = null;
@@ -289,8 +299,62 @@
     }
   }
 
-  function showWinner({ winnerLabel, audioUrls, audioSeq } = {}) {
+  function renderRoomInfo({ roomCode, joinUrl, qrUrl, players } = {}) {
+    if (!roomCode) {
+      return;
+    }
+    const src = qrUrl || `/qr.svg?r=${encodeURIComponent(roomCode)}`;
+    if (elements.idleQrImg) {
+      elements.idleQrImg.src = src;
+    }
+    if (elements.idleRoomCode) {
+      elements.idleRoomCode.textContent = roomCode;
+    }
+    if (elements.idleJoinUrl && joinUrl) {
+      elements.idleJoinUrl.textContent = joinUrl.replace(/^https?:\/\//i, '');
+    }
+    if (elements.idleQrPanel) {
+      elements.idleQrPanel.hidden = false;
+    }
+    if (elements.miniQrImg) {
+      elements.miniQrImg.src = src;
+    }
+    if (elements.miniQrCode) {
+      elements.miniQrCode.textContent = roomCode;
+    }
+    if (elements.miniQrBadge) {
+      elements.miniQrBadge.hidden = false;
+    }
+    renderPlayers(Array.isArray(players) ? players : []);
+  }
+
+  function renderPlayers(players) {
+    const count = Array.isArray(players) ? players.length : 0;
+    if (elements.playersPill) {
+      elements.playersPill.textContent = `👥 ${count} ${count === 1 ? 'Player' : 'Players'}`;
+      elements.playersPill.hidden = false;
+    }
+    if (elements.idlePlayerChips) {
+      elements.idlePlayerChips.replaceChildren();
+      for (const player of players || []) {
+        const li = document.createElement('li');
+        li.className = 'qr-player-chip';
+        li.textContent = player.name || 'Player';
+        elements.idlePlayerChips.appendChild(li);
+      }
+    }
+  }
+
+  function showWinner({ winnerLabel, winningCardNames, audioUrls, audioSeq } = {}) {
     elements.winnerLabel.textContent = winnerLabel || '¡Tenemos ganador!';
+    if (elements.winnerCards) {
+      if (Array.isArray(winningCardNames) && winningCardNames.length > 0) {
+        elements.winnerCards.textContent = winningCardNames.join(' • ');
+        elements.winnerCards.hidden = false;
+      } else {
+        elements.winnerCards.hidden = true;
+      }
+    }
     if (!elements.winnerDialog.open && typeof elements.winnerDialog.showModal === 'function') {
       elements.winnerDialog.showModal();
     }
@@ -343,9 +407,21 @@
       case 'winner':
         showWinner({
           winnerLabel: payload.winnerLabel,
+          winningCardNames: payload.winningCardNames,
           audioUrls: payload.audioUrls,
           audioSeq: payload.audioSeq,
         });
+        break;
+      case 'room_info':
+        renderRoomInfo({
+          roomCode: payload.roomCode,
+          joinUrl: payload.joinUrl,
+          qrUrl: payload.qrUrl,
+          players: payload.players,
+        });
+        break;
+      case 'players_updated':
+        renderPlayers(payload.players);
         break;
       default:
         console.warn('[Lotería Receiver] Unknown message type:', payload.type);

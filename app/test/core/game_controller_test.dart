@@ -94,10 +94,17 @@ class _SpyTvCastService implements TvCastService {
   final List<String> resets = <String>[];
   final List<String> winners = <String>[];
   int audioStopCount = 0;
+  int syncAllPlayersCount = 0;
   int _seqCounter = 0;
+  PartyRoomDelegate? delegate;
 
   @override
   ValueListenable<TvCastStatus> get status => _status;
+
+  @override
+  void attachPartyDelegate(PartyRoomDelegate? delegate) {
+    this.delegate = delegate;
+  }
 
   void setTvAudioReady(bool ready) {
     _status.value = _status.value.copyWith(
@@ -128,6 +135,7 @@ class _SpyTvCastService implements TvCastService {
     required int remainingCount,
     required List<LoteriaCard> history,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     drawnCardIds.add(card.id);
     if (audioUrls.isNotEmpty) {
@@ -141,6 +149,7 @@ class _SpyTvCastService implements TvCastService {
   int? broadcastCallout({
     required String text,
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     return audioUrls.isNotEmpty ? ++_seqCounter : null;
   }
@@ -163,9 +172,18 @@ class _SpyTvCastService implements TvCastService {
   @override
   void broadcastWinner({
     required String winnerLabel,
+    String? winnerName,
+    List<String> patternLabels = const <String>[],
+    List<String> winningCardNames = const <String>[],
     List<String> audioUrls = const <String>[],
+    List<String> guestAudioUrls = const <String>[],
   }) {
     winners.add(winnerLabel);
+  }
+
+  @override
+  void syncAllPlayers() {
+    syncAllPlayersCount++;
   }
 
   @override
