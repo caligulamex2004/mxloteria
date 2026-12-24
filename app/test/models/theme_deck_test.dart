@@ -211,4 +211,33 @@ void main() {
       expect(roundTripped, equals(settings));
     });
   });
+
+  group('DeckThemeStyle', () {
+    test('maps every deck ID to its palette and synced token kind', () {
+      expect(
+        DeckThemeStyle.fromDeckId('classic').tokenKind,
+        equals(DeckTokenKind.bean),
+      );
+      expect(
+        DeckThemeStyle.fromDeckId('dia_de_muertos').tokenKind,
+        equals(DeckTokenKind.marigold),
+      );
+      expect(
+        DeckThemeStyle.fromDeckId('lucha_libre').tokenKind,
+        equals(DeckTokenKind.star),
+      );
+
+      final retro = DeckThemeStyle.fromDeckId('retro_8bit');
+      expect(retro, equals(DeckThemeStyle.retro8Bit));
+      expect(retro.tokenKind, equals(DeckTokenKind.coin));
+      expect(retro.tokenKind.wireId, equals('coin'));
+      expect(retro.fontFamily, equals('monospace'));
+
+      // Unknown deck IDs fall back safely to classic.
+      expect(
+        DeckThemeStyle.fromDeckId('unknown_deck'),
+        equals(DeckThemeStyle.classic),
+      );
+    });
+  });
 }

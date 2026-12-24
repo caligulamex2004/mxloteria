@@ -82,6 +82,25 @@ NOCTURNAL_DICHO_STYLE_INSTRUCTION = (
     "rich expressive baritone projection, rhythmic central Mexican cantadito "
     "with bright celebratory punch on the final card name"
 )
+RETRO_ARCADE_VOICE_PROMPT = (
+    "An electric, bright, charismatic masculine voice in his 30s with a natural, "
+    "native central Mexican Spanish (es-MX) accent—never Spain or generic neutral "
+    "Latin American. Sounds like a beloved 1980s Mexican retro arcade tournament "
+    "and TV game-show announcer calling Lotería: punchy, energetic, crisp, "
+    "playful, fast-paced, and genuinely exciting—never robotic, cheesy, "
+    "cartoonish, or laughing."
+)
+RETRO_ARCADE_NAME_STYLE_INSTRUCTION = (
+    "punchy, electric, upbeat 1980s Mexican arcade announcer calling out a "
+    "Lotería card name with crisp bright projection, brisk rhythmic pacing, "
+    "and an exciting game-show finish on the final word"
+)
+RETRO_ARCADE_DICHO_STYLE_INSTRUCTION = (
+    "punchy, electric, upbeat 1980s Mexican arcade announcer calling a Lotería "
+    "dicho at a high-energy retro game night, brisk snappy rhythmic pacing, "
+    "bright central Mexican Spanish delivery with an exciting triumphant punch "
+    "on the final card name"
+)
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
     "festive room, crisp clear triumphant projection, rhythmic Chilango "
@@ -143,6 +162,27 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    "retro_arcade": {
+        "display_name": "Locutor Retro Arcade MX",
+        "voice_prompt": RETRO_ARCADE_VOICE_PROMPT,
+        "name_style": RETRO_ARCADE_NAME_STYLE_INSTRUCTION,
+        "dicho_style": RETRO_ARCADE_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "El Gallo",
+                "El que le cantó a San Pedro no le volverá a cantar.",
+                True,
+            ),
+            (
+                27,
+                "El Corazón",
+                "No me extrañes corazón, que regreso en el camión.",
+                False,
+            ),
+        ],
+    },
 }
 
 
@@ -153,6 +193,8 @@ def resolve_style_preset(
     if preset_arg == "auto":
         if deck_id == "dia_de_muertos":
             return "nocturnal", STYLE_PRESETS["nocturnal"]
+        if deck_id == "retro_8bit":
+            return "retro_arcade", STYLE_PRESETS["retro_arcade"]
         return "classic", STYLE_PRESETS["classic"]
     return preset_arg, STYLE_PRESETS[preset_arg]
 
@@ -670,7 +712,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audition.add_argument("--model", default=DEFAULT_MODEL)
     p_audition.add_argument(
         "--style-preset",
-        choices=("classic", "nocturnal"),
+        choices=("classic", "nocturnal", "retro_arcade"),
         default="classic",
     )
     p_audition.add_argument("--bitrate", default="96k")
@@ -685,7 +727,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_design.add_argument("--model", default=DEFAULT_MODEL)
     p_design.add_argument(
         "--style-preset",
-        choices=("classic", "nocturnal"),
+        choices=("classic", "nocturnal", "retro_arcade"),
         default="classic",
     )
     p_design.add_argument("--display-name", default=None)
@@ -713,9 +755,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_gen.add_argument("--deck", default=str(DEFAULT_DECK_JSON))
     p_gen.add_argument(
         "--style-preset",
-        choices=("auto", "classic", "nocturnal"),
+        choices=("auto", "classic", "nocturnal", "retro_arcade"),
         default="auto",
-        help="Voice style preset (default: auto-detects nocturnal for dia_de_muertos, classic otherwise)",
+        help="Voice style preset (default: auto-detects per deckId)",
     )
     p_gen.add_argument(
         "--tracks",

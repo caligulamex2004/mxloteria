@@ -441,6 +441,30 @@ class _DeckTokenPainter extends CustomPainter {
         }
         starPath.close();
         canvas.drawPath(starPath, fillPaint);
+
+      case DeckTokenKind.coin:
+        // Stepped 8-bit arcade gold coin silhouette matching play.js SVG.
+        final pixelPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.fill
+          ..isAntiAlias = false;
+        final shinePaint = Paint()
+          ..color = const Color(0xFFFFF5D6)
+          ..style = PaintingStyle.fill
+          ..isAntiAlias = false;
+        // Outer stepped octagonal rim (2px pixel grid on 24x24)
+        canvas.drawRect(const Rect.fromLTWH(8, 2, 8, 2), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(6, 4, 2, 2), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(16, 4, 2, 2), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(4, 6, 2, 12), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(18, 6, 2, 12), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(6, 18, 2, 2), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(16, 18, 2, 2), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(8, 20, 8, 2), pixelPaint);
+        // Vertical arcade coin slot + bright pixel glint
+        canvas.drawRect(const Rect.fromLTWH(11, 7, 2, 10), pixelPaint);
+        canvas.drawRect(const Rect.fromLTWH(8, 6, 2, 4), shinePaint);
+        canvas.drawRect(const Rect.fromLTWH(10, 6, 2, 2), shinePaint);
     }
 
     canvas.restore();

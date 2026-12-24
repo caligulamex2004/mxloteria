@@ -80,6 +80,8 @@ flutter:
     - assets/audio/es_mx_callouts/
     - assets/audio/dia_de_muertos_names/
     - assets/audio/dia_de_muertos_dichos/
+    - assets/audio/retro_8bit_names/
+    - assets/audio/retro_8bit_dichos/
     - assets/tv_receiver/
 
 flutter_launcher_icons:

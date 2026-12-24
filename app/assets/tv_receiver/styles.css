@@ -72,6 +72,26 @@
   --confetti-4: #ffffff;
 }
 
+:root[data-deck="retro_8bit"] {
+  --bg: #0a0d1c;
+  --bg-glow: #1b2247;
+  --bg-halo: rgba(56, 232, 255, 0.16);
+  --surface: #141933;
+  --surface-elevated: #1e254a;
+  --accent-gold: #f7c631;
+  --accent-vermilion: #ff4d7d;
+  --text-primary: #f2f7ff;
+  --text-muted: #a9b8e0;
+  --border-subtle: rgba(56, 232, 255, 0.28);
+  --card-glow: rgba(56, 232, 255, 0.28);
+  --idle-card-top: #1d2552;
+  --idle-card-bottom: #121629;
+  --confetti-1: #f7c631;
+  --confetti-2: #38e8ff;
+  --confetti-3: #ff4d7d;
+  --confetti-4: #7ef76a;
+}
+
 *,
 *::before,
 *::after {

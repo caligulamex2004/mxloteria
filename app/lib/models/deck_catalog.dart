@@ -81,7 +81,7 @@ class DeckCatalog {
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.retro8Bit,
-      subtitle: 'Nostalgic pixel-art tribute to 1980s handheld classics',
+      subtitle: 'Vibrant 8-bit NES arcade pixel-art edition of the classic deck',
       status: DeckReleaseStatus.comingSoon,
       entitlementId: 'deck_retro_8bit',
       productId: 'com.bearmoose.mxloteria.deck.retro_8bit',

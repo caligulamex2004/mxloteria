@@ -10,7 +10,10 @@ enum DeckTokenKind {
   marigold('marigold'),
 
   /// Five-point championship star for the Lucha Libre deck.
-  star('star');
+  star('star'),
+
+  /// Crisp 8-bit pixel-art gold coin for the Retro 8-Bit deck.
+  coin('coin');
 
   const DeckTokenKind(this.wireId);
 
@@ -104,6 +107,24 @@ class DeckThemeStyle {
     fontFamily: 'sans-serif-condensed',
   );
 
+  /// Vibrant 1980s NES / Famicom arcade pixel-art palette + 8-bit gold coin
+  static const DeckThemeStyle retro8Bit = DeckThemeStyle(
+    backgroundColor: Color(0xFF121629), // Deep arcade navy
+    outerBorderColor: Color(0xFF38E8FF), // Arcade CRT cyan
+    innerBorderColor: Color(0xFFFF4D7D), // Pixel magenta accent
+    cornerAccentColor: Color(0xFFF7C631), // 8-bit arcade gold
+    badgeBackgroundColor: Color(0xFF121629),
+    badgeTextColor: Color(0xFF38E8FF),
+    bannerBackgroundColor: Color(0xFFF7C631),
+    bannerTextColor: Color(0xFF121629),
+    tokenColor: Color(0xFFF7C631), // 8-bit gold coin
+    tokenBorderColor: Color(0xFFFFF5D6),
+    tokenIconColor: Color(0xFF7A4800),
+    tokenIcon: Icons.monetization_on,
+    tokenKind: DeckTokenKind.coin,
+    fontFamily: 'monospace',
+  );
+
   /// Maps directly to the `deckId` field in deck.json
   static DeckThemeStyle fromDeckId(String deckId) {
     switch (deckId) {
@@ -111,6 +132,8 @@ class DeckThemeStyle {
         return diaDeMuertos;
       case 'lucha_libre':
         return luchaLibre;
+      case 'retro_8bit':
+        return retro8Bit;
       case 'classic':
       default:
         return classic;

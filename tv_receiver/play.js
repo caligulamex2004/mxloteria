@@ -155,6 +155,33 @@
       return svg;
     }
 
+    if (kind === 'coin') {
+      // Stepped 8-bit arcade gold coin matching Flutter _DeckTokenPainter.
+      const rim = [
+        [8, 2, 8, 2],
+        [6, 4, 2, 2],
+        [16, 4, 2, 2],
+        [4, 6, 2, 12],
+        [18, 6, 2, 12],
+        [6, 18, 2, 2],
+        [16, 18, 2, 2],
+        [8, 20, 8, 2],
+        [11, 7, 2, 10],
+      ];
+      for (const [x, y, width, height] of rim) {
+        svg.appendChild(
+          svgEl('rect', { x, y, width, height, fill: 'var(--token-icon)', 'shape-rendering': 'crispEdges' })
+        );
+      }
+      svg.appendChild(
+        svgEl('rect', { x: 8, y: 6, width: 2, height: 4, fill: '#fff5d6', 'shape-rendering': 'crispEdges' })
+      );
+      svg.appendChild(
+        svgEl('rect', { x: 10, y: 6, width: 2, height: 2, fill: '#fff5d6', 'shape-rendering': 'crispEdges' })
+      );
+      return svg;
+    }
+
     if (kind === 'star') {
       const pts = [];
       for (let i = 0; i < 10; i += 1) {
@@ -298,7 +325,11 @@
         root.setProperty(cssVar, style[key]);
       }
     }
-    if (style.tokenKind === 'marigold' || style.tokenKind === 'star') {
+    if (
+      style.tokenKind === 'marigold' ||
+      style.tokenKind === 'star' ||
+      style.tokenKind === 'coin'
+    ) {
       tokenKind = style.tokenKind;
     } else {
       tokenKind = 'bean';
