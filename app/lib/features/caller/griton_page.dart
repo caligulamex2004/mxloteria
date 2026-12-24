@@ -69,6 +69,7 @@ class GritonPage extends StatelessWidget {
       builder: (BuildContext context, _) {
         final card = controller.currentCard;
         final colorScheme = Theme.of(context).colorScheme;
+        final isRapidFire = controller.isRapidFire;
         final recentCards = controller.drawnCards.reversed.toList();
 
         return Padding(
@@ -207,22 +208,25 @@ class GritonPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // Auto-draw countdown progress bar
-              ValueListenableBuilder<double>(
-                valueListenable: controller.autoDrawProgress,
-                builder: (BuildContext context, double progress, _) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      key: const Key('griton_countdown_bar'),
-                      value: controller.isAutoPlaying ? progress : 0.0,
-                      minHeight: 3.5,
-                      backgroundColor: AppTheme.linenMat,
-                      color: AppTheme.vermilion,
-                    ),
-                  );
-                },
-              ),
+              // Auto-draw countdown progress bar (hidden in Rapid Fire: no timer)
+              if (isRapidFire)
+                _RapidFirePulseBar(isAutoPlaying: controller.isAutoPlaying)
+              else
+                ValueListenableBuilder<double>(
+                  valueListenable: controller.autoDrawProgress,
+                  builder: (BuildContext context, double progress, _) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        key: const Key('griton_countdown_bar'),
+                        value: controller.isAutoPlaying ? progress : 0.0,
+                        minHeight: 3.5,
+                        backgroundColor: AppTheme.linenMat,
+                        color: AppTheme.vermilion,
+                      ),
+                    );
+                  },
+                ),
               const SizedBox(height: 10),
               // Card caption + controls card
               Card(
@@ -245,8 +249,8 @@ class GritonPage extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (controller.settings.audioMode !=
-                                AudioMode.mute)
+                            if (!isRapidFire &&
+                                controller.effectiveAudioMode != AudioMode.mute)
                               IconButton(
                                 key: const Key('griton_replay_audio_button'),
                                 tooltip: 'Replay Call',
@@ -262,19 +266,21 @@ class GritonPage extends StatelessWidget {
                               ),
                           ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          card.dicho,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                        ),
+                        if (!isRapidFire) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            card.dicho,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  fontStyle: FontStyle.italic,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
                       ] else ...[
                         Text(
                           controller.isAutoPlaying
@@ -289,7 +295,9 @@ class GritonPage extends StatelessWidget {
                         Text(
                           controller.isAutoPlaying
                               ? 'Starting the round…'
-                              : 'Tap Next or Play to draw the first card.',
+                              : isRapidFire
+                                  ? 'Rapid Fire: names only, back-to-back, no history.'
+                                  : 'Tap Next or Play to draw the first card.',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
@@ -297,24 +305,60 @@ class GritonPage extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          _QuickAudioModePill(
-                            audioMode: controller.settings.audioMode,
-                            onSelected: (AudioMode mode) {
+                          _RapidFirePill(
+                            isActive: isRapidFire,
+                            onTap: () {
                               HapticFeedback.selectionClick();
-                              controller.setAudioMode(mode);
+                              controller.toggleRapidFire();
                             },
                           ),
-                          const SizedBox(width: 8),
-                          _QuickSpeedPill(
-                            currentInterval: controller.settings.drawInterval,
-                            options: _quickSpeedOptions,
-                            onSelected: (Duration interval) {
-                              HapticFeedback.selectionClick();
-                              controller.setDrawInterval(interval);
-                            },
-                          ),
+                          if (isRapidFire)
+                            Container(
+                              key: const Key('griton_rapid_fire_summary'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.linenMat.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppTheme.hairlineBorder,
+                                ),
+                              ),
+                              child: Text(
+                                'Name Only • No Timer',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                            )
+                          else ...[
+                            _QuickAudioModePill(
+                              audioMode: controller.settings.audioMode,
+                              onSelected: (AudioMode mode) {
+                                HapticFeedback.selectionClick();
+                                controller.setAudioMode(mode);
+                              },
+                            ),
+                            _QuickSpeedPill(
+                              currentInterval: controller.settings.drawInterval,
+                              options: _quickSpeedOptions,
+                              onSelected: (Duration interval) {
+                                HapticFeedback.selectionClick();
+                                controller.setDrawInterval(interval);
+                              },
+                            ),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 10),
@@ -335,7 +379,9 @@ class GritonPage extends StatelessWidget {
                               label: Text(
                                 controller.isAutoPlaying
                                     ? 'Pause'
-                                    : 'Play (${controller.settings.drawInterval.inSeconds}s)',
+                                    : isRapidFire
+                                        ? 'Play (Rapid)'
+                                        : 'Play (${controller.settings.drawInterval.inSeconds}s)',
                                 style: const TextStyle(
                                   fontFeatures: AppTheme.tabularFigures,
                                 ),
@@ -367,16 +413,40 @@ class GritonPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              // Recent called cards strip
-              _RecentCardsStrip(
-                recentCards: recentCards,
-                onViewAll: recentCards.isEmpty
-                    ? null
-                    : () => showCalledHistorySheet(
-                          context,
-                          drawnCards: controller.drawnCards,
-                        ),
-              ),
+              // Recent called cards strip (hidden in Rapid Fire mode)
+              if (isRapidFire)
+                SizedBox(
+                  key: const Key('griton_rapid_fire_no_history_note'),
+                  height: 32,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.bolt,
+                        size: 16,
+                        color: AppTheme.vermilion,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Rapid Fire — Recently Called hidden',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                _RecentCardsStrip(
+                  recentCards: recentCards,
+                  onViewAll: recentCards.isEmpty
+                      ? null
+                      : () => showCalledHistorySheet(
+                            context,
+                            drawnCards: controller.drawnCards,
+                          ),
+                ),
             ],
           ),
         );
@@ -468,6 +538,90 @@ class _RecentCardsStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RapidFirePill extends StatelessWidget {
+  const _RapidFirePill({
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      toggled: isActive,
+      label: 'Rapid Fire mode',
+      child: Material(
+        color: isActive
+            ? AppTheme.vermilion
+            : AppTheme.linenMat.withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          key: const Key('griton_rapid_fire_button'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: isActive ? AppTheme.vermilion : AppTheme.hairlineBorder,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.bolt,
+                  size: 15,
+                  color: isActive ? AppTheme.paperWhite : colorScheme.primary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Rapid Fire',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: isActive
+                            ? AppTheme.paperWhite
+                            : AppTheme.deepInk,
+                      ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RapidFirePulseBar extends StatelessWidget {
+  const _RapidFirePulseBar({required this.isAutoPlaying});
+
+  final bool isAutoPlaying;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      key: const Key('griton_rapid_fire_bar'),
+      borderRadius: BorderRadius.circular(4),
+      child: isAutoPlaying
+          ? const LinearProgressIndicator(
+              minHeight: 3.5,
+              backgroundColor: AppTheme.linenMat,
+              color: AppTheme.vermilion,
+            )
+          : Container(
+              height: 3.5,
+              color: AppTheme.vermilion.withValues(alpha: 0.25),
+            ),
     );
   }
 }

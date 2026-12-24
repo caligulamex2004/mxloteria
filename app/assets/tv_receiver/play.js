@@ -19,6 +19,7 @@
     calledThumbIdle: document.getElementById('called-thumb-idle'),
     calledMeta: document.getElementById('called-meta'),
     calledName: document.getElementById('called-name'),
+    rapidFireBadge: document.getElementById('rapid-fire-badge'),
     historyBtn: document.getElementById('history-btn'),
     historyCountBadge: document.getElementById('history-count-badge'),
     soundToggle: document.getElementById('guest-sound-toggle'),
@@ -55,6 +56,7 @@
   let feedbackTimer = null;
   let invalidTimer = null;
   let tokenKind = 'bean';
+  let rapidFireMode = false;
   let joined = false;
 
   function getOrCreatePlayerId() {
@@ -498,6 +500,25 @@
     sendJson({ type: 'player_mark', markedCardIds: [] });
   }
 
+  function applyRapidFire(enabled) {
+    rapidFireMode = Boolean(enabled);
+    if (els.historyBtn) {
+      els.historyBtn.hidden = rapidFireMode;
+    }
+    if (els.rapidFireBadge) {
+      els.rapidFireBadge.hidden = !rapidFireMode;
+    }
+    if (rapidFireMode) {
+      calledHistory = [];
+      if (els.historyCountBadge) {
+        els.historyCountBadge.textContent = '0';
+      }
+      if (els.historyDialog?.open) {
+        els.historyDialog.close();
+      }
+    }
+  }
+
   function applyPlayerState(msg) {
     joined = true;
     setJoinError('');
@@ -509,6 +530,7 @@
     }
 
     applyThemeStyle(msg.themeStyle);
+    applyRapidFire(msg.rapidFire === true);
     tablaCards = Array.isArray(msg.tabla) ? msg.tabla : [];
     markedIds = new Set(
       Array.isArray(msg.markedCardIds) ? msg.markedCardIds : []
@@ -525,7 +547,7 @@
     }
 
     renderCurrentCard(msg.currentCard || null, msg.remainingCount);
-    updateHistory(msg.history || []);
+    updateHistory(rapidFireMode ? [] : (msg.history || []));
     renderTabla();
   }
 
@@ -592,16 +614,22 @@
       case 'card_drawn':
         canShuffle = false;
         updateActionBar();
+        if (typeof msg.rapidFire === 'boolean') {
+          applyRapidFire(msg.rapidFire);
+        }
         if (els.winnerDialog.open) {
           els.winnerDialog.close();
         }
         renderCurrentCard(msg.card, msg.remainingCount);
-        if (Array.isArray(msg.history)) {
+        if (!rapidFireMode && Array.isArray(msg.history)) {
           updateHistory(msg.history);
         }
         if (Array.isArray(msg.guestAudioUrls)) {
           void playGuestAudio(msg.guestAudioUrls);
         }
+        break;
+      case 'rapid_fire_updated':
+        applyRapidFire(Boolean(msg.rapidFire));
         break;
       case 'callout':
         if (msg.text) {
@@ -617,6 +645,9 @@
         break;
       case 'reset':
         stopAudio();
+        if (typeof msg.rapidFire === 'boolean') {
+          applyRapidFire(msg.rapidFire);
+        }
         if (els.winnerDialog.open) {
           els.winnerDialog.close();
         }
@@ -756,6 +787,9 @@
     });
 
     els.historyBtn?.addEventListener('click', () => {
+      if (rapidFireMode) {
+        return;
+      }
       if (els.historyDialog && !els.historyDialog.open && typeof els.historyDialog.showModal === 'function') {
         renderHistorySheet();
         els.historyDialog.showModal();

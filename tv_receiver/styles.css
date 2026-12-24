@@ -140,6 +140,30 @@ body {
   }
 }
 
+/* Rapid Fire mode: hide Recientes gallery & dicho, center the spotlight card */
+html[data-rapid-fire="true"] .tv-layout {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "header"
+    "stage";
+}
+
+html[data-rapid-fire="true"] .history-strip,
+html[data-rapid-fire="true"] .card-dicho {
+  display: none;
+}
+
+.rapid-fire-pill {
+  background: var(--accent-vermilion);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(184, 41, 47, 0.42);
+}
+
 .tv-header {
   grid-area: header;
   display: flex;

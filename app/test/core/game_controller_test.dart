@@ -93,6 +93,8 @@ class _SpyTvCastService implements TvCastService {
   final List<List<String>> sentCardAudioUrls = <List<String>>[];
   final List<String> resets = <String>[];
   final List<String> winners = <String>[];
+  final List<bool> rapidFireUpdates = <bool>[];
+  final List<int> lastHistoryLengths = <int>[];
   int audioStopCount = 0;
   int syncAllPlayersCount = 0;
   int _seqCounter = 0;
@@ -137,10 +139,12 @@ class _SpyTvCastService implements TvCastService {
     List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
+    bool rapidFire = false,
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) {
     drawnCardIds.add(card.id);
+    lastHistoryLengths.add(history.length);
     if (audioUrls.isNotEmpty) {
       sentCardAudioUrls.add(audioUrls);
       return ++_seqCounter;
@@ -173,12 +177,18 @@ class _SpyTvCastService implements TvCastService {
     String? deckKey,
     Map<String, Object?>? themeStyle,
     List<String> enabledPatterns = const <String>[],
+    bool rapidFire = false,
   }) {
     resets.add(deckName);
   }
 
   @override
   void broadcastWinPatterns({required List<String> enabledPatterns}) {}
+
+  @override
+  void broadcastRapidFire({required bool rapidFire}) {
+    rapidFireUpdates.add(rapidFire);
+  }
 
   @override
   void broadcastWinner({
@@ -610,6 +620,51 @@ void main() {
 
       final second = controller.drawNext()!;
       expect(audioSpy.played, equals([(second.id, AudioMode.dicho)]));
+    });
+
+    test(
+        'Rapid Fire forces nameOnly audio, suppresses history & replay, paces without countdown, and restores prior settings',
+        () async {
+      // Save non-default settings before enabling Rapid Fire.
+      controller.setAudioMode(AudioMode.mute);
+      controller.setDrawInterval(const Duration(seconds: 6));
+      expect(controller.effectiveAudioMode, equals(AudioMode.mute));
+
+      controller.setRapidFire(true);
+      expect(controller.isRapidFire, isTrue);
+      // Effective mode is forced to nameOnly while saved settings stay intact.
+      expect(controller.effectiveAudioMode, equals(AudioMode.nameOnly));
+      expect(controller.settings.audioMode, equals(AudioMode.mute));
+      expect(controller.settings.drawInterval, equals(const Duration(seconds: 6)));
+      expect(tvCastSpy.rapidFireUpdates, equals([true]));
+
+      // Draw card #1 manually: plays opening draw with nameOnly and broadcasts empty history.
+      final first = controller.drawNext()!;
+      expect(audioSpy.openingDraws, equals([(first.id, AudioMode.nameOnly)]));
+      expect(tvCastSpy.lastHistoryLengths.last, equals(0));
+
+      // Replay audio is disabled in Rapid Fire.
+      await controller.replayCurrentCardAudio();
+      expect(audioSpy.played, isEmpty);
+
+      // Party Play guest state hides history and exposes rapidFire=true.
+      final playerState = controller.handlePlayerJoin(
+        playerId: 'guest-rf',
+        name: 'Rosa',
+      );
+      expect(playerState['rapidFire'], isTrue);
+      expect(playerState['history'], isEmpty);
+
+      // Turning Rapid Fire back OFF restores previous settings & full history.
+      controller.setRapidFire(false);
+      expect(controller.isRapidFire, isFalse);
+      expect(controller.effectiveAudioMode, equals(AudioMode.mute));
+      expect(controller.settings.drawInterval, equals(const Duration(seconds: 6)));
+      expect(tvCastSpy.rapidFireUpdates, equals([true, false]));
+      expect(tvCastSpy.lastHistoryLengths.last, equals(1));
+      final restoredState = controller.buildPlayerState('guest-rf')!;
+      expect(restoredState['rapidFire'], isFalse);
+      expect(restoredState['history'], hasLength(1));
     });
   });
 }

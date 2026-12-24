@@ -259,6 +259,27 @@ p {
   text-overflow: ellipsis;
 }
 
+.rapid-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.34rem 0.62rem;
+  border-radius: 999px;
+  background: var(--accent-vermilion);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rapid-pill[hidden],
+.history-pill[hidden] {
+  display: none;
+}
+
 .called-name {
   font-family: Georgia, "Times New Roman", serif;
   font-size: clamp(0.98rem, 0.88rem + 0.55vw, 1.2rem);

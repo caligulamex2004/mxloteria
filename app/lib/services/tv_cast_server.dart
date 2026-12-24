@@ -213,6 +213,7 @@ abstract interface class TvCastService {
     List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
+    bool rapidFire = false,
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   });
@@ -237,9 +238,12 @@ abstract interface class TvCastService {
     String? deckKey,
     Map<String, Object?>? themeStyle,
     List<String> enabledPatterns = const <String>[],
+    bool rapidFire = false,
   });
 
   void broadcastWinPatterns({required List<String> enabledPatterns});
+
+  void broadcastRapidFire({required bool rapidFire});
 
   void broadcastWinner({
     required String winnerLabel,
@@ -283,6 +287,7 @@ class TvCastProtocol {
     List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
+    bool rapidFire = false,
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
     int? audioSeq,
@@ -294,21 +299,24 @@ class TvCastProtocol {
       'themeStyle': ?themeStyle,
       if (enabledPatterns.isNotEmpty) 'enabledPatterns': enabledPatterns,
       'remainingCount': remainingCount,
+      'rapidFire': rapidFire,
       'card': <String, Object?>{
         'id': card.id,
         'name': card.name,
         'dicho': card.dicho,
         'imageUrl': '/${card.imagePath}',
       },
-      'history': history
-          .map(
-            (LoteriaCard item) => <String, Object?>{
-              'id': item.id,
-              'name': item.name,
-              'imageUrl': '/${item.imagePath}',
-            },
-          )
-          .toList(growable: false),
+      'history': rapidFire
+          ? const <Map<String, Object?>>[]
+          : history
+              .map(
+                (LoteriaCard item) => <String, Object?>{
+                  'id': item.id,
+                  'name': item.name,
+                  'imageUrl': '/${item.imagePath}',
+                },
+              )
+              .toList(growable: false),
       if (audioUrls.isNotEmpty) 'audioUrls': audioUrls,
       if (guestAudioUrls.isNotEmpty) 'guestAudioUrls': guestAudioUrls,
       'audioSeq': ?audioSeq,
@@ -352,12 +360,14 @@ class TvCastProtocol {
     String? deckKey,
     Map<String, Object?>? themeStyle,
     List<String> enabledPatterns = const <String>[],
+    bool rapidFire = false,
   }) {
     return <String, Object?>{
       'type': 'reset',
       'deckId': deckName,
       'deckKey': ?deckKey,
       'themeStyle': ?themeStyle,
+      'rapidFire': rapidFire,
       if (enabledPatterns.isNotEmpty) 'enabledPatterns': enabledPatterns,
     };
   }
@@ -368,6 +378,15 @@ class TvCastProtocol {
     return <String, Object?>{
       'type': 'patterns_updated',
       'enabledPatterns': enabledPatterns,
+    };
+  }
+
+  static Map<String, Object?> rapidFireUpdatedMessage({
+    required bool rapidFire,
+  }) {
+    return <String, Object?>{
+      'type': 'rapid_fire_updated',
+      'rapidFire': rapidFire,
     };
   }
 
@@ -694,6 +713,7 @@ class LocalTvCastServer implements TvCastService {
     List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
+    bool rapidFire = false,
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) {
@@ -706,6 +726,7 @@ class LocalTvCastServer implements TvCastService {
       enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
+      rapidFire: rapidFire,
       audioUrls: audioUrls,
       audioSeq: seq,
     );
@@ -717,6 +738,7 @@ class LocalTvCastServer implements TvCastService {
       enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
+      rapidFire: rapidFire,
       guestAudioUrls: guestAudioUrls,
     );
     // Late-joining display browsers get the visual state without replaying old audio.
@@ -728,6 +750,7 @@ class LocalTvCastServer implements TvCastService {
       enabledPatterns: enabledPatterns,
       remainingCount: remainingCount,
       history: history,
+      rapidFire: rapidFire,
     );
     _broadcastToTv(tvPayload);
     _broadcastToPlayers(guestPayload);
@@ -783,6 +806,7 @@ class LocalTvCastServer implements TvCastService {
     String? deckKey,
     Map<String, Object?>? themeStyle,
     List<String> enabledPatterns = const <String>[],
+    bool rapidFire = false,
   }) {
     _resolvePendingAudio();
     final payload = TvCastProtocol.resetMessage(
@@ -790,6 +814,7 @@ class LocalTvCastServer implements TvCastService {
       deckKey: deckKey,
       themeStyle: themeStyle,
       enabledPatterns: enabledPatterns,
+      rapidFire: rapidFire,
     );
     _latestSnapshot = payload;
     _broadcastToTv(payload);
@@ -808,6 +833,23 @@ class LocalTvCastServer implements TvCastService {
     _broadcastToTv(
       TvCastProtocol.patternsUpdatedMessage(enabledPatterns: enabledPatterns),
     );
+  }
+
+  @override
+  void broadcastRapidFire({required bool rapidFire}) {
+    final snapshot = _latestSnapshot;
+    if (snapshot != null) {
+      _latestSnapshot = <String, Object?>{
+        ...snapshot,
+        'rapidFire': rapidFire,
+        if (rapidFire) 'history': const <Map<String, Object?>>[],
+      };
+    }
+    final payload = TvCastProtocol.rapidFireUpdatedMessage(
+      rapidFire: rapidFire,
+    );
+    _broadcastToTv(payload);
+    _broadcastToPlayers(payload);
   }
 
   @override
@@ -1534,6 +1576,7 @@ class NoopTvCastService implements TvCastService {
     List<String> enabledPatterns = const <String>[],
     required int remainingCount,
     required List<LoteriaCard> history,
+    bool rapidFire = false,
     List<String> audioUrls = const <String>[],
     List<String> guestAudioUrls = const <String>[],
   }) =>
@@ -1559,10 +1602,14 @@ class NoopTvCastService implements TvCastService {
     String? deckKey,
     Map<String, Object?>? themeStyle,
     List<String> enabledPatterns = const <String>[],
+    bool rapidFire = false,
   }) {}
 
   @override
   void broadcastWinPatterns({required List<String> enabledPatterns}) {}
+
+  @override
+  void broadcastRapidFire({required bool rapidFire}) {}
 
   @override
   void broadcastWinner({

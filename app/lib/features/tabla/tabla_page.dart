@@ -395,6 +395,7 @@ class _NowCallingBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = controller.currentCard;
+    final isRapidFire = controller.isRapidFire;
     final colorScheme = Theme.of(context).colorScheme;
 
     return Card(
@@ -409,9 +410,9 @@ class _NowCallingBar extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.campaign,
+                  isRapidFire ? Icons.bolt : Icons.campaign,
                   size: 18,
-                  color: colorScheme.primary,
+                  color: isRapidFire ? AppTheme.vermilion : colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -432,8 +433,12 @@ class _NowCallingBar extends StatelessWidget {
                       ),
                       Text(
                         card == null
-                            ? '${controller.remainingCount} cards remaining'
-                            : '${controller.drawnCount}/${controller.totalCards} called • ${card.dicho}',
+                            ? isRapidFire
+                                ? 'Rapid Fire • ${controller.remainingCount} cards remaining'
+                                : '${controller.remainingCount} cards remaining'
+                            : isRapidFire
+                                ? '${controller.drawnCount}/${controller.totalCards} called • Rapid Fire'
+                                : '${controller.drawnCount}/${controller.totalCards} called • ${card.dicho}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -474,17 +479,26 @@ class _NowCallingBar extends StatelessWidget {
               ],
             ),
           ),
-          ValueListenableBuilder<double>(
-            valueListenable: controller.autoDrawProgress,
-            builder: (BuildContext context, double progress, _) {
-              return LinearProgressIndicator(
-                value: controller.isAutoPlaying ? progress : 0.0,
-                minHeight: 2.5,
-                backgroundColor: Colors.transparent,
-                color: AppTheme.vermilion,
-              );
-            },
-          ),
+          if (isRapidFire)
+            controller.isAutoPlaying
+                ? const LinearProgressIndicator(
+                    minHeight: 2.5,
+                    backgroundColor: Colors.transparent,
+                    color: AppTheme.vermilion,
+                  )
+                : const SizedBox(height: 2.5)
+          else
+            ValueListenableBuilder<double>(
+              valueListenable: controller.autoDrawProgress,
+              builder: (BuildContext context, double progress, _) {
+                return LinearProgressIndicator(
+                  value: controller.isAutoPlaying ? progress : 0.0,
+                  minHeight: 2.5,
+                  backgroundColor: Colors.transparent,
+                  color: AppTheme.vermilion,
+                );
+              },
+            ),
         ],
       ),
     );

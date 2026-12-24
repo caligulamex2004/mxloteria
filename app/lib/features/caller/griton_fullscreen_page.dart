@@ -67,6 +67,7 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
       listenable: controller,
       builder: (BuildContext context, _) {
         final card = controller.currentCard;
+        final isRapidFire = controller.isRapidFire;
         final paddedId = card?.id.toString().padLeft(2, '0');
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -77,15 +78,57 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
               backgroundColor: AppTheme.charcoalSpotlight,
               foregroundColor: AppTheme.alabasterCanvas,
               shape: const Border(),
-              title: Text(
-                '${controller.drawnCount} / ${controller.totalCards} Called',
-                style: const TextStyle(
-                  fontFamily: null,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.alabasterCanvas,
-                  fontFeatures: AppTheme.tabularFigures,
-                ),
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '${controller.drawnCount} / ${controller.totalCards} Called',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: null,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.alabasterCanvas,
+                        fontFeatures: AppTheme.tabularFigures,
+                      ),
+                    ),
+                  ),
+                  if (isRapidFire) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      key: const Key('fullscreen_rapid_fire_badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.vermilion,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.bolt,
+                            size: 13,
+                            color: AppTheme.paperWhite,
+                          ),
+                          SizedBox(width: 2),
+                          Text(
+                            'RAPID',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                              color: AppTheme.paperWhite,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
               actions: [
                 ValueListenableBuilder<TvCastStatus>(
@@ -111,17 +154,18 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                     );
                   },
                 ),
-                IconButton(
-                  key: const Key('fullscreen_history_button'),
-                  tooltip: 'Called Cards History',
-                  onPressed: controller.drawnCards.isEmpty
-                      ? null
-                      : () => showCalledHistorySheet(
-                            context,
-                            drawnCards: controller.drawnCards,
-                          ),
-                  icon: const Icon(Icons.history),
-                ),
+                if (!isRapidFire)
+                  IconButton(
+                    key: const Key('fullscreen_history_button'),
+                    tooltip: 'Called Cards History',
+                    onPressed: controller.drawnCards.isEmpty
+                        ? null
+                        : () => showCalledHistorySheet(
+                              context,
+                              drawnCards: controller.drawnCards,
+                            ),
+                    icon: const Icon(Icons.history),
+                  ),
                 IconButton(
                   key: const Key('fullscreen_reshuffle_button'),
                   tooltip: 'New Round',
@@ -185,20 +229,35 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    ValueListenableBuilder<double>(
-                      valueListenable: controller.autoDrawProgress,
-                      builder: (BuildContext context, double progress, _) {
-                        return ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: controller.isAutoPlaying ? progress : 0.0,
-                            minHeight: 3.5,
-                            backgroundColor: AppTheme.charcoalSurface,
-                            color: AppTheme.vermilion,
-                          ),
-                        );
-                      },
-                    ),
+                    if (isRapidFire)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: controller.isAutoPlaying
+                            ? const LinearProgressIndicator(
+                                minHeight: 3.5,
+                                backgroundColor: AppTheme.charcoalSurface,
+                                color: AppTheme.vermilion,
+                              )
+                            : Container(
+                                height: 3.5,
+                                color: AppTheme.vermilion.withValues(alpha: 0.25),
+                              ),
+                      )
+                    else
+                      ValueListenableBuilder<double>(
+                        valueListenable: controller.autoDrawProgress,
+                        builder: (BuildContext context, double progress, _) {
+                          return ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: controller.isAutoPlaying ? progress : 0.0,
+                              minHeight: 3.5,
+                              backgroundColor: AppTheme.charcoalSurface,
+                              color: AppTheme.vermilion,
+                            ),
+                          );
+                        },
+                      ),
                     const SizedBox(height: 12),
                     if (card != null) ...[
                       Text(
@@ -210,17 +269,20 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                           color: AppTheme.alabasterCanvas,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        card.dicho,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontStyle: FontStyle.italic,
-                              color: AppTheme.charcoalMutedText,
-                            ),
-                      ),
+                      if (!isRapidFire) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          card.dicho,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontStyle: FontStyle.italic,
+                                    color: AppTheme.charcoalMutedText,
+                                  ),
+                        ),
+                      ],
                     ] else
                       Text(
                         controller.isAutoPlaying
@@ -256,7 +318,11 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                   : Icons.play_arrow,
                             ),
                             label: Text(
-                              controller.isAutoPlaying ? 'Pause' : 'Auto Play',
+                              controller.isAutoPlaying
+                                  ? 'Pause'
+                                  : isRapidFire
+                                      ? 'Play (Rapid)'
+                                      : 'Auto Play',
                             ),
                           ),
                         ),

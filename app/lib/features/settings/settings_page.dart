@@ -101,70 +101,148 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'Auto-Draw Speed',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Seconds between cards when Auto Play is running.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<Duration>(
-                      key: const Key('settings_speed_selector'),
-                      segments: _drawSpeedOptions
-                          .map(
-                            (Duration d) => ButtonSegment<Duration>(
-                              value: d,
-                              label: Text('${d.inSeconds}s'),
+                    SwitchListTile(
+                      key: const Key('settings_rapid_fire_switch'),
+                      contentPadding: EdgeInsets.zero,
+                      secondary: Icon(
+                        Icons.bolt,
+                        color: settings.rapidFire
+                            ? AppTheme.vermilion
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                      title: Text(
+                        'Rapid Fire Mode',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
                             ),
-                          )
-                          .toList(growable: false),
-                      selected: <Duration>{settings.drawInterval},
-                      onSelectionChanged: (Set<Duration> selection) {
-                        if (selection.isNotEmpty) {
-                          controller.setDrawInterval(selection.first);
-                        }
-                      },
+                      ),
+                      subtitle: Text(
+                        'Card names only, back-to-back with no timer, and hides Recently Called history everywhere.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      value: settings.rapidFire,
+                      onChanged: controller.setRapidFire,
                     ),
-                    const SizedBox(height: 18),
+                    if (settings.rapidFire) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.vermilion.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppTheme.vermilion.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Text(
+                          'Speed & Audio Mode are controlled by Rapid Fire. Turn it off anytime to restore your saved settings.',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color: AppTheme.deepInk,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
                     const Divider(height: 1),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Audio Mode',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Choose whether Gritón speaks the full dicho, card name only, or stays muted.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                    const SizedBox(height: 10),
-                    SegmentedButton<AudioMode>(
-                      key: const Key('settings_audio_mode_selector'),
-                      segments: AudioMode.values
-                          .map(
-                            (AudioMode mode) => ButtonSegment<AudioMode>(
-                              value: mode,
-                              label: Text(mode.label),
+                    const SizedBox(height: 14),
+                    IgnorePointer(
+                      ignoring: settings.rapidFire,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 180),
+                        opacity: settings.rapidFire ? 0.45 : 1.0,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Auto-Draw Speed',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                             ),
-                          )
-                          .toList(growable: false),
-                      selected: <AudioMode>{settings.audioMode},
-                      onSelectionChanged: (Set<AudioMode> selection) {
-                        if (selection.isNotEmpty) {
-                          controller.setAudioMode(selection.first);
-                        }
-                      },
+                            const SizedBox(height: 4),
+                            Text(
+                              'Seconds between cards when Auto Play is running.',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                            SegmentedButton<Duration>(
+                              key: const Key('settings_speed_selector'),
+                              segments: _drawSpeedOptions
+                                  .map(
+                                    (Duration d) => ButtonSegment<Duration>(
+                                      value: d,
+                                      label: Text('${d.inSeconds}s'),
+                                    ),
+                                  )
+                                  .toList(growable: false),
+                              selected: <Duration>{settings.drawInterval},
+                              onSelectionChanged: (Set<Duration> selection) {
+                                if (selection.isNotEmpty) {
+                                  controller.setDrawInterval(selection.first);
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 18),
+                            const Divider(height: 1),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Audio Mode',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Choose whether Gritón speaks the full dicho, card name only, or stays muted.',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                            const SizedBox(height: 10),
+                            SegmentedButton<AudioMode>(
+                              key: const Key('settings_audio_mode_selector'),
+                              segments: AudioMode.values
+                                  .map(
+                                    (AudioMode mode) =>
+                                        ButtonSegment<AudioMode>(
+                                      value: mode,
+                                      label: Text(mode.label),
+                                    ),
+                                  )
+                                  .toList(growable: false),
+                              selected: <AudioMode>{settings.audioMode},
+                              onSelectionChanged: (Set<AudioMode> selection) {
+                                if (selection.isNotEmpty) {
+                                  controller.setAudioMode(selection.first);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),

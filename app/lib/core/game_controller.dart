@@ -72,6 +72,17 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       Duration(milliseconds: 2400);
   static const Duration _minPostAudioPause = Duration(milliseconds: 1000);
 
+  /// Crisp micro-beat between consecutive card names in Rapid Fire mode so
+  /// adjacent audio clips never collide while keeping zero countdown timer.
+  static const Duration _rapidFireInterCardGap = Duration(milliseconds: 250);
+
+  /// Safety fallback cadence if audio playback fails or returns immediately
+  /// in Rapid Fire mode on a real device so the deck isn't exhausted at once.
+  static const Duration _rapidFireAudioFallbackGap =
+      Duration(milliseconds: 1500);
+  static const Duration _rapidFireMinRealAudioElapsed =
+      Duration(milliseconds: 150);
+
   final DeckLoader deckLoader;
   final SettingsStorage _settingsStorage;
   late final PurchaseService _purchaseService;
@@ -134,6 +145,12 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   ThemeDeck get deck => _deck;
   DeckThemeStyle get deckStyle => DeckThemeStyle.fromDeckId(_activeDeckTheme.id);
   GameSettings get settings => _settings;
+  bool get isRapidFire => _settings.rapidFire;
+
+  /// Effective spoken audio mode for the active round. Rapid Fire forces
+  /// [AudioMode.nameOnly] without overwriting the user's saved [AudioMode].
+  AudioMode get effectiveAudioMode =>
+      _settings.rapidFire ? AudioMode.nameOnly : _settings.audioMode;
   Tabla get tabla => _tabla;
 
   LoteriaCard? get currentCard => _shuffler.currentCard;
@@ -456,7 +473,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         if (tvAudioSeq == null) {
           unawaited(
             _trackAudio(
-              _audioService.playCard(drawn, mode: _settings.audioMode),
+              _audioService.playCard(drawn, mode: effectiveAudioMode),
             ),
           );
         }
@@ -483,8 +500,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       unawaited(
         _trackAudio(
           isFirstDraw
-              ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
-              : _audioService.playCard(drawn, mode: _settings.audioMode),
+              ? _audioService.playOpeningDraw(drawn, mode: effectiveAudioMode)
+              : _audioService.playCard(drawn, mode: effectiveAudioMode),
         ),
       );
     } else {
@@ -496,9 +513,13 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
 
   /// Replays the current card's audio clip using the active [AudioMode].
   ///
-  /// When auto-play is active, resets the current card's countdown so the
-  /// replay is never interrupted mid-sentence.
+  /// Disabled while Rapid Fire mode is active so the pace stays relentless.
+  /// When normal auto-play is active, resets the current card's countdown so
+  /// the replay is never interrupted mid-sentence.
   Future<void> replayCurrentCardAudio() async {
+    if (_settings.rapidFire) {
+      return;
+    }
     final card = _shuffler.currentCard;
     if (card == null) {
       return;
@@ -520,7 +541,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       await _trackAudio(_tvCastService.waitForAudioEnded(tvSeq));
     } else {
       await _trackAudio(
-        _audioService.playCard(card, mode: _settings.audioMode),
+        _audioService.playCard(card, mode: effectiveAudioMode),
       );
     }
   }
@@ -656,6 +677,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       deckKey: _activeDeckTheme.id,
       themeStyle: _serializeDeckStyle(),
       enabledPatterns: _enabledPatternLabels(),
+      rapidFire: _settings.rapidFire,
     );
     _tvCastService.syncAllPlayers();
     notifyListeners();
@@ -710,7 +732,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
           .toList(growable: false);
       final winningCardNames =
           winningCards.map((LoteriaCard c) => c.name).toList(growable: false);
-      final winAudioUrls = isUsingTvAudio && _settings.audioMode != AudioMode.mute
+      final winAudioUrls = isUsingTvAudio && effectiveAudioMode != AudioMode.mute
           ? <String>[
               '/${GritonCallout.buenas.assetPath}',
               '/${GritonCallout.loteria.assetPath}',
@@ -726,10 +748,41 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         audioUrls: winAudioUrls,
       );
       if (winAudioUrls.isEmpty) {
-        unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
+        unawaited(_audioService.playWinCelebration(mode: effectiveAudioMode));
       }
     }
     return result;
+  }
+
+  /// Toggles Rapid Fire mode on or off without altering the user's underlying
+  /// saved [GameSettings.audioMode] or [GameSettings.drawInterval].
+  void toggleRapidFire() => setRapidFire(!_settings.rapidFire);
+
+  /// Enables or disables Rapid Fire mode and immediately syncs the change to
+  /// connected Big Screen displays and Party Play guest Tablas.
+  void setRapidFire(bool enabled) {
+    if (_settings.rapidFire == enabled) {
+      return;
+    }
+    _settings = _settings.copyWith(rapidFire: enabled);
+    _persistSettings();
+    _tvCastService.broadcastRapidFire(rapidFire: enabled);
+    if (!enabled) {
+      // Restore full Recientes history on connected Big Screen displays.
+      _broadcastCurrentDeckState();
+    }
+    _tvCastService.syncAllPlayers();
+
+    if (_isAutoPlaying && _countdownTimer != null) {
+      final epoch = ++_autoPlayEpoch;
+      _cancelCountdown();
+      if (enabled) {
+        unawaited(_drawLoop(epoch));
+      } else {
+        unawaited(_resumeCountdownAndContinue(epoch));
+      }
+    }
+    notifyListeners();
   }
 
   void setDrawInterval(Duration interval) {
@@ -737,7 +790,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       return;
     }
     _settings = _settings.copyWith(drawInterval: interval);
-    if (_isAutoPlaying && _countdownTimer != null) {
+    if (_isAutoPlaying && !_settings.rapidFire && _countdownTimer != null) {
       final epoch = ++_autoPlayEpoch;
       _cancelCountdown();
       unawaited(_resumeCountdownAndContinue(epoch));
@@ -751,7 +804,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       return;
     }
     _settings = _settings.copyWith(audioMode: mode);
-    if (mode == AudioMode.mute) {
+    if (mode == AudioMode.mute && !_settings.rapidFire) {
       unawaited(_audioService.stop());
       _tvCastService.broadcastAudioStop();
     }
@@ -810,8 +863,15 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   }
 
   Duration _computePostAudioWait(Duration elapsedAudio) {
+    if (_settings.rapidFire) {
+      if (elapsedAudio >= _rapidFireMinRealAudioElapsed ||
+          _audioService is NoopAudioService) {
+        return _rapidFireInterCardGap;
+      }
+      return _rapidFireAudioFallbackGap;
+    }
     final targetInterval = _settings.drawInterval;
-    if (_settings.audioMode == AudioMode.mute ||
+    if (effectiveAudioMode == AudioMode.mute ||
         elapsedAudio <= Duration.zero) {
       return targetInterval;
     }
@@ -826,6 +886,26 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         : scaledBreath;
   }
 
+  Future<void> _waitBetweenCards(Duration duration, int epoch) {
+    if (_settings.rapidFire) {
+      return _waitRapidFireGap(duration, epoch);
+    }
+    return _runCountdown(duration, epoch);
+  }
+
+  Future<void> _waitRapidFireGap(Duration duration, int epoch) {
+    _cancelCountdown();
+    if (!_isActiveAutoPlay(epoch) || duration <= Duration.zero) {
+      return Future<void>.value();
+    }
+    final completer = Completer<void>();
+    _countdownCompleter = completer;
+    _countdownTimer = Timer(duration, () {
+      _cancelCountdown();
+    });
+    return completer.future;
+  }
+
   Future<void> _runAutoPlayLoop(int epoch) async {
     if (!_isActiveAutoPlay(epoch)) {
       return;
@@ -834,7 +914,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     if (_shuffler.drawnCount == 0) {
       // Treat "¡Corre y se va corriendo!" as a standalone opening callout
       // outside of card #1's draw and countdown so card #1 is never skipped.
-      if (_settings.audioMode != AudioMode.mute) {
+      if (effectiveAudioMode != AudioMode.mute) {
         final tvCalloutUrls = isUsingTvAudio
             ? <String>['/${GritonCallout.correYSeVa.assetPath}']
             : const <String>[];
@@ -852,7 +932,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
           await _trackAudio(
             _audioService.playCallout(
               GritonCallout.correYSeVa,
-              mode: _settings.audioMode,
+              mode: effectiveAudioMode,
             ),
           );
         }
@@ -862,7 +942,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       }
     } else {
       // Resuming mid-round: finish any currently playing clip cleanly, then
-      // run a reaction countdown before drawing the next card.
+      // run the inter-card pause before drawing the next card.
       final inFlight = _activeAudioFuture;
       if (inFlight != null) {
         final sw = Stopwatch()..start();
@@ -871,7 +951,9 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         if (!_isActiveAutoPlay(epoch)) {
           return;
         }
-        await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+        await _waitBetweenCards(_computePostAudioWait(sw.elapsed), epoch);
+      } else if (_settings.rapidFire) {
+        await _waitRapidFireGap(_rapidFireInterCardGap, epoch);
       } else {
         await _runCountdown(_settings.drawInterval, epoch);
       }
@@ -895,8 +977,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     } else {
       await _trackAudio(
         playOpeningSequence
-            ? _audioService.playOpeningDraw(drawn, mode: _settings.audioMode)
-            : _audioService.playCard(drawn, mode: _settings.audioMode),
+            ? _audioService.playOpeningDraw(drawn, mode: effectiveAudioMode)
+            : _audioService.playCard(drawn, mode: effectiveAudioMode),
       );
     }
     sw.stop();
@@ -907,7 +989,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       pauseAutoPlay();
       return;
     }
-    await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+    await _waitBetweenCards(_computePostAudioWait(sw.elapsed), epoch);
     if (!_isActiveAutoPlay(epoch)) {
       return;
     }
@@ -915,7 +997,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   }
 
   Future<void> _resumeCountdownAndContinue(int epoch) async {
-    await _runCountdown(_settings.drawInterval, epoch);
+    await _waitBetweenCards(_settings.drawInterval, epoch);
     if (!_isActiveAutoPlay(epoch)) {
       return;
     }
@@ -942,7 +1024,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         await _trackAudio(_tvCastService.waitForAudioEnded(tvAudioSeq));
       } else {
         await _trackAudio(
-          _audioService.playCard(nextCard, mode: _settings.audioMode),
+          _audioService.playCard(nextCard, mode: effectiveAudioMode),
         );
       }
       sw.stop();
@@ -954,7 +1036,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         return;
       }
 
-      await _runCountdown(_computePostAudioWait(sw.elapsed), epoch);
+      await _waitBetweenCards(_computePostAudioWait(sw.elapsed), epoch);
     }
   }
 
@@ -1060,6 +1142,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         deckKey: _activeDeckTheme.id,
         themeStyle: style,
         enabledPatterns: patterns,
+        rapidFire: _settings.rapidFire,
       );
     }
     return TvCastProtocol.cardDrawnMessage(
@@ -1069,7 +1152,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       themeStyle: style,
       enabledPatterns: patterns,
       remainingCount: _shuffler.remainingCount,
-      history: _shuffler.drawnCards,
+      history: _settings.rapidFire ? const <LoteriaCard>[] : _shuffler.drawnCards,
+      rapidFire: _settings.rapidFire,
     );
   }
 
@@ -1080,8 +1164,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   }) {
     final audioUrls = <String>[];
     final guestAudioUrls = <String>[];
-    if (allowAudio && _settings.audioMode != AudioMode.mute) {
-      final cardAudio = card.audioPathFor(_settings.audioMode);
+    if (allowAudio && effectiveAudioMode != AudioMode.mute) {
+      final cardAudio = card.audioPathFor(effectiveAudioMode);
       if (cardAudio != null) {
         if (includeOpeningCallout) {
           guestAudioUrls.add('/${GritonCallout.correYSeVa.assetPath}');
@@ -1099,17 +1183,18 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       themeStyle: _serializeDeckStyle(),
       enabledPatterns: _enabledPatternLabels(),
       remainingCount: _shuffler.remainingCount,
-      history: _shuffler.drawnCards,
+      history: _settings.rapidFire ? const <LoteriaCard>[] : _shuffler.drawnCards,
+      rapidFire: _settings.rapidFire,
       audioUrls: audioUrls,
       guestAudioUrls: guestAudioUrls,
     );
   }
 
   int? _broadcastCardAudioReplay(LoteriaCard card) {
-    if (!isUsingTvAudio) {
+    if (!isUsingTvAudio || _settings.rapidFire) {
       return null;
     }
-    final cardAudio = card.audioPathFor(_settings.audioMode);
+    final cardAudio = card.audioPathFor(effectiveAudioMode);
     if (cardAudio == null) {
       return null;
     }
@@ -1124,6 +1209,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         deckKey: _activeDeckTheme.id,
         themeStyle: _serializeDeckStyle(),
         enabledPatterns: _enabledPatternLabels(),
+        rapidFire: _settings.rapidFire,
       );
     } else {
       _broadcastCardDrawn(current, allowAudio: false);
@@ -1244,7 +1330,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     );
     activePartyWinner.value = event;
 
-    final winAudioUrls = _settings.audioMode != AudioMode.mute
+    final winAudioUrls = effectiveAudioMode != AudioMode.mute
         ? <String>[
             '/${GritonCallout.buenas.assetPath}',
             '/${GritonCallout.loteria.assetPath}',
@@ -1262,7 +1348,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       guestAudioUrls: winAudioUrls,
     );
     if (tvWinUrls.isEmpty) {
-      unawaited(_audioService.playWinCelebration(mode: _settings.audioMode));
+      unawaited(_audioService.playWinCelebration(mode: effectiveAudioMode));
     }
     notifyListeners();
     return null;
@@ -1295,16 +1381,19 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       'remainingCount': _shuffler.remainingCount,
       'drawnCount': _shuffler.drawnCount,
       'canShuffle': !isRoundInProgress,
+      'rapidFire': _settings.rapidFire,
       'enabledPatterns': _enabledPatternLabels(),
-      'history': _shuffler.drawnCards
-          .map(
-            (LoteriaCard item) => <String, Object?>{
-              'id': item.id,
-              'name': item.name,
-              'imageUrl': '/${item.imagePath}',
-            },
-          )
-          .toList(growable: false),
+      'history': _settings.rapidFire
+          ? const <Map<String, Object?>>[]
+          : _shuffler.drawnCards
+              .map(
+                (LoteriaCard item) => <String, Object?>{
+                  'id': item.id,
+                  'name': item.name,
+                  'imageUrl': '/${item.imagePath}',
+                },
+              )
+              .toList(growable: false),
       if (current != null)
         'currentCard': <String, Object?>{
           'id': current.id,

@@ -205,10 +205,12 @@ void main() {
         },
         autoDraw: true,
         strictValidation: false,
+        rapidFire: true,
       );
 
       final roundTripped = GameSettings.fromJson(settings.toJson());
       expect(roundTripped, equals(settings));
+      expect(roundTripped.rapidFire, isTrue);
     });
   });
 

@@ -5,6 +5,7 @@
   const MAX_RECENT_CARDS = 14;
 
   const elements = {
+    rapidFirePill: document.getElementById('rapid-fire-pill'),
     patternsPill: document.getElementById('patterns-pill'),
     playersPill: document.getElementById('players-pill'),
     deckLabel: document.getElementById('deck-label'),
@@ -276,6 +277,19 @@
     elements.patternsPill.hidden = false;
   }
 
+  function applyRapidFire(enabled) {
+    if (typeof enabled !== 'boolean') {
+      return;
+    }
+    document.documentElement.dataset.rapidFire = enabled ? 'true' : 'false';
+    if (elements.rapidFirePill) {
+      elements.rapidFirePill.hidden = !enabled;
+    }
+    if (enabled) {
+      renderHistory([]);
+    }
+  }
+
   // ── Opening Callout Banner (#6) ────────────────────────────────────────────
 
   function hideCalloutBanner() {
@@ -323,13 +337,16 @@
 
   function renderCard(
     card,
-    { deckId, deckKey, themeStyle, enabledPatterns, remainingCount, history, audioUrls, audioSeq } = {}
+    { deckId, deckKey, themeStyle, enabledPatterns, remainingCount, history, rapidFire, audioUrls, audioSeq } = {}
   ) {
     if (!card) {
       return;
     }
 
     applyDeckTheme(deckKey, themeStyle);
+    if (typeof rapidFire === 'boolean') {
+      applyRapidFire(rapidFire);
+    }
     if (Array.isArray(enabledPatterns)) {
       renderWinPatterns(enabledPatterns);
     }
@@ -440,10 +457,13 @@
     }
   }
 
-  function resetBoard({ deckId, deckKey, themeStyle, enabledPatterns } = {}) {
+  function resetBoard({ deckId, deckKey, themeStyle, enabledPatterns, rapidFire } = {}) {
     stopAudio();
     hideCalloutBanner();
     applyDeckTheme(deckKey, themeStyle);
+    if (typeof rapidFire === 'boolean') {
+      applyRapidFire(rapidFire);
+    }
     if (Array.isArray(enabledPatterns)) {
       renderWinPatterns(enabledPatterns);
     }
@@ -616,6 +636,7 @@
           enabledPatterns: payload.enabledPatterns,
           remainingCount: payload.remainingCount,
           history: payload.history,
+          rapidFire: payload.rapidFire,
           audioUrls: payload.audioUrls,
           audioSeq: payload.audioSeq,
         });
@@ -639,10 +660,14 @@
           deckKey: payload.deckKey,
           themeStyle: payload.themeStyle,
           enabledPatterns: payload.enabledPatterns,
+          rapidFire: payload.rapidFire,
         });
         break;
       case 'patterns_updated':
         renderWinPatterns(payload.enabledPatterns);
+        break;
+      case 'rapid_fire_updated':
+        applyRapidFire(Boolean(payload.rapidFire));
         break;
       case 'winner':
         showWinner({

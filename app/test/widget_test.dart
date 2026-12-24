@@ -315,4 +315,55 @@ void main() {
     expect(find.byKey(const Key('share_tablas_pdf_button')), findsOneWidget);
     expect(find.byKey(const Key('print_tablas_confirm_button')), findsOneWidget);
   });
+
+  testWidgets(
+      'Rapid Fire mode hides Recent cards/dicho/timer and restores previous settings when turned off',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    // Draw a card in normal mode first so Recent strip & Replay button appear.
+    await tester.tap(find.byKey(const Key('griton_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('griton_history_button')), findsOneWidget);
+    expect(find.byKey(const Key('griton_countdown_bar')), findsOneWidget);
+    expect(find.byKey(const Key('griton_replay_audio_button')), findsOneWidget);
+
+    // Enable Rapid Fire directly from Gritón quick controls.
+    await tester.tap(find.byKey(const Key('griton_rapid_fire_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('griton_history_button')), findsNothing);
+    expect(find.byKey(const Key('griton_countdown_bar')), findsNothing);
+    expect(find.byKey(const Key('griton_replay_audio_button')), findsNothing);
+    expect(find.byKey(const Key('griton_rapid_fire_summary')), findsOneWidget);
+    expect(
+      find.byKey(const Key('griton_rapid_fire_no_history_note')),
+      findsOneWidget,
+    );
+    expect(find.text('Play (Rapid)'), findsOneWidget);
+
+    // Fullscreen also hides History button and shows RAPID badge.
+    await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fullscreen_history_button')), findsNothing);
+    expect(find.byKey(const Key('fullscreen_rapid_fire_badge')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Settings switch reflects Rapid Fire state and toggles it back OFF.
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final rapidSwitch = find.byKey(const Key('settings_rapid_fire_switch'));
+    expect(rapidSwitch, findsOneWidget);
+    await tester.tap(rapidSwitch);
+    await tester.pumpAndSettle();
+
+    // Returning to Gritón restores Recent strip, countdown bar, and quick pills.
+    await tester.tap(find.text('Gritón'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('griton_history_button')), findsOneWidget);
+    expect(find.byKey(const Key('griton_countdown_bar')), findsOneWidget);
+    expect(find.byKey(const Key('griton_quick_audio_button')), findsOneWidget);
+    expect(find.byKey(const Key('griton_quick_speed_button')), findsOneWidget);
+  });
 }

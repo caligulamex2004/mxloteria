@@ -60,6 +60,7 @@ class GameSettings {
     this.enabledWinPatterns = const <WinPattern>{WinPattern.anyLine},
     this.autoDraw = false,
     this.strictValidation = true,
+    this.rapidFire = false,
   });
 
   /// Identifier of the active theme deck (e.g., `classic`, `dia_de_muertos`).
@@ -79,6 +80,10 @@ class GameSettings {
 
   /// When true, only cards actually drawn by the caller count toward a win.
   final bool strictValidation;
+
+  /// Hard/Rapid Fire mode: forces Card Name audio only, calls cards back-to-back
+  /// with no countdown timer, and hides Recently Called history everywhere.
+  final bool rapidFire;
 
   factory GameSettings.fromJson(Map<String, dynamic> json) {
     final rawPatterns = json['enabledWinPatterns'];
@@ -102,6 +107,7 @@ class GameSettings {
       enabledWinPatterns: Set<WinPattern>.unmodifiable(patterns),
       autoDraw: json['autoDraw'] as bool? ?? false,
       strictValidation: json['strictValidation'] as bool? ?? true,
+      rapidFire: json['rapidFire'] as bool? ?? false,
     );
   }
 
@@ -113,6 +119,7 @@ class GameSettings {
       'enabledWinPatterns': enabledWinPatterns.map((p) => p.name).toList(),
       'autoDraw': autoDraw,
       'strictValidation': strictValidation,
+      'rapidFire': rapidFire,
     };
   }
 
@@ -123,6 +130,7 @@ class GameSettings {
     Set<WinPattern>? enabledWinPatterns,
     bool? autoDraw,
     bool? strictValidation,
+    bool? rapidFire,
   }) {
     return GameSettings(
       activeDeckId: activeDeckId ?? this.activeDeckId,
@@ -133,6 +141,7 @@ class GameSettings {
           : this.enabledWinPatterns,
       autoDraw: autoDraw ?? this.autoDraw,
       strictValidation: strictValidation ?? this.strictValidation,
+      rapidFire: rapidFire ?? this.rapidFire,
     );
   }
 
@@ -145,7 +154,8 @@ class GameSettings {
             other.drawInterval == drawInterval &&
             setEquals(other.enabledWinPatterns, enabledWinPatterns) &&
             other.autoDraw == autoDraw &&
-            other.strictValidation == strictValidation;
+            other.strictValidation == strictValidation &&
+            other.rapidFire == rapidFire;
   }
 
   @override
@@ -156,5 +166,6 @@ class GameSettings {
         Object.hashAllUnordered(enabledWinPatterns),
         autoDraw,
         strictValidation,
+        rapidFire,
       );
 }
