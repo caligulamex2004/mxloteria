@@ -434,10 +434,10 @@ class _NowCallingBar extends StatelessWidget {
                       Text(
                         card == null
                             ? isRapidFire
-                                ? 'Rapid Fire • ${controller.remainingCount} cards remaining'
+                                ? '¡Ponte las pilas! • ${controller.remainingCount} cards remaining'
                                 : '${controller.remainingCount} cards remaining'
                             : isRapidFire
-                                ? '${controller.drawnCount}/${controller.totalCards} called • Rapid Fire'
+                                ? '${controller.drawnCount}/${controller.totalCards} called • ¡Ponte las pilas!'
                                 : '${controller.drawnCount}/${controller.totalCards} called • ${card.dicho}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

@@ -111,13 +111,13 @@ class SettingsPage extends StatelessWidget {
                             : colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
-                        'Rapid Fire Mode',
+                        '¡Ponte las pilas!',
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
                       ),
                       subtitle: Text(
-                        'Card names only, back-to-back with no timer, and hides Recently Called history everywhere.',
+                        'Rapid-fire hard mode: card names only, back-to-back with no timer, and hides Recently Called history everywhere.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -140,7 +140,7 @@ class SettingsPage extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          'Speed & Audio Mode are controlled by Rapid Fire. Turn it off anytime to restore your saved settings.',
+                          'Speed & Audio Mode are controlled by ¡Ponte las pilas!. Turn it off anytime to restore your saved settings.',
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall

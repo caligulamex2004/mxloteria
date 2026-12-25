@@ -184,6 +184,44 @@
       return svg;
     }
 
+    if (kind === 'mask') {
+      // Stylized Mexican Lucha Libre mask silhouette matching Flutter _DeckTokenPainter.
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M12.0 2.5 C16.6 2.5 19.6 6.0 19.4 11.2 C19.2 15.8 16.5 21.0 12.0 21.2 C7.5 21.0 4.8 15.8 4.6 11.2 C4.4 6.0 7.4 2.5 12.0 2.5 Z',
+          fill: 'var(--token-icon)',
+        })
+      );
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M12.0 4.6 L13.8 6.8 L12.0 8.8 L10.2 6.8 Z',
+          fill: 'var(--token-bg)',
+        })
+      );
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M6.6 10.6 Q8.6 9.3 10.6 11.0 Q8.8 12.6 6.6 10.6 Z',
+          fill: 'var(--token-bg)',
+        })
+      );
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M17.4 10.6 Q15.4 9.3 13.4 11.0 Q15.2 12.6 17.4 10.6 Z',
+          fill: 'var(--token-bg)',
+        })
+      );
+      svg.appendChild(
+        svgEl('ellipse', {
+          cx: '12.0',
+          cy: '16.5',
+          rx: '2.6',
+          ry: '1.5',
+          fill: 'var(--token-bg)',
+        })
+      );
+      return svg;
+    }
+
     if (kind === 'star') {
       const pts = [];
       for (let i = 0; i < 10; i += 1) {
@@ -330,12 +368,15 @@
     if (
       style.tokenKind === 'marigold' ||
       style.tokenKind === 'star' ||
+      style.tokenKind === 'mask' ||
       style.tokenKind === 'coin'
     ) {
       tokenKind = style.tokenKind;
     } else {
       tokenKind = 'bean';
     }
+    document.documentElement.dataset.frame =
+      style.frameStyle === 'lucha_ring' ? 'lucha_ring' : 'classic';
   }
 
   function renderCurrentCard(card, remainingCount) {
@@ -445,6 +486,11 @@
       const frame = document.createElement('span');
       frame.className = 'cell-frame';
       frame.setAttribute('aria-hidden', 'true');
+      for (const pos of ['tl', 'tr', 'bl', 'br']) {
+        const post = document.createElement('span');
+        post.className = `cell-post cell-post-${pos}`;
+        frame.appendChild(post);
+      }
 
       const num = document.createElement('span');
       num.className = 'cell-num';

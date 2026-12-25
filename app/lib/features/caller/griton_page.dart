@@ -296,7 +296,7 @@ class GritonPage extends StatelessWidget {
                           controller.isAutoPlaying
                               ? 'Starting the round…'
                               : isRapidFire
-                                  ? 'Rapid Fire: names only, back-to-back, no history.'
+                                  ? '¡Ponte las pilas! Names only, back-to-back, no history.'
                                   : 'Tap Next or Play to draw the first card.',
                           style: Theme.of(context)
                               .textTheme
@@ -380,7 +380,7 @@ class GritonPage extends StatelessWidget {
                                 controller.isAutoPlaying
                                     ? 'Pause'
                                     : isRapidFire
-                                        ? 'Play (Rapid)'
+                                        ? 'Play (¡Pilas!)'
                                         : 'Play (${controller.settings.drawInterval.inSeconds}s)',
                                 style: const TextStyle(
                                   fontFeatures: AppTheme.tabularFigures,
@@ -428,7 +428,7 @@ class GritonPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Rapid Fire — Recently Called hidden',
+                        '¡Ponte las pilas! — Recently Called hidden',
                         style: Theme.of(context).textTheme.labelMedium?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
@@ -445,6 +445,9 @@ class GritonPage extends StatelessWidget {
                       : () => showCalledHistorySheet(
                             context,
                             drawnCards: controller.drawnCards,
+                            themeStyle: controller.deckStyle,
+                            fallbackImagePathForCard:
+                                controller.fallbackImagePathForCard,
                           ),
                 ),
             ],
@@ -557,7 +560,7 @@ class _RapidFirePill extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: isActive,
-      label: 'Rapid Fire mode',
+      label: '¡Ponte las pilas! mode',
       child: Material(
         color: isActive
             ? AppTheme.vermilion
@@ -585,7 +588,7 @@ class _RapidFirePill extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'Rapid Fire',
+                  '¡Ponte las pilas!',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: isActive

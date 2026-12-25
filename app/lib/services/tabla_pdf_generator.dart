@@ -428,20 +428,77 @@ class TablaPdfGenerator {
                   ),
                 ),
               ),
-            // Inner frame line
-            pw.Positioned.fill(
-              child: pw.Padding(
-                padding: pw.EdgeInsets.all(inset),
-                child: pw.Container(
-                  decoration: pw.BoxDecoration(
-                    border: pw.Border.all(
-                      color: palette.outerBorder,
-                      width: 0.7,
+            // Inner frame line (or Lucha Libre triple green/white/red ring ropes + circular posts)
+            if (palette.isLuchaRing) ...[
+              pw.Positioned.fill(
+                child: pw.Padding(
+                  padding: pw.EdgeInsets.all(inset * 0.7),
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: const PdfColor.fromInt(0xFF009B4D),
+                        width: 0.9,
+                      ),
+                    ),
+                    padding: const pw.EdgeInsets.all(1.1),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(
+                          color: PdfColors.white,
+                          width: 0.9,
+                        ),
+                      ),
+                      padding: const pw.EdgeInsets.all(1.1),
+                      child: pw.Container(
+                        decoration: pw.BoxDecoration(
+                          border: pw.Border.all(
+                            color: const PdfColor.fromInt(0xFFE63946),
+                            width: 0.9,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+              for (final (top, bottom, left, right) in <(double?, double?, double?, double?)>[
+                (inset * 0.45, null, inset * 0.45, null),
+                (inset * 0.45, null, null, inset * 0.45),
+                (null, inset * 0.45, inset * 0.45, null),
+                (null, inset * 0.45, null, inset * 0.45),
+              ])
+                pw.Positioned(
+                  top: top,
+                  bottom: bottom,
+                  left: left,
+                  right: right,
+                  child: pw.Container(
+                    width: width * 0.085,
+                    height: width * 0.085,
+                    decoration: pw.BoxDecoration(
+                      shape: pw.BoxShape.circle,
+                      color: const PdfColor.fromInt(0xFFFFD166),
+                      border: pw.Border.all(
+                        color: const PdfColor.fromInt(0xFF0D1B4C),
+                        width: 0.7,
+                      ),
+                    ),
+                  ),
+                ),
+            ] else
+              pw.Positioned.fill(
+                child: pw.Padding(
+                  padding: pw.EdgeInsets.all(inset),
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: palette.outerBorder,
+                        width: 0.7,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // Top-left card number badge
             pw.Positioned(
               top: inset * 1.45,
@@ -522,6 +579,7 @@ class _PdfPalette {
     required this.badgeText,
     required this.bannerBackground,
     required this.bannerText,
+    this.isLuchaRing = false,
   });
 
   factory _PdfPalette.fromDeckStyle(DeckThemeStyle style) {
@@ -533,6 +591,7 @@ class _PdfPalette {
       badgeText: _toPdfColor(style.badgeTextColor),
       bannerBackground: _toPdfColor(style.bannerBackgroundColor),
       bannerText: _toPdfColor(style.bannerTextColor),
+      isLuchaRing: style.frameStyle == CardFrameStyle.luchaRing,
     );
   }
 
@@ -543,6 +602,7 @@ class _PdfPalette {
   final PdfColor badgeText;
   final PdfColor bannerBackground;
   final PdfColor bannerText;
+  final bool isLuchaRing;
 
   static PdfColor _toPdfColor(ui.Color color) {
     return PdfColor.fromInt(color.toARGB32());

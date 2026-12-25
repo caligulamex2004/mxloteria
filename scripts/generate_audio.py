@@ -101,6 +101,28 @@ RETRO_ARCADE_DICHO_STYLE_INSTRUCTION = (
     "bright central Mexican Spanish delivery with an exciting triumphant punch "
     "on the final card name"
 )
+LUCHA_ARENA_VOICE_PROMPT = (
+    "A deep, booming, thunderous bass-baritone masculine voice in his 40s with "
+    "an authentic, native central Mexican Spanish (es-MX) accent—never Spain or "
+    "generic neutral Latin American. Sounds like an iconic Mexican Lucha Libre "
+    "ring announcer at a packed, joyous family arena show: rich deep chest "
+    "resonance, charismatic showman presenter cadence, playful theatrical "
+    "excitement, crisp articulation, and thrilling arena projection—never "
+    "aggressive, gravelly, angry, cartoonish, or laughing."
+)
+LUCHA_ARENA_NAME_STYLE_INSTRUCTION = (
+    "deep, booming, charismatic Mexican Lucha Libre ring announcer calling out "
+    "a card name at a brisk, snappy game-night pace—rich resonant bass-baritone "
+    "projection, crisp punchy delivery, quick exciting presenter energy, "
+    "without dragging or stretching out syllables"
+)
+LUCHA_ARENA_DICHO_STYLE_INSTRUCTION = (
+    "deep, booming, charismatic Mexican Lucha Libre ring announcer calling "
+    "Lotería at a brisk, upbeat, snappy family game-night pace—rich resonant "
+    "bass-baritone projection, rhythmic lively Mexican Spanish presenter "
+    "cadence with a punchy arena finish on the final card name, without "
+    "slowing down or dragging out syllables"
+)
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
     "festive room, crisp clear triumphant projection, rhythmic Chilango "
@@ -183,6 +205,27 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    "lucha_arena": {
+        "display_name": "Anunciador de Arena Lucha Libre MX",
+        "voice_prompt": LUCHA_ARENA_VOICE_PROMPT,
+        "name_style": LUCHA_ARENA_NAME_STYLE_INSTRUCTION,
+        "dicho_style": LUCHA_ARENA_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "El Gallo Enmascarado",
+                "¡Desde el gallinero salta al cuadrilátero con capa y máscara de campeonato!",
+                True,
+            ),
+            (
+                9,
+                "El Anunciador",
+                "¡De dos a tres caídas sin límite de tiempo, resuena su voz con puro sentimiento!",
+                False,
+            ),
+        ],
+    },
 }
 
 
@@ -195,6 +238,8 @@ def resolve_style_preset(
             return "nocturnal", STYLE_PRESETS["nocturnal"]
         if deck_id == "retro_8bit":
             return "retro_arcade", STYLE_PRESETS["retro_arcade"]
+        if deck_id == "lucha_libre":
+            return "lucha_arena", STYLE_PRESETS["lucha_arena"]
         return "classic", STYLE_PRESETS["classic"]
     return preset_arg, STYLE_PRESETS[preset_arg]
 
@@ -712,7 +757,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_audition.add_argument("--model", default=DEFAULT_MODEL)
     p_audition.add_argument(
         "--style-preset",
-        choices=("classic", "nocturnal", "retro_arcade"),
+        choices=tuple(STYLE_PRESETS.keys()),
         default="classic",
     )
     p_audition.add_argument("--bitrate", default="96k")
@@ -727,7 +772,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_design.add_argument("--model", default=DEFAULT_MODEL)
     p_design.add_argument(
         "--style-preset",
-        choices=("classic", "nocturnal", "retro_arcade"),
+        choices=tuple(STYLE_PRESETS.keys()),
         default="classic",
     )
     p_design.add_argument("--display-name", default=None)
@@ -755,7 +800,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_gen.add_argument("--deck", default=str(DEFAULT_DECK_JSON))
     p_gen.add_argument(
         "--style-preset",
-        choices=("auto", "classic", "nocturnal", "retro_arcade"),
+        choices=("auto", *STYLE_PRESETS.keys()),
         default="auto",
         help="Voice style preset (default: auto-detects per deckId)",
     )

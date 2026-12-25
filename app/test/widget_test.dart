@@ -328,6 +328,14 @@ void main() {
     expect(find.byKey(const Key('griton_countdown_bar')), findsOneWidget);
     expect(find.byKey(const Key('griton_replay_audio_button')), findsOneWidget);
 
+    // Recent bottom sheet displays a 2:3 card artwork thumbnail for called cards.
+    await tester.tap(find.byKey(const Key('griton_history_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Called Cards (1)'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
     // Enable Rapid Fire directly from Gritón quick controls.
     await tester.tap(find.byKey(const Key('griton_rapid_fire_button')));
     await tester.pumpAndSettle();
@@ -340,7 +348,7 @@ void main() {
       find.byKey(const Key('griton_rapid_fire_no_history_note')),
       findsOneWidget,
     );
-    expect(find.text('Play (Rapid)'), findsOneWidget);
+    expect(find.text('Play (¡Pilas!)'), findsOneWidget);
 
     // Fullscreen also hides History button and shows RAPID badge.
     await tester.tap(find.byKey(const Key('griton_fullscreen_button')));

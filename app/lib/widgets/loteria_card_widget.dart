@@ -101,7 +101,7 @@ class LoteriaCardWidget extends StatelessWidget {
                       ),
                     ),
 
-                    // 3. Themed Inner Border + Corner Accents
+                    // 3. Themed Inner Border + Corner Accents (or Lucha Ring Ropes + Posts)
                     Padding(
                       padding: EdgeInsets.all(frameInset),
                       child: CustomPaint(
@@ -110,6 +110,7 @@ class LoteriaCardWidget extends StatelessWidget {
                           innerColor: themeStyle.innerBorderColor,
                           accentColor: themeStyle.cornerAccentColor,
                           strokeWidth: (w * 0.01).clamp(1.0, 3.0),
+                          frameStyle: themeStyle.frameStyle,
                         ),
                       ),
                     ),
@@ -239,16 +240,28 @@ class _CardBorderPainter extends CustomPainter {
   final Color innerColor;
   final Color accentColor;
   final double strokeWidth;
+  final CardFrameStyle frameStyle;
 
   _CardBorderPainter({
     required this.outerColor,
     required this.innerColor,
     required this.accentColor,
     required this.strokeWidth,
+    this.frameStyle = CardFrameStyle.classicDouble,
   });
+
+  static const Color _ringRopeGreen = Color(0xFF009B4D);
+  static const Color _ringRopeWhite = Color(0xFFFFFFFF);
+  static const Color _ringRopeRed = Color(0xFFE63946);
+  static const Color _ringPostRim = Color(0xFF0D1B4C);
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (frameStyle == CardFrameStyle.luchaRing) {
+      _paintLuchaRing(canvas, size);
+      return;
+    }
+
     final outerPaint = Paint()
       ..color = outerColor
       ..style = PaintingStyle.stroke
@@ -290,12 +303,78 @@ class _CardBorderPainter extends CustomPainter {
     }
   }
 
+  void _paintLuchaRing(Canvas canvas, Size size) {
+    final ropeWidth = (strokeWidth * 1.05).clamp(1.1, 3.2);
+    final ropeStep = ropeWidth * 1.45;
+    final outerRect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final middleRect = outerRect.deflate(ropeStep);
+    final innerRect = outerRect.deflate(ropeStep * 2);
+
+    // Subtle dark backing under ropes so the white middle rope pops crisply.
+    final shadowPaint = Paint()
+      ..color = _ringPostRim.withValues(alpha: 0.65)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = ropeWidth * 1.7;
+    canvas.drawRect(outerRect, shadowPaint);
+    canvas.drawRect(middleRect, shadowPaint);
+    canvas.drawRect(innerRect, shadowPaint);
+
+    // Triple Mexican wrestling ring ropes: Green (outer), White (mid), Red (inner)
+    canvas.drawRect(
+      outerRect,
+      Paint()
+        ..color = _ringRopeGreen
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ropeWidth,
+    );
+    canvas.drawRect(
+      middleRect,
+      Paint()
+        ..color = _ringRopeWhite
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ropeWidth,
+    );
+    canvas.drawRect(
+      innerRect,
+      Paint()
+        ..color = _ringRopeRed
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ropeWidth,
+    );
+
+    // 4 circular corner turnbuckle ring posts centered on the middle rope corners
+    final postRadius = (size.width * 0.048).clamp(2.8, 12.5);
+    final postCorners = <Offset>[
+      middleRect.topLeft,
+      middleRect.topRight,
+      middleRect.bottomLeft,
+      middleRect.bottomRight,
+    ];
+    final postFill = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+    final postRim = Paint()
+      ..color = _ringPostRim
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (ropeWidth * 0.75).clamp(1.0, 2.2);
+    final postCenterDot = Paint()
+      ..color = _ringRopeRed
+      ..style = PaintingStyle.fill;
+
+    for (final c in postCorners) {
+      canvas.drawCircle(c, postRadius, postFill);
+      canvas.drawCircle(c, postRadius, postRim);
+      canvas.drawCircle(c, postRadius * 0.36, postCenterDot);
+    }
+  }
+
   @override
   bool shouldRepaint(covariant _CardBorderPainter oldDelegate) =>
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.outerColor != outerColor ||
       oldDelegate.innerColor != innerColor ||
-      oldDelegate.accentColor != accentColor;
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.frameStyle != frameStyle;
 }
 
 class _PlaceholderArtwork extends StatelessWidget {
@@ -441,6 +520,46 @@ class _DeckTokenPainter extends CustomPainter {
         }
         starPath.close();
         canvas.drawPath(starPath, fillPaint);
+
+      case DeckTokenKind.mask:
+        // Stylized Mexican Lucha Libre mask silhouette matching play.js SVG.
+        final maskPath = Path()
+          ..moveTo(12.0, 2.5)
+          ..cubicTo(16.6, 2.5, 19.6, 6.0, 19.4, 11.2)
+          ..cubicTo(19.2, 15.8, 16.5, 21.0, 12.0, 21.2)
+          ..cubicTo(7.5, 21.0, 4.8, 15.8, 4.6, 11.2)
+          ..cubicTo(4.4, 6.0, 7.4, 2.5, 12.0, 2.5)
+          ..close();
+        canvas.drawPath(maskPath, fillPaint);
+
+        // Forehead diamond emblem
+        final crest = Path()
+          ..moveTo(12.0, 4.6)
+          ..lineTo(13.8, 6.8)
+          ..lineTo(12.0, 8.8)
+          ..lineTo(10.2, 6.8)
+          ..close();
+        canvas.drawPath(crest, detailPaint);
+
+        // Winged almond eye cutouts
+        final leftEye = Path()
+          ..moveTo(6.6, 10.6)
+          ..quadraticBezierTo(8.6, 9.3, 10.6, 11.0)
+          ..quadraticBezierTo(8.8, 12.6, 6.6, 10.6)
+          ..close();
+        final rightEye = Path()
+          ..moveTo(17.4, 10.6)
+          ..quadraticBezierTo(15.4, 9.3, 13.4, 11.0)
+          ..quadraticBezierTo(15.2, 12.6, 17.4, 10.6)
+          ..close();
+        canvas.drawPath(leftEye, detailPaint);
+        canvas.drawPath(rightEye, detailPaint);
+
+        // Open mouth oval cutout
+        canvas.drawOval(
+          Rect.fromCenter(center: const Offset(12.0, 16.5), width: 5.2, height: 3.0),
+          detailPaint,
+        );
 
       case DeckTokenKind.coin:
         // Stepped 8-bit arcade gold coin silhouette matching play.js SVG.

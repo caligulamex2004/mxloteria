@@ -9,13 +9,31 @@ enum DeckTokenKind {
   /// Five-petal cempasúchil marigold for the Día de Muertos deck.
   marigold('marigold'),
 
-  /// Five-point championship star for the Lucha Libre deck.
+  /// Five-point championship star emblem.
   star('star'),
+
+  /// Stylized Mexican Lucha Libre mask for the Lucha Libre deck.
+  mask('mask'),
 
   /// Crisp 8-bit pixel-art gold coin for the Retro 8-Bit deck.
   coin('coin');
 
   const DeckTokenKind(this.wireId);
+
+  final String wireId;
+}
+
+/// Perimeter frame geometry shared across Flutter, Big Screen, Guest `/play`,
+/// and Printable Tablas PDF.
+enum CardFrameStyle {
+  /// Traditional double-line Lotería border with 4 corner diamonds.
+  classicDouble('classic'),
+
+  /// Lucha Libre wrestling ring: triple green/white/red ropes + 4 circular
+  /// turnbuckle corner posts.
+  luchaRing('lucha_ring');
+
+  const CardFrameStyle(this.wireId);
 
   final String wireId;
 }
@@ -34,6 +52,7 @@ class DeckThemeStyle {
   final Color tokenIconColor;
   final IconData tokenIcon;
   final DeckTokenKind tokenKind;
+  final CardFrameStyle frameStyle;
   final String fontFamily;
 
   const DeckThemeStyle({
@@ -50,6 +69,7 @@ class DeckThemeStyle {
     required this.tokenIconColor,
     required this.tokenIcon,
     this.tokenKind = DeckTokenKind.bean,
+    this.frameStyle = CardFrameStyle.classicDouble,
     this.fontFamily = 'serif',
   });
 
@@ -89,12 +109,13 @@ class DeckThemeStyle {
     fontFamily: 'serif',
   );
 
-  /// Example future theme: Bold arena colors
+  /// Vibrant peacock-colorful Chibi Lucha Libre arena palette + triple
+  /// green-white-red ring ropes, circular turnbuckle posts, and Lucha Mask token
   static const DeckThemeStyle luchaLibre = DeckThemeStyle(
-    backgroundColor: Color(0xFF0D1B4C), // Arena royal blue
+    backgroundColor: Color(0xFF0D1B4C), // Deep arena royal navy
     outerBorderColor: Color(0xFFE63946), // Crimson mask red
     innerBorderColor: Color(0xFFFFD166), // Championship gold
-    cornerAccentColor: Color(0xFFFFD166),
+    cornerAccentColor: Color(0xFFFFD166), // Circular gold ring posts
     badgeBackgroundColor: Color(0xFFE63946),
     badgeTextColor: Color(0xFFFFFFFF),
     bannerBackgroundColor: Color(0xFFFFD166),
@@ -102,8 +123,9 @@ class DeckThemeStyle {
     tokenColor: Color(0xFFE63946),
     tokenBorderColor: Color(0xFFFFD166),
     tokenIconColor: Color(0xFFFFD166),
-    tokenIcon: Icons.star,
-    tokenKind: DeckTokenKind.star,
+    tokenIcon: Icons.masks,
+    tokenKind: DeckTokenKind.mask,
+    frameStyle: CardFrameStyle.luchaRing,
     fontFamily: 'sans-serif-condensed',
   );
 

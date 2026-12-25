@@ -82,6 +82,8 @@ flutter:
     - assets/audio/dia_de_muertos_dichos/
     - assets/audio/retro_8bit_names/
     - assets/audio/retro_8bit_dichos/
+    - assets/audio/lucha_libre_names/
+    - assets/audio/lucha_libre_dichos/
     - assets/tv_receiver/
 
 flutter_launcher_icons:

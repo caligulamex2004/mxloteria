@@ -116,7 +116,7 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                           ),
                           SizedBox(width: 2),
                           Text(
-                            'RAPID',
+                            '¡PILAS!',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
@@ -163,6 +163,9 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                         : () => showCalledHistorySheet(
                               context,
                               drawnCards: controller.drawnCards,
+                              themeStyle: controller.deckStyle,
+                              fallbackImagePathForCard:
+                                  controller.fallbackImagePathForCard,
                             ),
                     icon: const Icon(Icons.history),
                   ),
@@ -321,7 +324,7 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                               controller.isAutoPlaying
                                   ? 'Pause'
                                   : isRapidFire
-                                      ? 'Play (Rapid)'
+                                      ? 'Play (¡Pilas!)'
                                       : 'Auto Play',
                             ),
                           ),

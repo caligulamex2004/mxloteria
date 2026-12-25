@@ -63,6 +63,7 @@ class DeckCatalog {
       themeId: DeckThemeId.classic,
       subtitle: 'Traditional 19th-century chromolithograph 54-card deck',
       status: DeckReleaseStatus.free,
+      previewCardIds: <int>[1, 25, 48],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.diaDeMuertos,
@@ -74,10 +75,11 @@ class DeckCatalog {
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.luchaLibre,
-      subtitle: 'Bold vintage arena poster art & classic lucha masks',
+      subtitle: 'Peacock-vibrant Chibi luchadores, ring ropes & arena nostalgia',
       status: DeckReleaseStatus.comingSoon,
       entitlementId: 'deck_lucha_libre',
       productId: 'com.bearmoose.mxloteria.deck.lucha_libre',
+      previewCardIds: <int>[12, 41, 50],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.retro8Bit,
@@ -85,6 +87,7 @@ class DeckCatalog {
       status: DeckReleaseStatus.comingSoon,
       entitlementId: 'deck_retro_8bit',
       productId: 'com.bearmoose.mxloteria.deck.retro_8bit',
+      previewCardIds: <int>[1, 42, 48],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.regionalFood,

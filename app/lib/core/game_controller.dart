@@ -1495,6 +1495,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       'tokenBorderColor': _colorToHex(style.tokenBorderColor),
       'tokenIconColor': _colorToHex(style.tokenIconColor),
       'tokenKind': style.tokenKind.wireId,
+      'frameStyle': style.frameStyle.wireId,
     };
   }
 

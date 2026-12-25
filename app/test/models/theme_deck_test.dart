@@ -226,7 +226,15 @@ void main() {
       );
       expect(
         DeckThemeStyle.fromDeckId('lucha_libre').tokenKind,
-        equals(DeckTokenKind.star),
+        equals(DeckTokenKind.mask),
+      );
+      expect(
+        DeckThemeStyle.fromDeckId('lucha_libre').frameStyle,
+        equals(CardFrameStyle.luchaRing),
+      );
+      expect(
+        DeckThemeStyle.fromDeckId('classic').frameStyle,
+        equals(CardFrameStyle.classicDouble),
       );
 
       final retro = DeckThemeStyle.fromDeckId('retro_8bit');
