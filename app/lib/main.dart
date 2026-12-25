@@ -2,15 +2,21 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/core.dart';
+import 'features/caller/called_history_sheet.dart';
+import 'features/caller/griton_fullscreen_page.dart';
 import 'features/caller/griton_page.dart';
+import 'features/caller/tv_cast_sheet.dart';
 import 'features/settings/settings_page.dart';
+import 'features/tabla/print_tablas_sheet.dart';
 import 'features/tabla/tabla_page.dart';
+import 'models/models.dart';
 import 'services/audio_service.dart';
 import 'services/purchase_service.dart';
 import 'services/settings_storage.dart';
 import 'services/tv_cast_server.dart';
 import 'services/wakelock_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/loteria_winner_dialog.dart';
 
 void main() {
   runApp(const LoteriaApp());
@@ -124,74 +130,156 @@ class _LoteriaShellState extends State<LoteriaShell> {
     }
     _isPartyWinnerDialogOpen = true;
     HapticFeedback.mediumImpact();
-    showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          key: const Key('party_winner_dialog'),
-          icon: const Icon(
-            Icons.emoji_events,
-            size: 42,
-            color: AppTheme.ochreGold,
-          ),
-          title: const Text('¡Lotería!'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                event.summaryLabel,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-                textAlign: TextAlign.center,
-              ),
-              if (event.winningCardNames.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  event.winningCardNames.join(' • '),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(dialogContext)
-                            .colorScheme
-                            .onSurfaceVariant,
-                      ),
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              key: const Key('party_winner_keep_playing_button'),
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                widget.controller.dismissPartyWinner();
-              },
-              child: const Text('Keep Playing'),
-            ),
-            FilledButton(
-              key: const Key('party_winner_new_round_button'),
-              onPressed: () {
-                HapticFeedback.mediumImpact();
-                Navigator.of(dialogContext).pop();
-                widget.controller.reshuffleRound(newTabla: true);
-              },
-              child: const Text('New Round'),
-            ),
-          ],
-        );
-      },
+    final winningCards = event.winningCardIds
+        .map(widget.controller.deck.cardById)
+        .whereType<LoteriaCard>()
+        .toList(growable: false);
+
+    showLoteriaWinnerDialog(
+      context,
+      dialogKey: const Key('party_winner_dialog'),
+      summaryLabel: event.summaryLabel,
+      winningCards: winningCards,
+      fallbackCardNames: event.winningCardNames,
+      deckStyle: widget.controller.deckStyle,
+      fallbackImagePathForCard: widget.controller.fallbackImagePathForCard,
+      newRoundLabel: 'New Round',
+      keepPlayingKey: const Key('party_winner_keep_playing_button'),
+      newRoundKey: const Key('party_winner_new_round_button'),
+      onKeepPlaying: widget.controller.dismissPartyWinner,
+      onNewRound: () => widget.controller.reshuffleRound(newTabla: true),
     ).whenComplete(() {
       _isPartyWinnerDialogOpen = false;
       widget.controller.dismissPartyWinner();
     });
   }
 
+  Future<void> _handleGritonReshuffle() async {
+    if (!widget.controller.isRoundInProgress) {
+      HapticFeedback.selectionClick();
+      widget.controller.reshuffleRound();
+      return;
+    }
+    final confirmed = await confirmReshuffleDialog(context);
+    if (confirmed && mounted) {
+      HapticFeedback.mediumImpact();
+      widget.controller.reshuffleRound();
+    }
+  }
+
+  void _openGritonFullscreen() {
+    HapticFeedback.selectionClick();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            GritonFullscreenPage(controller: widget.controller),
+      ),
+    );
+  }
+
   String get _appBarTitle =>
       _selectedTabIndex == 2 ? 'Settings' : 'Lotería Mexicana';
+
+  List<Widget> _buildAppBarActions() {
+    if (_selectedTabIndex == 0) {
+      return <Widget>[
+        ValueListenableBuilder<TvCastStatus>(
+          valueListenable: widget.controller.tvCastStatus,
+          builder: (BuildContext context, TvCastStatus castStatus, _) {
+            final icon = Icon(
+              castStatus.isRunning
+                  ? Icons.present_to_all
+                  : Icons.present_to_all_outlined,
+              color: castStatus.isRunning ? AppTheme.vermilion : null,
+            );
+            return IconButton(
+              key: const Key('griton_tv_cast_button'),
+              tooltip: castStatus.isRunning
+                  ? 'Big Screen & Party Play Live'
+                  : 'Big Screen & Party Play',
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                showTvCastSheet(context, controller: widget.controller);
+              },
+              icon: castStatus.connectedPlayerCount > 0
+                  ? Badge.count(
+                      count: castStatus.connectedPlayerCount,
+                      backgroundColor: AppTheme.ochreGold,
+                      textColor: AppTheme.deepInk,
+                      child: icon,
+                    )
+                  : icon,
+            );
+          },
+        ),
+        IconButton(
+          key: const Key('griton_fullscreen_button'),
+          tooltip: 'Full Screen',
+          onPressed: _openGritonFullscreen,
+          icon: const Icon(Icons.fullscreen),
+        ),
+        IconButton(
+          key: const Key('griton_reshuffle_button'),
+          tooltip: 'New Round',
+          onPressed: _handleGritonReshuffle,
+          icon: const Icon(Icons.refresh),
+        ),
+      ];
+    }
+
+    if (_selectedTabIndex == 1) {
+      return <Widget>[
+        ListenableBuilder(
+          listenable: widget.controller,
+          builder: (BuildContext context, _) {
+            final count = widget.controller.markedCardIds.length;
+            return Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.linenMat,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppTheme.hairlineBorder),
+                  ),
+                  child: Text(
+                    '$count/${Tabla.cellCount}',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.deepInk,
+                          fontFeatures: AppTheme.tabularFigures,
+                        ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+        IconButton(
+          key: const Key('print_tablas_button'),
+          tooltip: 'Print Tablas',
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            showPrintTablasSheet(context, controller: widget.controller);
+          },
+          icon: const Icon(Icons.print_outlined),
+        ),
+      ];
+    }
+
+    return const <Widget>[];
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(_appBarTitle),
+        actions: _buildAppBarActions(),
       ),
       body: IndexedStack(
         index: _selectedTabIndex,

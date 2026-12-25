@@ -70,23 +70,25 @@ void main() {
       (WidgetTester tester) async {
     await _pumpLoteriaApp(tester);
 
-    // Starts in ready state with 54 remaining.
+    // Starts in ready state with 54 remaining and no redundant Next button.
     expect(find.byKey(const Key('griton_card_back')), findsOneWidget);
+    expect(find.byKey(const Key('griton_next_button')), findsNothing);
     expect(find.text('54 / 54 left'), findsOneWidget);
 
-    // Draw first card via Next button.
-    await tester.tap(find.byKey(const Key('griton_next_button')));
+    // Draw first card by tapping the card back.
+    await tester.tap(find.byKey(const Key('griton_card_back')));
     await tester.pump();
 
     expect(find.byKey(const Key('griton_active_card')), findsOneWidget);
     expect(find.text('53 / 54 left'), findsOneWidget);
     expect(find.byKey(const Key('griton_recent_list')), findsOneWidget);
 
-    // Open Full Screen Gritón and advance another card (warm charcoal spotlight, no frijolito).
+    // Open Full Screen Gritón and advance another card via tap/swipe (warm charcoal spotlight, no Next button).
     await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('fullscreen_next_button')), findsOneWidget);
+    expect(find.byKey(const Key('fullscreen_next_button')), findsNothing);
+    expect(find.byKey(const Key('fullscreen_play_pause_button')), findsOneWidget);
     expect(find.byKey(const Key('fullscreen_frijolito_toggle')), findsNothing);
     expect(find.text('1 / 54 Called'), findsOneWidget);
     final fullscreenScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
@@ -95,8 +97,12 @@ void main() {
       equals(AppTheme.charcoalSpotlight),
     );
 
-    await tester.tap(find.byKey(const Key('fullscreen_next_button')));
-    await tester.pump();
+    await tester.fling(
+      find.byKey(const Key('fullscreen_card_widget')),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('2 / 54 Called'), findsOneWidget);
 
     // Close Full Screen and confirm Reshuffle resets back to 54 / 54.
@@ -172,7 +178,7 @@ void main() {
       await tester.pump();
     }
 
-    // Winning cells are now subtly highlighted and ¡Lotería! succeeds.
+    // Winning cells are now subtly highlighted and ¡Lotería! succeeds with visual winning-card thumbnails.
     expect(
       find.byKey(Key('winning_ring_${topRowIds.first}')),
       findsOneWidget,
@@ -180,6 +186,7 @@ void main() {
     await tester.tap(find.byKey(const Key('claim_loteria_button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('loteria_win_dialog')), findsOneWidget);
+    expect(find.byKey(const Key('winner_cards_thumbnails')), findsOneWidget);
   });
 
   testWidgets('Settings opens Decks and Appearance subpages cleanly', (
@@ -219,24 +226,46 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Open Appearance subpage.
+    // Open Appearance subpage: Papel & Tinta 3-screen showcase + tap-to-preview sheet.
     await tester.tap(find.byKey(const Key('settings_appearance_tile')));
     await tester.pumpAndSettle();
     expect(find.text('Papel & Tinta'), findsOneWidget);
+    expect(find.byKey(const Key('appearance_fan_papel_y_tinta')), findsOneWidget);
+    expect(find.byKey(const Key('appearance_coming_soon_header')), findsOneWidget);
+
+    // Tapping a theme card opens the 3-screen preview sheet (Gritón, Full Screen, Tabla).
+    await tester.tap(find.byKey(const Key('appearance_tile_papel_y_tinta')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('appearance_preview_sheet_papel_y_tinta')),
+      findsOneWidget,
+    );
+    expect(find.text('Gritón'), findsOneWidget);
+    expect(find.text('Full Screen'), findsOneWidget);
+    expect(find.text('Tabla'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('renders all tabs without layout overflow on narrow phone width',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
     await _pumpLoteriaApp(tester);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byKey(const Key('griton_next_button')));
+    await tester.tap(find.byKey(const Key('griton_card_back')));
     await tester.pump();
     expect(tester.takeException(), isNull);
+
+    // Also verify Full Screen has zero overflow at narrow 360px phone width.
+    await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Tabla'));
     await tester.pumpAndSettle();
@@ -322,7 +351,7 @@ void main() {
     await _pumpLoteriaApp(tester);
 
     // Draw a card in normal mode first so Recent strip & Replay button appear.
-    await tester.tap(find.byKey(const Key('griton_next_button')));
+    await tester.tap(find.byKey(const Key('griton_card_back')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('griton_history_button')), findsOneWidget);
     expect(find.byKey(const Key('griton_countdown_bar')), findsOneWidget);
@@ -373,5 +402,74 @@ void main() {
     expect(find.byKey(const Key('griton_countdown_bar')), findsOneWidget);
     expect(find.byKey(const Key('griton_quick_audio_button')), findsOneWidget);
     expect(find.byKey(const Key('griton_quick_speed_button')), findsOneWidget);
+  });
+
+  testWidgets(
+      'Gritón deck switcher opens quick picker & visual Decks showcase, and swipe-left draws next',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    // Swipe left on card back draws card #1.
+    await tester.fling(
+      find.byKey(const Key('griton_card_back')),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('griton_active_card')), findsOneWidget);
+    expect(find.text('53 / 54 left'), findsOneWidget);
+
+    // One-tap Deck Switcher pill opens Quick Deck Picker sheet.
+    await tester.tap(find.byKey(const Key('griton_deck_switcher_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quick_deck_picker_sheet')), findsOneWidget);
+    expect(find.byKey(const Key('quick_deck_option_classic')), findsOneWidget);
+
+    // Browse All Decks navigates to visual 3-card fan Decks showcase.
+    await tester.tap(find.byKey(const Key('quick_deck_browse_all_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('deck_fan_classic')), findsOneWidget);
+    expect(find.byKey(const Key('deck_fan_dia_de_muertos')), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('decks_coming_soon_header')),
+      300,
+    );
+    expect(find.byKey(const Key('decks_coming_soon_header')), findsOneWidget);
+  });
+
+  testWidgets(
+      'Tabla Now Calling opens history and mid-round Shuffle asks for confirmation',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+
+    // Draw one card from the Now Calling bar.
+    await tester.tap(find.byKey(const Key('tabla_next_card_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tabla_now_calling_thumb')), findsOneWidget);
+
+    // Tapping the Now Calling bar opens Called Cards history.
+    await tester.tap(find.byKey(const Key('tabla_now_calling_history_tap')));
+    await tester.pumpAndSettle();
+    expect(find.text('Called Cards (1)'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Tapping Shuffle mid-round shows confirmation dialog before replacing the board.
+    await tester.tap(find.byKey(const Key('shuffle_tabla_button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('confirm_shuffle_tabla_dialog')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('confirm_shuffle_tabla_button')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('confirm_shuffle_tabla_dialog')),
+      findsNothing,
+    );
   });
 }

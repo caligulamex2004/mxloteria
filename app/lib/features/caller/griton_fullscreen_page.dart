@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
+import '../../models/game_settings.dart';
 import '../../services/tv_cast_server.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
@@ -134,6 +135,12 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                 ValueListenableBuilder<TvCastStatus>(
                   valueListenable: controller.tvCastStatus,
                   builder: (BuildContext context, TvCastStatus castStatus, _) {
+                    final icon = Icon(
+                      castStatus.isRunning
+                          ? Icons.present_to_all
+                          : Icons.present_to_all_outlined,
+                      color: castStatus.isRunning ? AppTheme.vermilion : null,
+                    );
                     return IconButton(
                       key: const Key('fullscreen_tv_cast_button'),
                       tooltip: castStatus.isRunning
@@ -143,14 +150,14 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                         HapticFeedback.selectionClick();
                         showTvCastSheet(context, controller: controller);
                       },
-                      icon: Icon(
-                        castStatus.isRunning
-                            ? Icons.present_to_all
-                            : Icons.present_to_all_outlined,
-                        color: castStatus.isRunning
-                            ? AppTheme.vermilion
-                            : null,
-                      ),
+                      icon: castStatus.connectedPlayerCount > 0
+                          ? Badge.count(
+                              count: castStatus.connectedPlayerCount,
+                              backgroundColor: AppTheme.ochreGold,
+                              textColor: AppTheme.deepInk,
+                              child: icon,
+                            )
+                          : icon,
                     );
                   },
                 ),
@@ -179,179 +186,247 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
             ),
             body: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Maximized spotlight card stage: tap or swipe-left to draw
                     Expanded(
-                      child: Center(
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder:
-                              (Widget child, Animation<double> animation) {
-                            final slide = Tween<Offset>(
-                              begin: const Offset(0, 0.035),
-                              end: Offset.zero,
-                            ).animate(animation);
-                            return FadeTransition(
-                              opacity: animation,
-                              child: SlideTransition(
-                                position: slide,
-                                child: child,
-                              ),
-                            );
-                          },
-                          child: card == null
-                              ? GritonCardBack(
-                                  key: const Key('fullscreen_card_back'),
-                                  deckName: controller.deck.name,
-                                  deckStyle: controller.deckStyle,
-                                  totalCards: controller.totalCards,
-                                  onTap: controller.hasNextCard
-                                      ? _drawWithHaptics
-                                      : null,
-                                )
-                              : KeyedSubtree(
-                                  key: ValueKey<int>(card.id),
-                                  child: LoteriaCardWidget(
-                                    key: const Key('fullscreen_card_widget'),
-                                    cardNumber: card.id,
-                                    title: card.name,
-                                    imagePath: card.imagePath,
-                                    fallbackImagePath: controller
-                                        .fallbackImagePathForCard(card.id),
-                                    themeStyle: controller.deckStyle,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.translucent,
+                        onHorizontalDragEnd: (DragEndDetails details) {
+                          if ((details.primaryVelocity ?? 0) < -250 &&
+                              controller.hasNextCard) {
+                            _drawWithHaptics();
+                          }
+                        },
+                        child: Center(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            transitionBuilder:
+                                (Widget child, Animation<double> animation) {
+                              final slide = Tween<Offset>(
+                                begin: const Offset(0, 0.035),
+                                end: Offset.zero,
+                              ).animate(animation);
+                              return FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: slide,
+                                  child: child,
+                                ),
+                              );
+                            },
+                            child: card == null
+                                ? GritonCardBack(
+                                    key: const Key('fullscreen_card_back'),
+                                    deckName: controller.deck.name,
+                                    deckStyle: controller.deckStyle,
+                                    totalCards: controller.totalCards,
                                     onTap: controller.hasNextCard
                                         ? _drawWithHaptics
                                         : null,
+                                  )
+                                : KeyedSubtree(
+                                    key: ValueKey<int>(card.id),
+                                    child: LoteriaCardWidget(
+                                      key: const Key('fullscreen_card_widget'),
+                                      cardNumber: card.id,
+                                      title: card.name,
+                                      imagePath: card.imagePath,
+                                      fallbackImagePath: controller
+                                          .fallbackImagePathForCard(card.id),
+                                      themeStyle: controller.deckStyle,
+                                      onTap: controller.hasNextCard
+                                          ? _drawWithHaptics
+                                          : null,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    if (isRapidFire)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: controller.isAutoPlaying
-                            ? const LinearProgressIndicator(
-                                minHeight: 3.5,
-                                backgroundColor: AppTheme.charcoalSurface,
-                                color: AppTheme.vermilion,
-                              )
-                            : Container(
-                                height: 3.5,
-                                color: AppTheme.vermilion.withValues(alpha: 0.25),
-                              ),
-                      )
-                    else
-                      ValueListenableBuilder<double>(
-                        valueListenable: controller.autoDrawProgress,
-                        builder: (BuildContext context, double progress, _) {
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: controller.isAutoPlaying ? progress : 0.0,
-                              minHeight: 3.5,
-                              backgroundColor: AppTheme.charcoalSurface,
-                              color: AppTheme.vermilion,
-                            ),
-                          );
-                        },
-                      ),
                     const SizedBox(height: 12),
-                    if (card != null) ...[
-                      Text(
-                        '#$paddedId — ${card.name}',
-                        textAlign: TextAlign.center,
-                        style: AppTheme.displaySerif(
-                          context,
-                          fontSize: 22,
-                          color: AppTheme.alabasterCanvas,
+                    // Sleek floating dark-glass theater dock
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: AppTheme.charcoalSurface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppTheme.alabasterCanvas.withValues(alpha: 0.12),
                         ),
                       ),
-                      if (!isRapidFire) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          card.dicho,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontStyle: FontStyle.italic,
-                                    color: AppTheme.charcoalMutedText,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isRapidFire)
+                            SizedBox(
+                              height: 3.5,
+                              child: controller.isAutoPlaying
+                                  ? const LinearProgressIndicator(
+                                      minHeight: 3.5,
+                                      backgroundColor: AppTheme.charcoalSurface,
+                                      color: AppTheme.vermilion,
+                                    )
+                                  : ColoredBox(
+                                      color: AppTheme.vermilion
+                                          .withValues(alpha: 0.25),
+                                    ),
+                            )
+                          else
+                            ValueListenableBuilder<double>(
+                              valueListenable: controller.autoDrawProgress,
+                              builder:
+                                  (BuildContext context, double progress, _) {
+                                return LinearProgressIndicator(
+                                  value:
+                                      controller.isAutoPlaying ? progress : 0.0,
+                                  minHeight: 3.5,
+                                  backgroundColor: AppTheme.charcoalSpotlight,
+                                  color: AppTheme.vermilion,
+                                );
+                              },
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 12, 11),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        card != null
+                                            ? '#$paddedId — ${card.name}'
+                                            : controller.isAutoPlaying
+                                                ? '¡Corre y se va corriendo!'
+                                                : 'Ready to Call',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTheme.displaySerif(
+                                          context,
+                                          fontSize: 20,
+                                          color: AppTheme.alabasterCanvas,
+                                        ),
+                                      ),
+                                    ),
+                                    if (card != null &&
+                                        !isRapidFire &&
+                                        controller.effectiveAudioMode !=
+                                            AudioMode.mute) ...[
+                                      const SizedBox(width: 2),
+                                      IconButton(
+                                        key: const Key(
+                                          'fullscreen_replay_audio_button',
+                                        ),
+                                        tooltip: 'Replay Call',
+                                        padding: EdgeInsets.zero,
+                                        constraints:
+                                            const BoxConstraints.tightFor(
+                                          width: 36,
+                                          height: 36,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        color: AppTheme.alabasterCanvas,
+                                        onPressed: () {
+                                          HapticFeedback.selectionClick();
+                                          controller.replayCurrentCardAudio();
+                                        },
+                                        icon: const Icon(
+                                          Icons.volume_up_outlined,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(width: 6),
+                                    FilledButton.icon(
+                                      key: const Key(
+                                        'fullscreen_play_pause_button',
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        minimumSize: const Size(0, 40),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                        ),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        visualDensity: VisualDensity.compact,
+                                        backgroundColor:
+                                            controller.isAutoPlaying
+                                                ? AppTheme.charcoalSpotlight
+                                                : AppTheme.vermilion,
+                                        foregroundColor: AppTheme.paperWhite,
+                                        side: controller.isAutoPlaying
+                                            ? BorderSide(
+                                                color: AppTheme.alabasterCanvas
+                                                    .withValues(alpha: 0.24),
+                                              )
+                                            : BorderSide.none,
+                                      ),
+                                      onPressed: controller.isDeckExhausted
+                                          ? () => _handleReshuffle(context)
+                                          : _toggleAutoPlayWithHaptics,
+                                      icon: Icon(
+                                        controller.isDeckExhausted
+                                            ? Icons.refresh
+                                            : controller.isAutoPlaying
+                                                ? Icons.pause
+                                                : Icons.play_arrow,
+                                        size: 19,
+                                      ),
+                                      label: Text(
+                                        controller.isDeckExhausted
+                                            ? 'New Round'
+                                            : controller.isAutoPlaying
+                                                ? 'Pause'
+                                                : isRapidFire
+                                                    ? 'Play (¡Pilas!)'
+                                                    : 'Auto Play',
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (card != null && !isRapidFire) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    card.dicho,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          fontStyle: FontStyle.italic,
+                                          color: AppTheme.charcoalMutedText,
+                                        ),
                                   ),
-                        ),
-                      ],
-                    ] else
-                      Text(
-                        controller.isAutoPlaying
-                            ? '¡Corre y se va corriendo!'
-                            : 'Ready to call (${controller.remainingCount} remaining)',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: controller.isAutoPlaying
-                                  ? AppTheme.alabasterCanvas
-                                  : AppTheme.charcoalMutedText,
+                                ] else if (card == null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    controller.isAutoPlaying
+                                        ? 'Starting the round…'
+                                        : 'Tap or swipe card to draw (${controller.remainingCount} left)',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: AppTheme.charcoalMutedText,
+                                        ),
+                                  ),
+                                ],
+                              ],
                             ),
+                          ),
+                        ],
                       ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const Key('fullscreen_play_pause_button'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppTheme.charcoalSurface,
-                              foregroundColor: AppTheme.alabasterCanvas,
-                              side: BorderSide(
-                                color: AppTheme.alabasterCanvas
-                                    .withValues(alpha: 0.14),
-                              ),
-                            ),
-                            onPressed: controller.isDeckExhausted
-                                ? null
-                                : _toggleAutoPlayWithHaptics,
-                            icon: Icon(
-                              controller.isAutoPlaying
-                                  ? Icons.pause
-                                  : Icons.play_arrow,
-                            ),
-                            label: Text(
-                              controller.isAutoPlaying
-                                  ? 'Pause'
-                                  : isRapidFire
-                                      ? 'Play (¡Pilas!)'
-                                      : 'Auto Play',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: FilledButton.icon(
-                            key: const Key('fullscreen_next_button'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppTheme.vermilion,
-                              foregroundColor: AppTheme.paperWhite,
-                            ),
-                            onPressed: controller.hasNextCard
-                                ? _drawWithHaptics
-                                : () => _handleReshuffle(context),
-                            icon: Icon(
-                              controller.hasNextCard
-                                  ? Icons.skip_next
-                                  : Icons.refresh,
-                            ),
-                            label: Text(
-                              controller.hasNextCard ? 'Next' : 'New Round',
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),

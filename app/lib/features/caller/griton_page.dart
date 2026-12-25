@@ -3,13 +3,11 @@ import 'package:flutter/services.dart';
 
 import '../../core/game_controller.dart';
 import '../../models/models.dart';
-import '../../services/tv_cast_server.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
+import '../themes/quick_deck_picker_sheet.dart';
 import 'called_history_sheet.dart';
 import 'griton_card_back.dart';
-import 'griton_fullscreen_page.dart';
-import 'tv_cast_sheet.dart';
 
 /// Main **Gritón** (caller) tab with manual draw, Play/Pause auto-draw timer,
 /// subtle 220ms card transitions, haptics, recent cards strip, and full-screen
@@ -52,16 +50,6 @@ class GritonPage extends StatelessWidget {
     }
   }
 
-  void _openFullscreen(BuildContext context) {
-    HapticFeedback.selectionClick();
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (BuildContext context) =>
-            GritonFullscreenPage(controller: controller),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -73,346 +61,403 @@ class GritonPage extends StatelessWidget {
         final recentCards = controller.drawnCards.reversed.toList();
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Compact status header row
+              // Slim interactive Deck Switcher pill + remaining counter
               Row(
                 children: [
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(
-                      '${controller.remainingCount} / ${controller.totalCards} left',
-                      style: const TextStyle(
-                        fontFeatures: AppTheme.tabularFigures,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        visualDensity: VisualDensity.compact,
-                        label: Text(
-                          controller.activeDeckTheme.displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  Flexible(
+                    child: Material(
+                      color: AppTheme.paperWhite,
+                      borderRadius: BorderRadius.circular(999),
+                      child: InkWell(
+                        key: const Key('griton_deck_switcher_button'),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          showQuickDeckPickerSheet(
+                            context,
+                            controller: controller,
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 11,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: AppTheme.hairlineBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: controller.deckStyle.outerBorderColor,
+                                  border: Border.all(
+                                    color: controller.deckStyle.cornerAccentColor,
+                                    width: 1.4,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 7),
+                              Flexible(
+                                child: Text(
+                                  controller.activeDeckTheme.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.deepInk,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 16,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                  ValueListenableBuilder<TvCastStatus>(
-                    valueListenable: controller.tvCastStatus,
-                    builder: (BuildContext context, TvCastStatus castStatus, _) {
-                      final icon = Icon(
-                        castStatus.isRunning
-                            ? Icons.present_to_all
-                            : Icons.present_to_all_outlined,
-                        color: castStatus.isRunning ? AppTheme.vermilion : null,
-                      );
-                      return IconButton(
-                        key: const Key('griton_tv_cast_button'),
-                        tooltip: castStatus.isRunning
-                            ? 'Big Screen & Party Play Live'
-                            : 'Big Screen & Party Play',
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          showTvCastSheet(context, controller: controller);
-                        },
-                        icon: castStatus.connectedPlayerCount > 0
-                            ? Badge.count(
-                                count: castStatus.connectedPlayerCount,
-                                backgroundColor: AppTheme.ochreGold,
-                                textColor: AppTheme.deepInk,
-                                child: icon,
-                              )
-                            : icon,
-                      );
-                    },
-                  ),
-                  IconButton(
-                    key: const Key('griton_fullscreen_button'),
-                    tooltip: 'Full Screen',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _openFullscreen(context),
-                    icon: const Icon(Icons.fullscreen),
-                  ),
-                  IconButton(
-                    key: const Key('griton_reshuffle_button'),
-                    tooltip: 'New Round',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () => _handleReshuffle(context),
-                    icon: const Icon(Icons.refresh),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.linenMat.withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppTheme.hairlineBorder),
+                    ),
+                    child: Text(
+                      '${controller.remainingCount} / ${controller.totalCards} left',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.deepInk,
+                            fontFeatures: AppTheme.tabularFigures,
+                          ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              // Main spotlight card area with subtle 220ms draw transition
+              const SizedBox(height: 8),
+              // Main spotlight card area with tap or swipe-left to draw next
               Expanded(
-                child: Center(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    transitionBuilder:
-                        (Widget child, Animation<double> animation) {
-                      final slide = Tween<Offset>(
-                        begin: const Offset(0, 0.035),
-                        end: Offset.zero,
-                      ).animate(animation);
-                      return FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(position: slide, child: child),
-                      );
-                    },
-                    child: card == null
-                        ? GritonCardBack(
-                            key: const Key('griton_card_back'),
-                            deckName: controller.deck.name,
-                            deckStyle: controller.deckStyle,
-                            totalCards: controller.totalCards,
-                            onTap: controller.hasNextCard
-                                ? _drawWithHaptics
-                                : null,
-                          )
-                        : Container(
-                            key: ValueKey<int>(card.id),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.deepInk
-                                      .withValues(alpha: 0.14),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            child: LoteriaCardWidget(
-                              key: const Key('griton_active_card'),
-                              cardNumber: card.id,
-                              title: card.name,
-                              imagePath: card.imagePath,
-                              fallbackImagePath:
-                                  controller.fallbackImagePathForCard(card.id),
-                              themeStyle: controller.deckStyle,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (DragEndDetails details) {
+                    if ((details.primaryVelocity ?? 0) < -250 &&
+                        controller.hasNextCard) {
+                      _drawWithHaptics();
+                    }
+                  },
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder:
+                          (Widget child, Animation<double> animation) {
+                        final slide = Tween<Offset>(
+                          begin: const Offset(0, 0.035),
+                          end: Offset.zero,
+                        ).animate(animation);
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(position: slide, child: child),
+                        );
+                      },
+                      child: card == null
+                          ? GritonCardBack(
+                              key: const Key('griton_card_back'),
+                              deckName: controller.deck.name,
+                              deckStyle: controller.deckStyle,
+                              totalCards: controller.totalCards,
                               onTap: controller.hasNextCard
                                   ? _drawWithHaptics
                                   : null,
-                            ),
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Auto-draw countdown progress bar (hidden in Rapid Fire: no timer)
-              if (isRapidFire)
-                _RapidFirePulseBar(isAutoPlaying: controller.isAutoPlaying)
-              else
-                ValueListenableBuilder<double>(
-                  valueListenable: controller.autoDrawProgress,
-                  builder: (BuildContext context, double progress, _) {
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        key: const Key('griton_countdown_bar'),
-                        value: controller.isAutoPlaying ? progress : 0.0,
-                        minHeight: 3.5,
-                        backgroundColor: AppTheme.linenMat,
-                        color: AppTheme.vermilion,
-                      ),
-                    );
-                  },
-                ),
-              const SizedBox(height: 10),
-              // Card caption + controls card
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (card != null) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '#${card.id.toString().padLeft(2, '0')} — ${card.name}',
-                                style: AppTheme.displaySerif(
-                                  context,
-                                  fontSize: 19,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (!isRapidFire &&
-                                controller.effectiveAudioMode != AudioMode.mute)
-                              IconButton(
-                                key: const Key('griton_replay_audio_button'),
-                                tooltip: 'Replay Call',
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  controller.replayCurrentCardAudio();
-                                },
-                                icon: const Icon(
-                                  Icons.volume_up_outlined,
-                                  size: 20,
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (!isRapidFire) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            card.dicho,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  fontStyle: FontStyle.italic,
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ] else ...[
-                        Text(
-                          controller.isAutoPlaying
-                              ? '¡Corre y se va corriendo!'
-                              : 'Ready to Call',
-                          style: AppTheme.displaySerif(
-                            context,
-                            fontSize: 19,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          controller.isAutoPlaying
-                              ? 'Starting the round…'
-                              : isRapidFire
-                                  ? '¡Ponte las pilas! Names only, back-to-back, no history.'
-                                  : 'Tap Next or Play to draw the first card.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _RapidFirePill(
-                            isActive: isRapidFire,
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              controller.toggleRapidFire();
-                            },
-                          ),
-                          if (isRapidFire)
-                            Container(
-                              key: const Key('griton_rapid_fire_summary'),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppTheme.linenMat.withValues(alpha: 0.7),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: AppTheme.hairlineBorder,
-                                ),
-                              ),
-                              child: Text(
-                                'Name Only • No Timer',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
                             )
-                          else ...[
-                            _QuickAudioModePill(
-                              audioMode: controller.settings.audioMode,
-                              onSelected: (AudioMode mode) {
-                                HapticFeedback.selectionClick();
-                                controller.setAudioMode(mode);
-                              },
-                            ),
-                            _QuickSpeedPill(
-                              currentInterval: controller.settings.drawInterval,
-                              options: _quickSpeedOptions,
-                              onSelected: (Duration interval) {
-                                HapticFeedback.selectionClick();
-                                controller.setDrawInterval(interval);
-                              },
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.tonalIcon(
-                              key: const Key('griton_play_pause_button'),
-                              onPressed: controller.isDeckExhausted
-                                  ? null
-                                  : _toggleAutoPlayWithHaptics,
-                              icon: Icon(
-                                controller.isAutoPlaying
-                                    ? Icons.pause
-                                    : Icons.play_arrow,
-                                size: 20,
+                          : Container(
+                              key: ValueKey<int>(card.id),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppTheme.deepInk
+                                        .withValues(alpha: 0.14),
+                                    blurRadius: 24,
+                                    offset: const Offset(0, 10),
+                                  ),
+                                ],
                               ),
-                              label: Text(
-                                controller.isAutoPlaying
-                                    ? 'Pause'
-                                    : isRapidFire
-                                        ? 'Play (¡Pilas!)'
-                                        : 'Play (${controller.settings.drawInterval.inSeconds}s)',
-                                style: const TextStyle(
-                                  fontFeatures: AppTheme.tabularFigures,
-                                ),
+                              child: LoteriaCardWidget(
+                                key: const Key('griton_active_card'),
+                                cardNumber: card.id,
+                                title: card.name,
+                                imagePath: card.imagePath,
+                                fallbackImagePath: controller
+                                    .fallbackImagePathForCard(card.id),
+                                themeStyle: controller.deckStyle,
+                                onTap: controller.hasNextCard
+                                    ? _drawWithHaptics
+                                    : null,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton.icon(
-                              key: const Key('griton_next_button'),
-                              onPressed: controller.hasNextCard
-                                  ? _drawWithHaptics
-                                  : () => _handleReshuffle(context),
-                              icon: Icon(
-                                controller.hasNextCard
-                                    ? Icons.skip_next
-                                    : Icons.refresh,
-                                size: 20,
-                              ),
-                              label: Text(
-                                controller.hasNextCard ? 'Next' : 'New Round',
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
+              // Compact unified caption, primary Play/Pause & quick-settings dock
+              Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Auto-draw countdown progress bar flush along dock top edge
+                    if (isRapidFire)
+                      _RapidFirePulseBar(
+                        isAutoPlaying: controller.isAutoPlaying,
+                      )
+                    else
+                      ValueListenableBuilder<double>(
+                        valueListenable: controller.autoDrawProgress,
+                        builder: (BuildContext context, double progress, _) {
+                          return LinearProgressIndicator(
+                            key: const Key('griton_countdown_bar'),
+                            value: controller.isAutoPlaying ? progress : 0.0,
+                            minHeight: 3.5,
+                            backgroundColor: AppTheme.linenMat,
+                            color: AppTheme.vermilion,
+                          );
+                        },
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  card != null
+                                      ? '#${card.id.toString().padLeft(2, '0')} — ${card.name}'
+                                      : controller.isAutoPlaying
+                                          ? '¡Corre y se va corriendo!'
+                                          : 'Ready to Call',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.displaySerif(
+                                    context,
+                                    fontSize: 18,
+                                  ),
+                                ),
+                              ),
+                              if (card != null &&
+                                  !isRapidFire &&
+                                  controller.effectiveAudioMode !=
+                                      AudioMode.mute) ...[
+                                const SizedBox(width: 2),
+                                IconButton(
+                                  key: const Key('griton_replay_audio_button'),
+                                  tooltip: 'Replay Call',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints.tightFor(
+                                    width: 34,
+                                    height: 34,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    controller.replayCurrentCardAudio();
+                                  },
+                                  icon: const Icon(
+                                    Icons.volume_up_outlined,
+                                    size: 19,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 6),
+                              if (controller.isDeckExhausted)
+                                FilledButton.icon(
+                                  key: const Key('griton_play_pause_button'),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: () => _handleReshuffle(context),
+                                  icon: const Icon(Icons.refresh, size: 18),
+                                  label: const Text('New Round'),
+                                )
+                              else if (controller.isAutoPlaying)
+                                FilledButton.tonalIcon(
+                                  key: const Key('griton_play_pause_button'),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: _toggleAutoPlayWithHaptics,
+                                  icon: const Icon(Icons.pause, size: 18),
+                                  label: const Text('Pause'),
+                                )
+                              else
+                                FilledButton.icon(
+                                  key: const Key('griton_play_pause_button'),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 38),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  onPressed: _toggleAutoPlayWithHaptics,
+                                  icon: const Icon(Icons.play_arrow, size: 18),
+                                  label: Text(
+                                    isRapidFire
+                                        ? 'Play (¡Pilas!)'
+                                        : 'Play (${controller.settings.drawInterval.inSeconds}s)',
+                                    style: const TextStyle(
+                                      fontFeatures: AppTheme.tabularFigures,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (card != null && !isRapidFire) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              card.dicho,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    fontStyle: FontStyle.italic,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ] else if (card == null) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              controller.isAutoPlaying
+                                  ? 'Starting the round…'
+                                  : isRapidFire
+                                      ? '¡Ponte las pilas! Names only, back-to-back, no history.'
+                                      : 'Tap or swipe the card to draw, or press Play.',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                          const SizedBox(height: 8),
+                          const Divider(
+                            height: 1,
+                            color: AppTheme.hairlineBorder,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _RapidFirePill(
+                                isActive: isRapidFire,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  controller.toggleRapidFire();
+                                },
+                              ),
+                              if (isRapidFire)
+                                Container(
+                                  key: const Key('griton_rapid_fire_summary'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppTheme.linenMat.withValues(alpha: 0.7),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: AppTheme.hairlineBorder,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Name Only • No Timer',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                  ),
+                                )
+                              else ...[
+                                _QuickAudioModePill(
+                                  audioMode: controller.settings.audioMode,
+                                  onSelected: (AudioMode mode) {
+                                    HapticFeedback.selectionClick();
+                                    controller.setAudioMode(mode);
+                                  },
+                                ),
+                                _QuickSpeedPill(
+                                  currentInterval:
+                                      controller.settings.drawInterval,
+                                  options: _quickSpeedOptions,
+                                  onSelected: (Duration interval) {
+                                    HapticFeedback.selectionClick();
+                                    controller.setDrawInterval(interval);
+                                  },
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
               // Recent called cards strip (hidden in Rapid Fire mode)
               if (isRapidFire)
                 SizedBox(
@@ -612,17 +657,16 @@ class _RapidFirePulseBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    return SizedBox(
       key: const Key('griton_rapid_fire_bar'),
-      borderRadius: BorderRadius.circular(4),
+      height: 3.5,
       child: isAutoPlaying
           ? const LinearProgressIndicator(
               minHeight: 3.5,
               backgroundColor: AppTheme.linenMat,
               color: AppTheme.vermilion,
             )
-          : Container(
-              height: 3.5,
+          : ColoredBox(
               color: AppTheme.vermilion.withValues(alpha: 0.25),
             ),
     );

@@ -84,7 +84,7 @@ class SettingsPage extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (BuildContext context) =>
-                              const AppearancePage(),
+                              AppearancePage(controller: controller),
                         ),
                       );
                     },
