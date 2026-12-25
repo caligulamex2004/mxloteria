@@ -105,7 +105,7 @@ class LoteriaCardWidget extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.all(frameInset),
                       child: CustomPaint(
-                        painter: _CardBorderPainter(
+                        painter: CardBorderPainter(
                           outerColor: themeStyle.outerBorderColor,
                           innerColor: themeStyle.innerBorderColor,
                           accentColor: themeStyle.cornerAccentColor,
@@ -235,14 +235,17 @@ class LoteriaCardWidget extends StatelessWidget {
   }
 }
 
-class _CardBorderPainter extends CustomPainter {
+/// Paints either the traditional double-line Lotería border with 4 corner
+/// diamonds or the Lucha Libre triple green-white-red ring ropes + 4 circular
+/// gold turnbuckle posts. Shared by [LoteriaCardWidget] and `GritonCardBack`.
+class CardBorderPainter extends CustomPainter {
   final Color outerColor;
   final Color innerColor;
   final Color accentColor;
   final double strokeWidth;
   final CardFrameStyle frameStyle;
 
-  _CardBorderPainter({
+  CardBorderPainter({
     required this.outerColor,
     required this.innerColor,
     required this.accentColor,
@@ -369,7 +372,7 @@ class _CardBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CardBorderPainter oldDelegate) =>
+  bool shouldRepaint(covariant CardBorderPainter oldDelegate) =>
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.outerColor != outerColor ||
       oldDelegate.innerColor != innerColor ||

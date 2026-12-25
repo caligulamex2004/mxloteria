@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -259,6 +261,12 @@ class DecksPage extends StatelessWidget {
         final ownsAllPremium = DeckCatalog.entries
             .where((DeckCatalogEntry e) => !e.isFree)
             .every((DeckCatalogEntry e) => controller.isDeckOwned(e.themeId));
+        final featuredEntries = DeckCatalog.entries
+            .where((DeckCatalogEntry e) => e.hasArtwork)
+            .toList(growable: false);
+        final upcomingEntries = DeckCatalog.entries
+            .where((DeckCatalogEntry e) => !e.hasArtwork)
+            .toList(growable: false);
 
         return Scaffold(
           appBar: AppBar(
@@ -320,9 +328,9 @@ class DecksPage extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              for (final entry in DeckCatalog.entries) ...[
-                _DeckTile(
+              const SizedBox(height: 14),
+              for (final entry in featuredEntries) ...[
+                _VisualDeckShowcaseCard(
                   entry: entry,
                   isActive: controller.activeDeckTheme == entry.themeId,
                   isOwned: controller.isDeckOwned(entry.themeId),
@@ -333,7 +341,47 @@ class DecksPage extends StatelessWidget {
                   onSelect: () => _handleSelectDeck(context, entry.themeId),
                   onPurchase: () => _handlePurchaseDeck(context, entry),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+              ],
+              if (upcomingEntries.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Padding(
+                  key: const Key('decks_coming_soon_header'),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Coming Soon',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: colorScheme.onSurfaceVariant,
+                              letterSpacing: 0.4,
+                            ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Divider(
+                          color: colorScheme.outlineVariant,
+                          height: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final entry in upcomingEntries) ...[
+                  _CompactUpcomingDeckTile(
+                    entry: entry,
+                    isActive: controller.activeDeckTheme == entry.themeId,
+                    isOwned: controller.isDeckOwned(entry.themeId),
+                    isUnlocked: controller.isDeckUnlocked(entry.themeId),
+                    isBusy: controller.isPurchaseBusy,
+                    storeProduct: controller.storeProductFor(entry.themeId),
+                    onPreview: () => _showDeckPreview(context, entry),
+                    onSelect: () => _handleSelectDeck(context, entry.themeId),
+                    onPurchase: () => _handlePurchaseDeck(context, entry),
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ],
               const SizedBox(height: 8),
               Padding(
@@ -372,8 +420,76 @@ class DecksPage extends StatelessWidget {
   }
 }
 
-class _DeckTile extends StatelessWidget {
-  const _DeckTile({
+String _deckStatusSubtitle({
+  required DeckCatalogEntry entry,
+  required bool isOwned,
+  required bool isUnlocked,
+}) {
+  if (entry.isFree) {
+    return 'Free • ${entry.subtitle}';
+  }
+  if (isOwned) {
+    return 'Owned • ${entry.subtitle}';
+  }
+  if (isUnlocked) {
+    return 'Developer Preview • ${entry.subtitle}';
+  }
+  if (entry.isAvailableForPurchase) {
+    return 'One-time unlock • ${entry.subtitle}';
+  }
+  return 'Coming soon • ${entry.subtitle}';
+}
+
+Widget _buildDeckActionWidget({
+  required BuildContext context,
+  required DeckCatalogEntry entry,
+  required bool isActive,
+  required bool isUnlocked,
+  required bool isBusy,
+  required StoreProductInfo? storeProduct,
+  required VoidCallback onSelect,
+  required VoidCallback onPurchase,
+}) {
+  final deckId = entry.themeId;
+  final colorScheme = Theme.of(context).colorScheme;
+
+  if (isActive) {
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      backgroundColor: colorScheme.primaryContainer,
+      side: BorderSide.none,
+      label: Text(
+        'Active',
+        style: TextStyle(
+          color: colorScheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+  if (isUnlocked) {
+    return OutlinedButton(
+      key: Key('use_deck_${deckId.id}'),
+      onPressed: onSelect,
+      child: const Text('Use'),
+    );
+  }
+  if (entry.isAvailableForPurchase && storeProduct != null) {
+    return FilledButton(
+      key: Key('buy_deck_${deckId.id}'),
+      onPressed: isBusy ? null : onPurchase,
+      child: Text(storeProduct.priceLabel),
+    );
+  }
+  return const Chip(
+    visualDensity: VisualDensity.compact,
+    avatar: Icon(Icons.lock_outline, size: 15),
+    label: Text('Coming Soon'),
+  );
+}
+
+class _VisualDeckShowcaseCard extends StatelessWidget {
+  const _VisualDeckShowcaseCard({
     required this.entry,
     required this.isActive,
     required this.isOwned,
@@ -395,21 +511,277 @@ class _DeckTile extends StatelessWidget {
   final VoidCallback onSelect;
   final VoidCallback onPurchase;
 
-  String get _statusSubtitle {
-    if (entry.isFree) {
-      return 'Free • ${entry.subtitle}';
-    }
-    if (isOwned) {
-      return 'Owned • ${entry.subtitle}';
-    }
-    if (isUnlocked) {
-      return 'Developer Preview • ${entry.subtitle}';
-    }
-    if (entry.isAvailableForPurchase) {
-      return 'One-time unlock • ${entry.subtitle}';
-    }
-    return 'Coming soon • ${entry.subtitle}';
+  @override
+  Widget build(BuildContext context) {
+    final deckId = entry.themeId;
+    final style = DeckThemeStyle.fromDeckId(deckId.id);
+    final colorScheme = Theme.of(context).colorScheme;
+    final isLightDeck = style.backgroundColor.computeLuminance() > 0.5;
+    final stageStart = isLightDeck
+        ? style.backgroundColor
+        : style.backgroundColor;
+    final stageEnd = isLightDeck
+        ? AppTheme.linenMat
+        : Color.lerp(style.backgroundColor, Colors.black, 0.32)!;
+    final previewIds = entry.previewCardIds.length >= 3
+        ? entry.previewCardIds.take(3).toList(growable: false)
+        : const <int>[1, 23, 27];
+
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+          width: isActive ? 2.0 : 1.0,
+        ),
+      ),
+      child: InkWell(
+        key: Key('deck_tile_${deckId.id}'),
+        onTap: onPreview,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Visual 3-card fan artwork banner
+            Container(
+              height: 118,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[stageStart, stageEnd],
+                ),
+                border: Border(
+                  bottom: BorderSide(
+                    color: style.outerBorderColor.withValues(alpha: 0.28),
+                    width: 1,
+                  ),
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: Alignment.center,
+                          radius: 0.85,
+                          colors: <Color>[
+                            style.cornerAccentColor.withValues(alpha: 0.22),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  _MiniCardFan(
+                    key: Key('deck_fan_${deckId.id}'),
+                    deckId: deckId.id,
+                    cardIds: previewIds,
+                    style: style,
+                  ),
+                ],
+              ),
+            ),
+            // Deck metadata & action footer
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 12, 11),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          deckId.displayName,
+                          style: AppTheme.displaySerif(context, fontSize: 18),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _deckStatusSubtitle(
+                            entry: entry,
+                            isOwned: isOwned,
+                            isUnlocked: isUnlocked,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  _buildDeckActionWidget(
+                    context: context,
+                    entry: entry,
+                    isActive: isActive,
+                    isUnlocked: isUnlocked,
+                    isBusy: isBusy,
+                    storeProduct: storeProduct,
+                    onSelect: onSelect,
+                    onPurchase: onPurchase,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
+
+class _MiniCardFan extends StatelessWidget {
+  const _MiniCardFan({
+    super.key,
+    required this.deckId,
+    required this.cardIds,
+    required this.style,
+  });
+
+  final String deckId;
+  final List<int> cardIds;
+  final DeckThemeStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 210,
+      height: 106,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Transform.translate(
+            offset: const Offset(-54, 4),
+            child: Transform.rotate(
+              angle: -7.5 * math.pi / 180,
+              child: _FanCardThumb(
+                deckId: deckId,
+                cardId: cardIds[0],
+                style: style,
+                width: 58,
+                height: 87,
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(54, 4),
+            child: Transform.rotate(
+              angle: 7.5 * math.pi / 180,
+              child: _FanCardThumb(
+                deckId: deckId,
+                cardId: cardIds[2],
+                style: style,
+                width: 58,
+                height: 87,
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -1),
+            child: _FanCardThumb(
+              deckId: deckId,
+              cardId: cardIds[1],
+              style: style,
+              width: 64,
+              height: 96,
+              elevated: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FanCardThumb extends StatelessWidget {
+  const _FanCardThumb({
+    required this.deckId,
+    required this.cardId,
+    required this.style,
+    required this.width,
+    required this.height,
+    this.elevated = false,
+  });
+
+  final String deckId;
+  final int cardId;
+  final DeckThemeStyle style;
+  final double width;
+  final double height;
+  final bool elevated;
+
+  @override
+  Widget build(BuildContext context) {
+    final padded = cardId.toString().padLeft(2, '0');
+    final imagePath = 'assets/decks/$deckId/$padded.webp';
+
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: style.backgroundColor,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: style.outerBorderColor,
+          width: elevated ? 2.0 : 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: elevated ? 0.30 : 0.20),
+            blurRadius: elevated ? 10 : 6,
+            offset: Offset(0, elevated ? 4 : 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(5.2),
+        child: Image.asset(
+          imagePath,
+          fit: BoxFit.cover,
+          cacheWidth: 160,
+          errorBuilder: (_, _, _) => Center(
+            child: DeckTokenEmblem(
+              kind: style.tokenKind,
+              color: style.cornerAccentColor,
+              cutoutColor: style.backgroundColor,
+              size: elevated ? 22 : 18,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactUpcomingDeckTile extends StatelessWidget {
+  const _CompactUpcomingDeckTile({
+    required this.entry,
+    required this.isActive,
+    required this.isOwned,
+    required this.isUnlocked,
+    required this.isBusy,
+    required this.storeProduct,
+    required this.onPreview,
+    required this.onSelect,
+    required this.onPurchase,
+  });
+
+  final DeckCatalogEntry entry;
+  final bool isActive;
+  final bool isOwned;
+  final bool isUnlocked;
+  final bool isBusy;
+  final StoreProductInfo? storeProduct;
+  final VoidCallback onPreview;
+  final VoidCallback onSelect;
+  final VoidCallback onPurchase;
 
   @override
   Widget build(BuildContext context) {
@@ -417,42 +789,9 @@ class _DeckTile extends StatelessWidget {
     final style = DeckThemeStyle.fromDeckId(deckId.id);
     final colorScheme = Theme.of(context).colorScheme;
 
-    Widget trailing;
-    if (isActive) {
-      trailing = Chip(
-        visualDensity: VisualDensity.compact,
-        backgroundColor: colorScheme.primaryContainer,
-        side: BorderSide.none,
-        label: Text(
-          'Active',
-          style: TextStyle(
-            color: colorScheme.primary,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
-    } else if (isUnlocked) {
-      trailing = OutlinedButton(
-        key: Key('use_deck_${deckId.id}'),
-        onPressed: onSelect,
-        child: const Text('Use'),
-      );
-    } else if (entry.isAvailableForPurchase && storeProduct != null) {
-      trailing = FilledButton(
-        key: Key('buy_deck_${deckId.id}'),
-        onPressed: isBusy ? null : onPurchase,
-        child: Text(storeProduct!.priceLabel),
-      );
-    } else {
-      trailing = const Chip(
-        visualDensity: VisualDensity.compact,
-        avatar: Icon(Icons.lock_outline, size: 15),
-        label: Text('Coming Soon'),
-      );
-    }
-
     return Card(
       margin: EdgeInsets.zero,
+      color: AppTheme.linenMat.withValues(alpha: 0.55),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
@@ -462,19 +801,21 @@ class _DeckTile extends StatelessWidget {
       ),
       child: ListTile(
         key: Key('deck_tile_${deckId.id}'),
+        dense: true,
         leading: Container(
-          width: 42,
-          height: 54,
+          width: 36,
+          height: 48,
           decoration: BoxDecoration(
             color: style.backgroundColor,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: style.outerBorderColor, width: 2.5),
+            border: Border.all(color: style.outerBorderColor, width: 2.0),
           ),
           child: Center(
-            child: Icon(
-              style.tokenIcon,
-              size: 18,
+            child: DeckTokenEmblem(
+              kind: style.tokenKind,
               color: style.cornerAccentColor,
+              cutoutColor: style.backgroundColor,
+              size: 16,
             ),
           ),
         ),
@@ -483,11 +824,24 @@ class _DeckTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         subtitle: Text(
-          _statusSubtitle,
-          maxLines: 2,
+          _deckStatusSubtitle(
+            entry: entry,
+            isOwned: isOwned,
+            isUnlocked: isUnlocked,
+          ),
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        trailing: trailing,
+        trailing: _buildDeckActionWidget(
+          context: context,
+          entry: entry,
+          isActive: isActive,
+          isUnlocked: isUnlocked,
+          isBusy: isBusy,
+          storeProduct: storeProduct,
+          onSelect: onSelect,
+          onPurchase: onPurchase,
+        ),
         onTap: onPreview,
       ),
     );

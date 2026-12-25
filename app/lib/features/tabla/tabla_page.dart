@@ -6,9 +6,11 @@ import 'package:flutter/services.dart';
 import '../../core/game_controller.dart';
 import '../../core/tabla_generator.dart';
 import '../../core/win_pattern_validator.dart';
+import '../../models/loteria_card.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
-import 'print_tablas_sheet.dart';
+import '../../widgets/loteria_winner_dialog.dart';
+import '../caller/called_history_sheet.dart';
 
 const double _kCardAspectRatio = 2 / 3;
 
@@ -37,7 +39,35 @@ class TablaPage extends StatelessWidget {
     controller.clearMarks();
   }
 
-  void _shuffleTablaWithHaptics() {
+  Future<void> _handleShuffleTabla(BuildContext context) async {
+    if (controller.isRoundInProgress || controller.markedCardIds.isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return AlertDialog(
+            key: const Key('confirm_shuffle_tabla_dialog'),
+            title: const Text('Deal a New Tabla?'),
+            content: const Text(
+              'This replaces your current 4×4 board and clears your placed frijolitos.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const Key('confirm_shuffle_tabla_button'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('New Tabla'),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed != true || !context.mounted) {
+        return;
+      }
+    }
     HapticFeedback.selectionClick();
     controller.shuffleTabla();
   }
@@ -65,56 +95,26 @@ class TablaPage extends StatelessWidget {
         .map((WinMatch m) => m.pattern.label)
         .toSet()
         .join(', ');
-    final primaryCardNames = result.primaryMatch!.cardIds
+    final winningCards = result.primaryMatch!.cardIds
+        .map(controller.deck.cardById)
+        .whereType<LoteriaCard>()
+        .toList(growable: false);
+    final fallbackCardNames = result.primaryMatch!.cardIds
         .map((int id) => controller.deck.cardById(id)?.name ?? '#$id')
-        .join(' • ');
+        .toList(growable: false);
 
-    return showDialog<void>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          key: const Key('loteria_win_dialog'),
-          icon: const Icon(
-            Icons.emoji_events,
-            size: 42,
-            color: AppTheme.ochreGold,
-          ),
-          title: const Text('¡Lotería!'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Winning pattern: $patternNames',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                primaryCardNames,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Keep Playing'),
-            ),
-            FilledButton(
-              key: const Key('play_again_button'),
-              onPressed: () {
-                HapticFeedback.mediumImpact();
-                Navigator.of(context).pop();
-                controller.reshuffleRound(newTabla: true);
-              },
-              child: const Text('Play Again'),
-            ),
-          ],
-        );
-      },
+    return showLoteriaWinnerDialog(
+      context,
+      dialogKey: const Key('loteria_win_dialog'),
+      summaryLabel: 'Winning pattern: $patternNames',
+      winningCards: winningCards,
+      fallbackCardNames: fallbackCardNames,
+      deckStyle: controller.deckStyle,
+      fallbackImagePathForCard: controller.fallbackImagePathForCard,
+      newRoundLabel: 'Play Again',
+      newRoundKey: const Key('play_again_button'),
+      onKeepPlaying: () {},
+      onNewRound: () => controller.reshuffleRound(newTabla: true),
     );
   }
 
@@ -186,18 +186,18 @@ class TablaPage extends StatelessWidget {
         final markedCardIds = controller.markedCardIds;
 
         return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
           child: Column(
             children: [
               // Compact live "Now Calling" bar synced to Gritón
               _NowCallingBar(controller: controller),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               // Responsive 4×4 Tabla framed on a soft warm linen tabletop mat
               Expanded(
                 child: LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints constraints) {
-                    const spacing = 6.0;
-                    const matPadding = 8.0;
+                    const spacing = 5.0;
+                    const matPadding = 6.0;
                     const gridSize = Tabla.gridSize;
                     final totalGap = spacing * (gridSize - 1);
 
@@ -304,55 +304,55 @@ class TablaPage extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 10),
-              // Bottom action bar: counter, clear, new tabla, and "¡Lotería!" claim
+              const SizedBox(height: 8),
+              // Bottom action bar: accessible labeled Clear & Shuffle + "¡Lotería!" claim
               Row(
                 children: [
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text(
-                      '${markedCardIds.length}/${Tabla.cellCount}',
-                      style: const TextStyle(
-                        fontFeatures: AppTheme.tabularFigures,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
+                  OutlinedButton.icon(
                     key: const Key('clear_frijolitos_button'),
-                    tooltip: 'Clear Frijolitos',
-                    visualDensity: VisualDensity.compact,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
                     onPressed:
                         markedCardIds.isEmpty ? null : _clearMarksWithHaptics,
-                    icon: const Icon(Icons.cleaning_services_outlined),
-                  ),
-                  IconButton(
-                    key: const Key('shuffle_tabla_button'),
-                    tooltip: 'New Tabla',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: _shuffleTablaWithHaptics,
-                    icon: const Icon(Icons.shuffle),
-                  ),
-                  IconButton(
-                    key: const Key('print_tablas_button'),
-                    tooltip: 'Print Tablas',
-                    visualDensity: VisualDensity.compact,
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      showPrintTablasSheet(context, controller: controller);
-                    },
-                    icon: const Icon(Icons.print_outlined),
+                    icon: const Icon(
+                      Icons.cleaning_services_outlined,
+                      size: 16,
+                    ),
+                    label: const Text('Clear'),
                   ),
                   const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    key: const Key('shuffle_tabla_button'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    onPressed: () => _handleShuffleTabla(context),
+                    icon: const Icon(Icons.shuffle, size: 16),
+                    label: const Text('Shuffle'),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton.icon(
                       key: const Key('claim_loteria_button'),
                       style: validation.isWinner
                           ? FilledButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               backgroundColor: AppTheme.ochreGold,
                               foregroundColor: AppTheme.paperWhite,
                             )
                           : FilledButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
                               backgroundColor: colorScheme.primary,
                               foregroundColor: colorScheme.onPrimary,
                             ),
@@ -367,6 +367,8 @@ class TablaPage extends StatelessWidget {
                       ),
                       label: Text(
                         '¡Lotería!',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTheme.displaySerif(
                           context,
                           fontSize: 16,
@@ -396,7 +398,9 @@ class _NowCallingBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = controller.currentCard;
     final isRapidFire = controller.isRapidFire;
+    final canOpenHistory = !isRapidFire && controller.drawnCards.isNotEmpty;
     final colorScheme = Theme.of(context).colorScheme;
+    final deckStyle = controller.deckStyle;
 
     return Card(
       key: const Key('tabla_now_calling_bar'),
@@ -406,47 +410,165 @@ class _NowCallingBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 7, 6, 7),
+            padding: const EdgeInsets.fromLTRB(8, 5, 4, 5),
             child: Row(
               children: [
-                Icon(
-                  isRapidFire ? Icons.bolt : Icons.campaign,
-                  size: 18,
-                  color: isRapidFire ? AppTheme.vermilion : colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        card == null
-                            ? 'Ready to Call'
-                            : 'Now Calling: #${card.id.toString().padLeft(2, '0')} ${card.name}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: AppTheme.tabularFigures,
-                            ),
+                  child: InkWell(
+                    key: const Key('tabla_now_calling_history_tap'),
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: canOpenHistory
+                        ? () {
+                            HapticFeedback.selectionClick();
+                            showCalledHistorySheet(
+                              context,
+                              drawnCards: controller.drawnCards,
+                              themeStyle: deckStyle,
+                              fallbackImagePathForCard:
+                                  controller.fallbackImagePathForCard,
+                            );
+                          }
+                        : null,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 2,
                       ),
-                      Text(
-                        card == null
-                            ? isRapidFire
-                                ? '¡Ponte las pilas! • ${controller.remainingCount} cards remaining'
-                                : '${controller.remainingCount} cards remaining'
-                            : isRapidFire
-                                ? '${controller.drawnCount}/${controller.totalCards} called • ¡Ponte las pilas!'
-                                : '${controller.drawnCount}/${controller.totalCards} called • ${card.dicho}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                              fontFeatures: AppTheme.tabularFigures,
+                      child: Row(
+                        children: [
+                          Container(
+                            key: const Key('tabla_now_calling_thumb'),
+                            width: 32,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: deckStyle.backgroundColor,
+                              borderRadius: BorderRadius.circular(5),
+                              border: Border.all(
+                                color: isRapidFire
+                                    ? AppTheme.vermilion
+                                    : deckStyle.outerBorderColor,
+                                width: 1.4,
+                              ),
                             ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(3.6),
+                              child: card == null
+                                  ? Center(
+                                      child: DeckTokenEmblem(
+                                        kind: deckStyle.tokenKind,
+                                        color: deckStyle.cornerAccentColor,
+                                        cutoutColor: deckStyle.backgroundColor,
+                                        size: 16,
+                                      ),
+                                    )
+                                  : Image.asset(
+                                      card.imagePath,
+                                      fit: BoxFit.cover,
+                                      cacheWidth: 110,
+                                      errorBuilder: (_, _, _) {
+                                        final fallback = controller
+                                            .fallbackImagePathForCard(card.id);
+                                        if (fallback != null &&
+                                            fallback != card.imagePath) {
+                                          return Image.asset(
+                                            fallback,
+                                            fit: BoxFit.cover,
+                                            cacheWidth: 110,
+                                            errorBuilder: (_, _, _) => Center(
+                                              child: Text(
+                                                '#${card.id}',
+                                                style: TextStyle(
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: deckStyle
+                                                      .outerBorderColor,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        }
+                                        return Center(
+                                          child: Text(
+                                            '#${card.id}',
+                                            style: TextStyle(
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              color: deckStyle.outerBorderColor,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (isRapidFire) ...[
+                                      const Icon(
+                                        Icons.bolt,
+                                        size: 15,
+                                        color: AppTheme.vermilion,
+                                      ),
+                                      const SizedBox(width: 3),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        card == null
+                                            ? 'Ready to Call'
+                                            : '#${card.id.toString().padLeft(2, '0')} ${card.name}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelLarge
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures:
+                                                  AppTheme.tabularFigures,
+                                            ),
+                                      ),
+                                    ),
+                                    if (canOpenHistory) ...[
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        Icons.history,
+                                        size: 15,
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  card == null
+                                      ? isRapidFire
+                                          ? '¡Ponte las pilas! • ${controller.remainingCount} left'
+                                          : '${controller.remainingCount} cards remaining'
+                                      : isRapidFire
+                                          ? '${controller.drawnCount}/${controller.totalCards} called • ¡Ponte las pilas!'
+                                          : '${controller.drawnCount}/${controller.totalCards} called • ${card.dicho}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                        fontFeatures: AppTheme.tabularFigures,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
                 IconButton(

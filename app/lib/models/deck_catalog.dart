@@ -21,6 +21,7 @@ class DeckCatalogEntry {
     required this.themeId,
     required this.subtitle,
     required this.status,
+    this.hasArtwork = false,
     this.entitlementId,
     this.productId,
     this.previewCardIds = const <int>[1, 23, 27],
@@ -29,6 +30,10 @@ class DeckCatalogEntry {
   final DeckThemeId themeId;
   final String subtitle;
   final DeckReleaseStatus status;
+
+  /// Whether complete 54-card illustrated artwork exists for visual showcase
+  /// rendering in the Decks catalog.
+  final bool hasArtwork;
 
   /// Permanent entitlement key granted by buying either this deck's single SKU
   /// or [DeckCatalog.allDecksBundleProductId]. Null for free decks.
@@ -63,12 +68,14 @@ class DeckCatalog {
       themeId: DeckThemeId.classic,
       subtitle: 'Traditional 19th-century chromolithograph 54-card deck',
       status: DeckReleaseStatus.free,
+      hasArtwork: true,
       previewCardIds: <int>[1, 25, 48],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.diaDeMuertos,
       subtitle: 'Midnight indigo, antique gold & marigold calavera edition',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_dia_de_muertos',
       productId: 'com.bearmoose.mxloteria.deck.dia_de_muertos',
       previewCardIds: <int>[1, 27, 41],
@@ -77,6 +84,7 @@ class DeckCatalog {
       themeId: DeckThemeId.luchaLibre,
       subtitle: 'Peacock-vibrant Chibi luchadores, ring ropes & arena nostalgia',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_lucha_libre',
       productId: 'com.bearmoose.mxloteria.deck.lucha_libre',
       previewCardIds: <int>[12, 41, 50],
@@ -85,6 +93,7 @@ class DeckCatalog {
       themeId: DeckThemeId.retro8Bit,
       subtitle: 'Vibrant 8-bit NES arcade pixel-art edition of the classic deck',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_retro_8bit',
       productId: 'com.bearmoose.mxloteria.deck.retro_8bit',
       previewCardIds: <int>[1, 42, 48],
