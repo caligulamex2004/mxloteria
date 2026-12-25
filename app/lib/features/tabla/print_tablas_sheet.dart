@@ -113,6 +113,7 @@ class _PrintTablasSheetContentState extends State<_PrintTablasSheetContent> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     final deckName = widget.controller.activeDeckTheme.displayName;
     final pageCount = _layout.pageCountFor(_tablaCount);
 
@@ -153,9 +154,9 @@ class _PrintTablasSheetContentState extends State<_PrintTablasSheetContent> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.linenMat.withValues(alpha: 0.65),
+                color: themeColors.mat.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppTheme.hairlineBorder),
+                border: Border.all(color: themeColors.border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,11 +337,12 @@ class _LayoutOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     final borderColor =
-        selected ? colorScheme.primary : AppTheme.hairlineBorder;
+        selected ? colorScheme.primary : themeColors.border;
     final bgColor = selected
-        ? colorScheme.primary.withValues(alpha: 0.08)
-        : AppTheme.paperWhite;
+        ? colorScheme.primary.withValues(alpha: themeColors.isDark ? 0.16 : 0.08)
+        : themeColors.surface;
 
     return Material(
       color: bgColor,

@@ -61,6 +61,10 @@ class GameSettings {
     this.autoDraw = false,
     this.strictValidation = true,
     this.rapidFire = false,
+    this.matchSystemAppearance = false,
+    this.appearanceThemeId = 'papel_y_tinta',
+    this.lightAppearanceThemeId = 'papel_y_tinta',
+    this.darkAppearanceThemeId = 'espresso_ink',
   });
 
   /// Identifier of the active theme deck (e.g., `classic`, `dia_de_muertos`).
@@ -85,6 +89,20 @@ class GameSettings {
   /// with no countdown timer, and hides Recently Called history everywhere.
   final bool rapidFire;
 
+  /// When true, automatically follows the OS light/dark brightness by pairing
+  /// [lightAppearanceThemeId] and [darkAppearanceThemeId].
+  final bool matchSystemAppearance;
+
+  /// Explicit active app Appearance theme ID when [matchSystemAppearance] is
+  /// false.
+  final String appearanceThemeId;
+
+  /// Preferred light Appearance theme ID when [matchSystemAppearance] is true.
+  final String lightAppearanceThemeId;
+
+  /// Preferred dark Appearance theme ID when [matchSystemAppearance] is true.
+  final String darkAppearanceThemeId;
+
   factory GameSettings.fromJson(Map<String, dynamic> json) {
     final rawPatterns = json['enabledWinPatterns'];
     final Set<WinPattern> patterns;
@@ -108,6 +126,13 @@ class GameSettings {
       autoDraw: json['autoDraw'] as bool? ?? false,
       strictValidation: json['strictValidation'] as bool? ?? true,
       rapidFire: json['rapidFire'] as bool? ?? false,
+      matchSystemAppearance: json['matchSystemAppearance'] as bool? ?? false,
+      appearanceThemeId:
+          json['appearanceThemeId'] as String? ?? 'papel_y_tinta',
+      lightAppearanceThemeId:
+          json['lightAppearanceThemeId'] as String? ?? 'papel_y_tinta',
+      darkAppearanceThemeId:
+          json['darkAppearanceThemeId'] as String? ?? 'espresso_ink',
     );
   }
 
@@ -120,6 +145,10 @@ class GameSettings {
       'autoDraw': autoDraw,
       'strictValidation': strictValidation,
       'rapidFire': rapidFire,
+      'matchSystemAppearance': matchSystemAppearance,
+      'appearanceThemeId': appearanceThemeId,
+      'lightAppearanceThemeId': lightAppearanceThemeId,
+      'darkAppearanceThemeId': darkAppearanceThemeId,
     };
   }
 
@@ -131,6 +160,10 @@ class GameSettings {
     bool? autoDraw,
     bool? strictValidation,
     bool? rapidFire,
+    bool? matchSystemAppearance,
+    String? appearanceThemeId,
+    String? lightAppearanceThemeId,
+    String? darkAppearanceThemeId,
   }) {
     return GameSettings(
       activeDeckId: activeDeckId ?? this.activeDeckId,
@@ -142,6 +175,13 @@ class GameSettings {
       autoDraw: autoDraw ?? this.autoDraw,
       strictValidation: strictValidation ?? this.strictValidation,
       rapidFire: rapidFire ?? this.rapidFire,
+      matchSystemAppearance:
+          matchSystemAppearance ?? this.matchSystemAppearance,
+      appearanceThemeId: appearanceThemeId ?? this.appearanceThemeId,
+      lightAppearanceThemeId:
+          lightAppearanceThemeId ?? this.lightAppearanceThemeId,
+      darkAppearanceThemeId:
+          darkAppearanceThemeId ?? this.darkAppearanceThemeId,
     );
   }
 
@@ -155,7 +195,11 @@ class GameSettings {
             setEquals(other.enabledWinPatterns, enabledWinPatterns) &&
             other.autoDraw == autoDraw &&
             other.strictValidation == strictValidation &&
-            other.rapidFire == rapidFire;
+            other.rapidFire == rapidFire &&
+            other.matchSystemAppearance == matchSystemAppearance &&
+            other.appearanceThemeId == appearanceThemeId &&
+            other.lightAppearanceThemeId == lightAppearanceThemeId &&
+            other.darkAppearanceThemeId == darkAppearanceThemeId;
   }
 
   @override
@@ -167,5 +211,9 @@ class GameSettings {
         autoDraw,
         strictValidation,
         rapidFire,
+        matchSystemAppearance,
+        appearanceThemeId,
+        lightAppearanceThemeId,
+        darkAppearanceThemeId,
       );
 }

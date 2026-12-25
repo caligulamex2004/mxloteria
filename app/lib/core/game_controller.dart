@@ -147,6 +147,71 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   GameSettings get settings => _settings;
   bool get isRapidFire => _settings.rapidFire;
 
+  /// Whether the app automatically matches the device's Light/Dark setting.
+  bool get matchSystemAppearance => _settings.matchSystemAppearance;
+
+  /// Active manual Appearance theme (used when [matchSystemAppearance] is off).
+  AppAppearanceThemeId get activeAppearanceTheme =>
+      _safeAppearance(_settings.appearanceThemeId);
+
+  /// Preferred light Appearance theme (used when [matchSystemAppearance] is on).
+  AppAppearanceThemeId get lightAppearanceTheme {
+    final parsed = AppAppearanceThemeId.fromId(
+      _settings.lightAppearanceThemeId,
+      fallback: AppAppearanceThemeId.papelYTinta,
+    );
+    if (!parsed.isLight || !isAppearanceUnlocked(parsed)) {
+      return AppAppearanceThemeId.papelYTinta;
+    }
+    return parsed;
+  }
+
+  /// Preferred dark Appearance theme (used when [matchSystemAppearance] is on).
+  AppAppearanceThemeId get darkAppearanceTheme {
+    final parsed = AppAppearanceThemeId.fromId(
+      _settings.darkAppearanceThemeId,
+      fallback: AppAppearanceThemeId.espressoInk,
+    );
+    if (!parsed.isDark || !isAppearanceUnlocked(parsed)) {
+      return AppAppearanceThemeId.espressoInk;
+    }
+    return parsed;
+  }
+
+  /// Returns `true` when the user permanently owns at least one premium card
+  /// deck (or the All-Decks bundle), unlocking all bonus heritage App Themes.
+  bool get hasAnyPremiumDeckOwned => DeckCatalog.entries
+      .where((DeckCatalogEntry e) => !e.isFree)
+      .any((DeckCatalogEntry e) => isDeckOwned(e.themeId));
+
+  /// Whether an app-wide [AppAppearanceThemeId] is unlocked for selection.
+  ///
+  /// Free themes ([AppAppearanceThemeId.papelYTinta] and
+  /// [AppAppearanceThemeId.espressoInk]) are always unlocked. Bonus Mexican
+  /// heritage themes unlock automatically when owning any premium card deck
+  /// (or when Developer Preview Unlock is active locally).
+  bool isAppearanceUnlocked(AppAppearanceThemeId theme) {
+    if (theme.isFree) {
+      return true;
+    }
+    if (hasAnyPremiumDeckOwned) {
+      return true;
+    }
+    return isDevPreviewEnabled && _debugUnlockAllDecks;
+  }
+
+  AppAppearanceThemeId _safeAppearance(String? id) {
+    final parsed = AppAppearanceThemeId.fromId(
+      id,
+      fallback: AppAppearanceThemeId.papelYTinta,
+    );
+    return isAppearanceUnlocked(parsed)
+        ? parsed
+        : (parsed.isDark
+            ? AppAppearanceThemeId.espressoInk
+            : AppAppearanceThemeId.papelYTinta);
+  }
+
   /// Effective spoken audio mode for the active round. Rapid Fire forces
   /// [AudioMode.nameOnly] without overwriting the user's saved [AudioMode].
   AudioMode get effectiveAudioMode =>
@@ -253,10 +318,28 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       final safePatterns = persisted.enabledWinPatterns.isEmpty
           ? _settings.enabledWinPatterns
           : persisted.enabledWinPatterns;
+      final safeAppearance = _safeAppearance(persisted.appearanceThemeId);
+      final parsedLight = AppAppearanceThemeId.fromId(
+        persisted.lightAppearanceThemeId,
+        fallback: AppAppearanceThemeId.papelYTinta,
+      );
+      final safeLight = parsedLight.isLight && isAppearanceUnlocked(parsedLight)
+          ? parsedLight
+          : AppAppearanceThemeId.papelYTinta;
+      final parsedDark = AppAppearanceThemeId.fromId(
+        persisted.darkAppearanceThemeId,
+        fallback: AppAppearanceThemeId.espressoInk,
+      );
+      final safeDark = parsedDark.isDark && isAppearanceUnlocked(parsedDark)
+          ? parsedDark
+          : AppAppearanceThemeId.espressoInk;
       _activeDeckTheme = safeTheme;
       _settings = persisted.copyWith(
         activeDeckId: safeTheme.id,
         enabledWinPatterns: safePatterns,
+        appearanceThemeId: safeAppearance.id,
+        lightAppearanceThemeId: safeLight.id,
+        darkAppearanceThemeId: safeDark.id,
       );
     }
 
@@ -833,14 +916,75 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     notifyListeners();
   }
 
+  /// Enables or disables matching the device's system Light/Dark brightness.
+  /// Never resets an active round.
+  void setMatchSystemAppearance(bool enabled) {
+    if (_settings.matchSystemAppearance == enabled) {
+      return;
+    }
+    _settings = _settings.copyWith(matchSystemAppearance: enabled);
+    _persistSettings();
+    notifyListeners();
+  }
+
+  /// Selects an unlocked app-wide Appearance theme immediately without
+  /// resetting the active round.
+  ///
+  /// When [matchSystemAppearance] is enabled, updates the corresponding Light
+  /// or Dark slot; otherwise sets the explicit active theme (and remembers it
+  /// for its matching brightness slot).
+  void setAppearanceTheme(AppAppearanceThemeId theme) {
+    if (!isAppearanceUnlocked(theme)) {
+      return;
+    }
+    if (_settings.matchSystemAppearance) {
+      final updated = theme.isDark
+          ? _settings.copyWith(darkAppearanceThemeId: theme.id)
+          : _settings.copyWith(lightAppearanceThemeId: theme.id);
+      if (updated == _settings) {
+        return;
+      }
+      _settings = updated;
+    } else {
+      final updated = _settings.copyWith(
+        appearanceThemeId: theme.id,
+        lightAppearanceThemeId:
+            theme.isLight ? theme.id : _settings.lightAppearanceThemeId,
+        darkAppearanceThemeId:
+            theme.isDark ? theme.id : _settings.darkAppearanceThemeId,
+      );
+      if (updated == _settings) {
+        return;
+      }
+      _settings = updated;
+    }
+    _persistSettings();
+    notifyListeners();
+  }
+
   /// Developer-preview helper to test upcoming premium decks locally.
   void setDebugUnlockAllDecks(bool unlocked) {
     if (!isDevPreviewEnabled || _debugUnlockAllDecks == unlocked) {
       return;
     }
     _debugUnlockAllDecks = unlocked;
-    if (!unlocked && !isDeckUnlocked(_activeDeckTheme)) {
-      unawaited(loadDeck(DeckThemeId.classic));
+    if (!unlocked) {
+      if (!isDeckUnlocked(_activeDeckTheme)) {
+        unawaited(loadDeck(DeckThemeId.classic));
+      }
+      final safeAppearance = _safeAppearance(_settings.appearanceThemeId);
+      final safeLight = lightAppearanceTheme;
+      final safeDark = darkAppearanceTheme;
+      if (_settings.appearanceThemeId != safeAppearance.id ||
+          _settings.lightAppearanceThemeId != safeLight.id ||
+          _settings.darkAppearanceThemeId != safeDark.id) {
+        _settings = _settings.copyWith(
+          appearanceThemeId: safeAppearance.id,
+          lightAppearanceThemeId: safeLight.id,
+          darkAppearanceThemeId: safeDark.id,
+        );
+        _persistSettings();
+      }
     }
     notifyListeners();
   }

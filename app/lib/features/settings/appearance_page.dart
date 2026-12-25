@@ -7,119 +7,17 @@ import '../../core/game_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/loteria_card_widget.dart';
-
-/// Visual palette specification for an app-wide Appearance theme preview.
-@immutable
-class _AppThemePreviewSpec {
-  const _AppThemePreviewSpec({
-    required this.id,
-    required this.name,
-    required this.subtitle,
-    required this.isActive,
-    required this.isComingSoon,
-    required this.stageStart,
-    required this.stageEnd,
-    required this.canvas,
-    required this.surface,
-    required this.mat,
-    required this.border,
-    required this.ink,
-    required this.mutedInk,
-    required this.accent,
-    required this.secondaryAccent,
-    required this.spotlightBg,
-    required this.spotlightSurface,
-    required this.spotlightInk,
-  });
-
-  final String id;
-  final String name;
-  final String subtitle;
-  final bool isActive;
-  final bool isComingSoon;
-  final Color stageStart;
-  final Color stageEnd;
-  final Color canvas;
-  final Color surface;
-  final Color mat;
-  final Color border;
-  final Color ink;
-  final Color mutedInk;
-  final Color accent;
-  final Color secondaryAccent;
-  final Color spotlightBg;
-  final Color spotlightSurface;
-  final Color spotlightInk;
-}
-
-const List<_AppThemePreviewSpec> _kAppearanceThemes = <_AppThemePreviewSpec>[
-  _AppThemePreviewSpec(
-    id: 'papel_y_tinta',
-    name: AppTheme.currentThemeName,
-    subtitle: 'Warm alabaster linen, deep editorial ink & heritage vermilion',
-    isActive: true,
-    isComingSoon: false,
-    stageStart: Color(0xFFF6EFE4),
-    stageEnd: Color(0xFFE7DAC5),
-    canvas: AppTheme.alabasterCanvas,
-    surface: AppTheme.paperWhite,
-    mat: AppTheme.linenMat,
-    border: AppTheme.hairlineBorder,
-    ink: AppTheme.deepInk,
-    mutedInk: AppTheme.warmGraphite,
-    accent: AppTheme.vermilion,
-    secondaryAccent: AppTheme.ochreGold,
-    spotlightBg: AppTheme.charcoalSpotlight,
-    spotlightSurface: AppTheme.charcoalSurface,
-    spotlightInk: AppTheme.alabasterCanvas,
-  ),
-  _AppThemePreviewSpec(
-    id: 'espresso_ink',
-    name: 'Espresso & Ink',
-    subtitle: 'Low-glare roasted espresso dark mode for cozy evening game nights',
-    isActive: false,
-    isComingSoon: true,
-    stageStart: Color(0xFF231D18),
-    stageEnd: Color(0xFF120E0C),
-    canvas: Color(0xFF161210),
-    surface: Color(0xFF241E1A),
-    mat: Color(0xFF2E2620),
-    border: Color(0xFF3F352D),
-    ink: Color(0xFFF5EFE6),
-    mutedInk: Color(0xFFA99D90),
-    accent: Color(0xFFE0484D),
-    secondaryAccent: Color(0xFFE4AA3C),
-    spotlightBg: Color(0xFF0C0A09),
-    spotlightSurface: Color(0xFF1D1815),
-    spotlightInk: Color(0xFFF7F1E8),
-  ),
-  _AppThemePreviewSpec(
-    id: 'talavera_daylight',
-    name: 'Talavera Daylight',
-    subtitle: 'Crisp Puebla porcelain canvas with cobalt glaze & sunlit marigold',
-    isActive: false,
-    isComingSoon: true,
-    stageStart: Color(0xFFEBF1F8),
-    stageEnd: Color(0xFFD5E1F0),
-    canvas: Color(0xFFF5F8FC),
-    surface: Color(0xFFFFFFFF),
-    mat: Color(0xFFE4ECF6),
-    border: Color(0xFFCBD8EA),
-    ink: Color(0xFF142847),
-    mutedInk: Color(0xFF566B8A),
-    accent: Color(0xFF1E5094),
-    secondaryAccent: Color(0xFFD98A1A),
-    spotlightBg: Color(0xFF0E1B30),
-    spotlightSurface: Color(0xFF1A2B47),
-    spotlightInk: Color(0xFFF2F6FC),
-  ),
-];
+import '../themes/decks_page.dart';
 
 /// App-level **Appearance** showcase (separate from card Decks).
 ///
 /// Mirrors the visual 3-panel gallery card layout of `Settings > Decks`,
 /// showing miniature live-rendered **Gritón**, **Full Screen**, and **Tabla**
-/// phone previews for each app theme plus a tap-to-inspect preview sheet.
+/// phone previews for all 5 Mexican heritage app themes:
+/// - **Free:** Papel & Tinta (Light) and Espresso & Ink (Dark).
+/// - **Bonus Heritage Themes** (unlocked automatically when owning any premium
+///   card deck): Talavera Daylight (Light), Jade Oaxaca (Dark), and
+///   Noche de Fiesta (Dark).
 class AppearancePage extends StatelessWidget {
   const AppearancePage({
     super.key,
@@ -140,14 +38,75 @@ class AppearancePage extends StatelessWidget {
     return entry.previewCardIds.isNotEmpty ? entry.previewCardIds.first : 1;
   }
 
+  bool _isThemeUnlocked(AppAppearanceThemeId themeId) {
+    final c = controller;
+    if (c == null) {
+      return themeId.isFree;
+    }
+    return c.isAppearanceUnlocked(themeId);
+  }
+
+  bool _isThemeActive(AppAppearanceThemeId themeId) {
+    final c = controller;
+    if (c == null) {
+      return themeId == AppAppearanceThemeId.papelYTinta;
+    }
+    if (c.matchSystemAppearance) {
+      return c.lightAppearanceTheme == themeId ||
+          c.darkAppearanceTheme == themeId;
+    }
+    return c.activeAppearanceTheme == themeId;
+  }
+
+  String _activeBadgeLabel(AppAppearanceThemeId themeId) {
+    final c = controller;
+    if (c != null && c.matchSystemAppearance) {
+      return themeId.isDark ? 'Active Dark' : 'Active Light';
+    }
+    return 'Active';
+  }
+
+  String _useButtonLabel(AppAppearanceThemeId themeId) {
+    final c = controller;
+    if (c != null && c.matchSystemAppearance) {
+      return themeId.isDark ? 'Set Dark' : 'Set Light';
+    }
+    return 'Use';
+  }
+
+  void _selectTheme(AppAppearanceThemeId themeId) {
+    final c = controller;
+    if (c == null || !c.isAppearanceUnlocked(themeId)) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    c.setAppearanceTheme(themeId);
+  }
+
+  void _openDecksCatalog(BuildContext context) {
+    final c = controller;
+    if (c == null) {
+      return;
+    }
+    HapticFeedback.selectionClick();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => DecksPage(controller: c),
+      ),
+    );
+  }
+
   Future<void> _showThemePreviewSheet(
     BuildContext context,
-    _AppThemePreviewSpec spec,
+    AppAppearanceThemeId themeId,
   ) {
     HapticFeedback.selectionClick();
     final deckId = _previewDeckId;
     final deckStyle = _previewDeckStyle;
     final cardId = _previewCardId;
+    final colors = AppTheme.colorsFor(themeId);
+    final isUnlocked = _isThemeUnlocked(themeId);
+    final isActive = _isThemeActive(themeId);
 
     return showModalBottomSheet<void>(
       context: context,
@@ -157,7 +116,7 @@ class AppearancePage extends StatelessWidget {
         final colorScheme = Theme.of(sheetContext).colorScheme;
         return SafeArea(
           child: Padding(
-            key: Key('appearance_preview_sheet_${spec.id}'),
+            key: Key('appearance_preview_sheet_${themeId.id}'),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -167,16 +126,18 @@ class AppearancePage extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        spec.name,
+                        themeId.displayName,
                         style: AppTheme.displaySerif(sheetContext, fontSize: 22),
                       ),
                     ),
-                    _PaletteDots(spec: spec),
+                    _ModeBadge(isDark: themeId.isDark),
+                    const SizedBox(width: 8),
+                    _PaletteDots(colors: colors),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  spec.subtitle,
+                  themeId.subtitle,
                   style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -188,7 +149,7 @@ class AppearancePage extends StatelessWidget {
                       child: _LabeledPhonePreview(
                         label: 'Gritón',
                         child: _MiniPhoneScreen(
-                          spec: spec,
+                          colors: colors,
                           kind: _MiniScreenKind.griton,
                           deckId: deckId,
                           deckStyle: deckStyle,
@@ -203,7 +164,7 @@ class AppearancePage extends StatelessWidget {
                       child: _LabeledPhonePreview(
                         label: 'Full Screen',
                         child: _MiniPhoneScreen(
-                          spec: spec,
+                          colors: colors,
                           kind: _MiniScreenKind.fullscreen,
                           deckId: deckId,
                           deckStyle: deckStyle,
@@ -218,7 +179,7 @@ class AppearancePage extends StatelessWidget {
                       child: _LabeledPhonePreview(
                         label: 'Tabla',
                         child: _MiniPhoneScreen(
-                          spec: spec,
+                          colors: colors,
                           kind: _MiniScreenKind.tabla,
                           deckId: deckId,
                           deckStyle: deckStyle,
@@ -231,19 +192,47 @@ class AppearancePage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                if (spec.isActive)
+                if (isActive)
                   FilledButton.tonal(
                     onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Currently Active'),
+                    child: Text(_activeBadgeLabel(themeId)),
                   )
-                else
+                else if (isUnlocked)
+                  FilledButton(
+                    key: Key('preview_use_appearance_${themeId.id}'),
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      _selectTheme(themeId);
+                    },
+                    child: Text(
+                      controller?.matchSystemAppearance == true
+                          ? (themeId.isDark
+                              ? 'Use as Dark Theme'
+                              : 'Use as Light Theme')
+                          : 'Use This Theme',
+                    ),
+                  )
+                else ...[
+                  FilledButton.icon(
+                    key: const Key('appearance_unlock_decks_button'),
+                    onPressed: controller == null
+                        ? null
+                        : () {
+                            Navigator.of(sheetContext).pop();
+                            _openDecksCatalog(context);
+                          },
+                    icon: const Icon(Icons.style_outlined, size: 18),
+                    label: const Text('Unlock with Any Premium Deck'),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
-                    'Coming soon — planned for a future update.',
+                    'All 3 bonus heritage themes unlock automatically when you own any premium card deck.',
                     textAlign: TextAlign.center,
                     style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                   ),
+                ],
               ],
             ),
           ),
@@ -252,15 +241,18 @@ class AppearancePage extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildBody(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final availableThemes = _kAppearanceThemes
-        .where((_AppThemePreviewSpec t) => !t.isComingSoon)
+    final c = controller;
+    final matchSystem = c?.matchSystemAppearance ?? false;
+    final freeThemes = AppAppearanceThemeId.values
+        .where((AppAppearanceThemeId t) => t.isFree)
         .toList(growable: false);
-    final upcomingThemes = _kAppearanceThemes
-        .where((_AppThemePreviewSpec t) => t.isComingSoon)
+    final bonusThemes = AppAppearanceThemeId.values
+        .where((AppAppearanceThemeId t) => !t.isFree)
         .toList(growable: false);
+    final bonusUnlocked = bonusThemes.isNotEmpty &&
+        _isThemeUnlocked(bonusThemes.first);
 
     return Scaffold(
       appBar: AppBar(
@@ -269,39 +261,75 @@ class AppearancePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (c != null) ...[
+            Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                key: const Key('appearance_match_system_switch'),
+                secondary: Icon(
+                  Icons.brightness_auto_outlined,
+                  color: colorScheme.primary,
+                ),
+                title: const Text(
+                  'Match Device Light/Dark',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  matchSystem
+                      ? 'Light: ${c.lightAppearanceTheme.displayName} • Dark: ${c.darkAppearanceTheme.displayName}'
+                      : 'Automatically switch between your preferred Light and Dark themes.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                value: matchSystem,
+                onChanged: (bool enabled) {
+                  HapticFeedback.selectionClick();
+                  c.setMatchSystemAppearance(enabled);
+                },
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
           Text(
-            'App Theme',
+            'App Themes',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 4),
           Text(
-            'Controls the app interface colors and typography separately from your card deck. Tap any theme to preview Gritón, Full Screen, and Tabla.',
+            'Controls the app interface colors and Full Screen spotlight separately from your card deck. Tap any theme to preview.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
           ),
           const SizedBox(height: 14),
-          for (final spec in availableThemes) ...[
+          for (final themeId in freeThemes) ...[
             _AppearanceShowcaseCard(
-              spec: spec,
+              themeId: themeId,
+              isActive: _isThemeActive(themeId),
+              isUnlocked: true,
+              activeLabel: _activeBadgeLabel(themeId),
+              useLabel: _useButtonLabel(themeId),
               deckId: _previewDeckId,
               deckStyle: _previewDeckStyle,
               cardId: _previewCardId,
-              onTap: () => _showThemePreviewSheet(context, spec),
+              onPreview: () => _showThemePreviewSheet(context, themeId),
+              onSelect: () => _selectTheme(themeId),
             ),
             const SizedBox(height: 12),
           ],
-          if (upcomingThemes.isNotEmpty) ...[
+          if (bonusThemes.isNotEmpty) ...[
             const SizedBox(height: 6),
             Padding(
-              key: const Key('appearance_coming_soon_header'),
+              key: const Key('appearance_bonus_header'),
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
                   Text(
-                    'Coming Soon',
+                    'Bonus Heritage Themes',
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: colorScheme.onSurfaceVariant,
@@ -315,16 +343,31 @@ class AppearancePage extends StatelessWidget {
                       height: 1,
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Text(
+                    bonusUnlocked ? 'Unlocked' : 'With any deck',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: bonusUnlocked
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
                 ],
               ),
             ),
-            for (final spec in upcomingThemes) ...[
+            for (final themeId in bonusThemes) ...[
               _AppearanceShowcaseCard(
-                spec: spec,
+                themeId: themeId,
+                isActive: _isThemeActive(themeId),
+                isUnlocked: _isThemeUnlocked(themeId),
+                activeLabel: _activeBadgeLabel(themeId),
+                useLabel: _useButtonLabel(themeId),
                 deckId: _previewDeckId,
                 deckStyle: _previewDeckStyle,
                 cardId: _previewCardId,
-                onTap: () => _showThemePreviewSheet(context, spec),
+                onPreview: () => _showThemePreviewSheet(context, themeId),
+                onSelect: () => _selectTheme(themeId),
               ),
               const SizedBox(height: 12),
             ],
@@ -333,26 +376,77 @@ class AppearancePage extends StatelessWidget {
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+    if (c == null) {
+      return _buildBody(context);
+    }
+    return ListenableBuilder(
+      listenable: c,
+      builder: (BuildContext context, _) => _buildBody(context),
+    );
+  }
 }
 
 class _AppearanceShowcaseCard extends StatelessWidget {
   const _AppearanceShowcaseCard({
-    required this.spec,
+    required this.themeId,
+    required this.isActive,
+    required this.isUnlocked,
+    required this.activeLabel,
+    required this.useLabel,
     required this.deckId,
     required this.deckStyle,
     required this.cardId,
-    required this.onTap,
+    required this.onPreview,
+    required this.onSelect,
   });
 
-  final _AppThemePreviewSpec spec;
+  final AppAppearanceThemeId themeId;
+  final bool isActive;
+  final bool isUnlocked;
+  final String activeLabel;
+  final String useLabel;
   final String deckId;
   final DeckThemeStyle deckStyle;
   final int cardId;
-  final VoidCallback onTap;
+  final VoidCallback onPreview;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final colors = AppTheme.colorsFor(themeId);
+
+    Widget trailing;
+    if (isActive) {
+      trailing = Chip(
+        visualDensity: VisualDensity.compact,
+        backgroundColor: colorScheme.primaryContainer,
+        side: BorderSide.none,
+        label: Text(
+          activeLabel,
+          style: TextStyle(
+            color: colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    } else if (isUnlocked) {
+      trailing = OutlinedButton(
+        key: Key('use_appearance_${themeId.id}'),
+        onPressed: onSelect,
+        child: Text(useLabel),
+      );
+    } else {
+      trailing = const Chip(
+        visualDensity: VisualDensity.compact,
+        avatar: Icon(Icons.lock_outline, size: 15),
+        label: Text('Bonus'),
+      );
+    }
 
     return Card(
       margin: EdgeInsets.zero,
@@ -360,30 +454,28 @@ class _AppearanceShowcaseCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: spec.isActive
-              ? colorScheme.primary
-              : colorScheme.outlineVariant,
-          width: spec.isActive ? 2.0 : 1.0,
+          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+          width: isActive ? 2.0 : 1.0,
         ),
       ),
       child: InkWell(
-        key: Key('appearance_tile_${spec.id}'),
-        onTap: onTap,
+        key: Key('appearance_tile_${themeId.id}'),
+        onTap: onPreview,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Visual 3-screen mini phone fan banner (Gritón, Full Screen, Tabla)
             Container(
-              height: 128,
+              height: 126,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: <Color>[spec.stageStart, spec.stageEnd],
+                  colors: <Color>[colors.stageStart, colors.stageEnd],
                 ),
                 border: Border(
                   bottom: BorderSide(
-                    color: spec.border.withValues(alpha: 0.7),
+                    color: colors.border.withValues(alpha: 0.7),
                     width: 1,
                   ),
                 ),
@@ -398,7 +490,7 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                           center: Alignment.center,
                           radius: 0.85,
                           colors: <Color>[
-                            spec.accent.withValues(alpha: 0.14),
+                            colors.accent.withValues(alpha: 0.16),
                             Colors.transparent,
                           ],
                         ),
@@ -406,16 +498,21 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                     ),
                   ),
                   _MiniScreenFan(
-                    key: Key('appearance_fan_${spec.id}'),
-                    spec: spec,
+                    key: Key('appearance_fan_${themeId.id}'),
+                    colors: colors,
                     deckId: deckId,
                     deckStyle: deckStyle,
                     cardId: cardId,
                   ),
+                  Positioned(
+                    top: 8,
+                    left: 10,
+                    child: _ModeBadge(isDark: themeId.isDark),
+                  ),
                 ],
               ),
             ),
-            // Metadata & status footer
+            // Metadata & action footer
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 12, 11),
               child: Row(
@@ -429,7 +526,7 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                           children: [
                             Flexible(
                               child: Text(
-                                spec.name,
+                                themeId.displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style:
@@ -437,12 +534,12 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            _PaletteDots(spec: spec),
+                            _PaletteDots(colors: colors),
                           ],
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          spec.subtitle,
+                          themeId.subtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -453,25 +550,7 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  if (spec.isActive)
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      backgroundColor: colorScheme.primaryContainer,
-                      side: BorderSide.none,
-                      label: Text(
-                        'Active',
-                        style: TextStyle(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    )
-                  else
-                    const Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: Icon(Icons.schedule, size: 15),
-                      label: Text('Coming Soon'),
-                    ),
+                  trailing,
                 ],
               ),
             ),
@@ -482,16 +561,59 @@ class _AppearanceShowcaseCard extends StatelessWidget {
   }
 }
 
+class _ModeBadge extends StatelessWidget {
+  const _ModeBadge({required this.isDark});
+
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.black.withValues(alpha: 0.45)
+            : Colors.white.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.22)
+              : Colors.black.withValues(alpha: 0.14),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+            size: 11,
+            color: isDark ? Colors.white : const Color(0xFF1C1917),
+          ),
+          const SizedBox(width: 3),
+          Text(
+            isDark ? 'Dark' : 'Light',
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : const Color(0xFF1C1917),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MiniScreenFan extends StatelessWidget {
   const _MiniScreenFan({
     super.key,
-    required this.spec,
+    required this.colors,
     required this.deckId,
     required this.deckStyle,
     required this.cardId,
   });
 
-  final _AppThemePreviewSpec spec;
+  final LoteriaThemeColors colors;
   final String deckId;
   final DeckThemeStyle deckStyle;
   final int cardId;
@@ -510,7 +632,7 @@ class _MiniScreenFan extends StatelessWidget {
             child: Transform.rotate(
               angle: -6.5 * math.pi / 180,
               child: _MiniPhoneScreen(
-                spec: spec,
+                colors: colors,
                 kind: _MiniScreenKind.griton,
                 deckId: deckId,
                 deckStyle: deckStyle,
@@ -525,7 +647,7 @@ class _MiniScreenFan extends StatelessWidget {
             child: Transform.rotate(
               angle: 6.5 * math.pi / 180,
               child: _MiniPhoneScreen(
-                spec: spec,
+                colors: colors,
                 kind: _MiniScreenKind.tabla,
                 deckId: deckId,
                 deckStyle: deckStyle,
@@ -538,7 +660,7 @@ class _MiniScreenFan extends StatelessWidget {
           Transform.translate(
             offset: const Offset(0, -1),
             child: _MiniPhoneScreen(
-              spec: spec,
+              colors: colors,
               kind: _MiniScreenKind.fullscreen,
               deckId: deckId,
               deckStyle: deckStyle,
@@ -584,31 +706,31 @@ class _LabeledPhonePreview extends StatelessWidget {
 }
 
 class _PaletteDots extends StatelessWidget {
-  const _PaletteDots({required this.spec});
+  const _PaletteDots({required this.colors});
 
-  final _AppThemePreviewSpec spec;
+  final LoteriaThemeColors colors;
 
   @override
   Widget build(BuildContext context) {
-    final colors = <Color>[
-      spec.canvas,
-      spec.ink,
-      spec.accent,
-      spec.secondaryAccent,
+    final swatches = <Color>[
+      colors.canvas,
+      colors.ink,
+      colors.accent,
+      colors.secondaryAccent,
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < colors.length; i++) ...[
+        for (var i = 0; i < swatches.length; i++) ...[
           if (i > 0) const SizedBox(width: 3),
           Container(
             width: 10,
             height: 10,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: colors[i],
+              color: swatches[i],
               border: Border.all(
-                color: Colors.black.withValues(alpha: 0.2),
+                color: Colors.black.withValues(alpha: 0.25),
                 width: 0.7,
               ),
             ),
@@ -622,10 +744,10 @@ class _PaletteDots extends StatelessWidget {
 enum _MiniScreenKind { griton, fullscreen, tabla }
 
 /// Miniature schematic phone render of Gritón, Full Screen, or Tabla styled
-/// with [_AppThemePreviewSpec] and the user's currently active card deck.
+/// with [LoteriaThemeColors] and the user's currently active card deck.
 class _MiniPhoneScreen extends StatelessWidget {
   const _MiniPhoneScreen({
-    required this.spec,
+    required this.colors,
     required this.kind,
     required this.deckId,
     required this.deckStyle,
@@ -635,7 +757,7 @@ class _MiniPhoneScreen extends StatelessWidget {
     this.elevated = false,
   });
 
-  final _AppThemePreviewSpec spec;
+  final LoteriaThemeColors colors;
   final _MiniScreenKind kind;
   final String deckId;
   final DeckThemeStyle deckStyle;
@@ -647,10 +769,10 @@ class _MiniPhoneScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isFullscreen = kind == _MiniScreenKind.fullscreen;
-    final bg = isFullscreen ? spec.spotlightBg : spec.canvas;
+    final bg = isFullscreen ? colors.spotlightBg : colors.canvas;
     final frameBorder = isFullscreen
-        ? spec.spotlightInk.withValues(alpha: 0.22)
-        : spec.ink.withValues(alpha: 0.22);
+        ? colors.spotlightInk.withValues(alpha: 0.22)
+        : colors.ink.withValues(alpha: 0.22);
 
     return Container(
       width: width,
@@ -767,8 +889,8 @@ class _MiniPhoneScreen extends StatelessWidget {
       height: height * 0.11,
       padding: EdgeInsets.symmetric(horizontal: width * 0.10),
       decoration: BoxDecoration(
-        color: spec.surface,
-        border: Border(top: BorderSide(color: spec.border, width: 0.6)),
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.border, width: 0.6)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -779,8 +901,8 @@ class _MiniPhoneScreen extends StatelessWidget {
               height: math.max(3.0, height * 0.036),
               decoration: BoxDecoration(
                 color: i == activeIndex
-                    ? spec.accent.withValues(alpha: 0.85)
-                    : spec.mutedInk.withValues(alpha: 0.4),
+                    ? colors.accent.withValues(alpha: 0.85)
+                    : colors.mutedInk.withValues(alpha: 0.4),
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -794,12 +916,11 @@ class _MiniPhoneScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildAppBar(
-          bg: spec.canvas,
-          fg: spec.ink,
-          divider: spec.border,
+          bg: colors.canvas,
+          fg: colors.ink,
+          divider: colors.border,
           actionDots: 3,
         ),
-        // Deck pill + counter strip
         Padding(
           padding: EdgeInsets.fromLTRB(
             width * 0.08,
@@ -813,9 +934,9 @@ class _MiniPhoneScreen extends StatelessWidget {
                 width: width * 0.34,
                 height: math.max(4.0, height * 0.042),
                 decoration: BoxDecoration(
-                  color: spec.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: spec.border, width: 0.6),
+                  border: Border.all(color: colors.border, width: 0.6),
                 ),
               ),
               const Spacer(),
@@ -823,14 +944,13 @@ class _MiniPhoneScreen extends StatelessWidget {
                 width: width * 0.24,
                 height: math.max(4.0, height * 0.042),
                 decoration: BoxDecoration(
-                  color: spec.mat,
+                  color: colors.mat,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
             ],
           ),
         ),
-        // Hero card stage
         Expanded(
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -840,7 +960,6 @@ class _MiniPhoneScreen extends StatelessWidget {
             child: Center(child: _miniArtworkCard()),
           ),
         ),
-        // Unified compact control dock with flush accent bar
         Padding(
           padding: EdgeInsets.fromLTRB(
             width * 0.08,
@@ -851,9 +970,9 @@ class _MiniPhoneScreen extends StatelessWidget {
           child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: spec.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: spec.border, width: 0.6),
+              border: Border.all(color: colors.border, width: 0.6),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -861,7 +980,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                 FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: 0.62,
-                  child: Container(height: 1.8, color: spec.accent),
+                  child: Container(height: 1.8, color: colors.accent),
                 ),
                 Padding(
                   padding: EdgeInsets.all(width * 0.055),
@@ -873,7 +992,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                             child: Container(
                               height: math.max(2.5, height * 0.025),
                               decoration: BoxDecoration(
-                                color: spec.ink.withValues(alpha: 0.8),
+                                color: colors.ink.withValues(alpha: 0.8),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -883,7 +1002,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                             width: width * 0.26,
                             height: math.max(5.5, height * 0.056),
                             decoration: BoxDecoration(
-                              color: spec.accent,
+                              color: colors.accent,
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
@@ -898,7 +1017,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                               child: Container(
                                 height: math.max(3.0, height * 0.032),
                                 decoration: BoxDecoration(
-                                  color: spec.mat,
+                                  color: colors.mat,
                                   borderRadius: BorderRadius.circular(99),
                                 ),
                               ),
@@ -923,8 +1042,8 @@ class _MiniPhoneScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildAppBar(
-          bg: spec.spotlightBg,
-          fg: spec.spotlightInk,
+          bg: colors.spotlightBg,
+          fg: colors.spotlightInk,
           divider: Colors.transparent,
           actionDots: 2,
         ),
@@ -937,7 +1056,6 @@ class _MiniPhoneScreen extends StatelessWidget {
             child: Center(child: _miniArtworkCard()),
           ),
         ),
-        // Floating dark theater dock
         Padding(
           padding: EdgeInsets.fromLTRB(
             width * 0.08,
@@ -948,10 +1066,10 @@ class _MiniPhoneScreen extends StatelessWidget {
           child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: spec.spotlightSurface,
+              color: colors.spotlightSurface,
               borderRadius: BorderRadius.circular(4.5),
               border: Border.all(
-                color: spec.spotlightInk.withValues(alpha: 0.14),
+                color: colors.spotlightInk.withValues(alpha: 0.14),
                 width: 0.6,
               ),
             ),
@@ -961,7 +1079,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                 FractionallySizedBox(
                   alignment: Alignment.centerLeft,
                   widthFactor: 0.54,
-                  child: Container(height: 1.8, color: spec.accent),
+                  child: Container(height: 1.8, color: colors.accent),
                 ),
                 Padding(
                   padding: EdgeInsets.all(width * 0.06),
@@ -974,7 +1092,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                             child: Container(
                               height: math.max(2.6, height * 0.026),
                               decoration: BoxDecoration(
-                                color: spec.spotlightInk.withValues(alpha: 0.9),
+                                color: colors.spotlightInk.withValues(alpha: 0.9),
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -984,7 +1102,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                             width: width * 0.26,
                             height: math.max(5.5, height * 0.056),
                             decoration: BoxDecoration(
-                              color: spec.accent,
+                              color: colors.accent,
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
@@ -995,7 +1113,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                         width: width * 0.56,
                         height: math.max(2.0, height * 0.018),
                         decoration: BoxDecoration(
-                          color: spec.spotlightInk.withValues(alpha: 0.45),
+                          color: colors.spotlightInk.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -1011,7 +1129,6 @@ class _MiniPhoneScreen extends StatelessWidget {
   }
 
   Widget _buildTablaBody() {
-    // Highlight row 0 with winning gold ring + marked frijolito dots
     const markedIndices = <int>{0, 1, 2, 3, 6, 11};
     const winningIndices = <int>{0, 1, 2, 3};
 
@@ -1019,12 +1136,11 @@ class _MiniPhoneScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildAppBar(
-          bg: spec.canvas,
-          fg: spec.ink,
-          divider: spec.border,
+          bg: colors.canvas,
+          fg: colors.ink,
+          divider: colors.border,
           actionDots: 2,
         ),
-        // Compact Now Calling strip
         Padding(
           padding: EdgeInsets.fromLTRB(
             width * 0.07,
@@ -1036,9 +1152,9 @@ class _MiniPhoneScreen extends StatelessWidget {
             height: height * 0.10,
             padding: EdgeInsets.symmetric(horizontal: width * 0.05),
             decoration: BoxDecoration(
-              color: spec.surface,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(3.5),
-              border: Border.all(color: spec.border, width: 0.6),
+              border: Border.all(color: colors.border, width: 0.6),
             ),
             child: Row(
               children: [
@@ -1059,7 +1175,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                   child: Container(
                     height: math.max(2.2, height * 0.022),
                     decoration: BoxDecoration(
-                      color: spec.ink.withValues(alpha: 0.75),
+                      color: colors.ink.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1068,17 +1184,16 @@ class _MiniPhoneScreen extends StatelessWidget {
             ),
           ),
         ),
-        // 4x4 Tabletop Mat + Grid
         Expanded(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: width * 0.07),
             child: Container(
               padding: EdgeInsets.all(width * 0.035),
               decoration: BoxDecoration(
-                color: spec.mat,
+                color: colors.mat,
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
-                  color: spec.secondaryAccent.withValues(alpha: 0.7),
+                  color: colors.secondaryAccent.withValues(alpha: 0.7),
                   width: 0.9,
                 ),
               ),
@@ -1098,7 +1213,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(1.6),
                                   border: Border.all(
                                     color: winningIndices.contains(row * 4 + col)
-                                        ? spec.secondaryAccent
+                                        ? colors.secondaryAccent
                                         : deckStyle.outerBorderColor
                                             .withValues(alpha: 0.65),
                                     width: winningIndices.contains(row * 4 + col)
@@ -1113,7 +1228,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                                           height: width * 0.085,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: spec.accent,
+                                            color: colors.accent,
                                           ),
                                         ),
                                       )
@@ -1130,7 +1245,6 @@ class _MiniPhoneScreen extends StatelessWidget {
             ),
           ),
         ),
-        // Bottom Clear / Shuffle / ¡Lotería! bar
         Padding(
           padding: EdgeInsets.fromLTRB(
             width * 0.07,
@@ -1144,9 +1258,9 @@ class _MiniPhoneScreen extends StatelessWidget {
                 width: width * 0.21,
                 height: math.max(5.5, height * 0.056),
                 decoration: BoxDecoration(
-                  color: spec.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: spec.border, width: 0.6),
+                  border: Border.all(color: colors.border, width: 0.6),
                 ),
               ),
               SizedBox(width: width * 0.03),
@@ -1154,9 +1268,9 @@ class _MiniPhoneScreen extends StatelessWidget {
                 width: width * 0.21,
                 height: math.max(5.5, height * 0.056),
                 decoration: BoxDecoration(
-                  color: spec.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: spec.border, width: 0.6),
+                  border: Border.all(color: colors.border, width: 0.6),
                 ),
               ),
               SizedBox(width: width * 0.04),
@@ -1164,7 +1278,7 @@ class _MiniPhoneScreen extends StatelessWidget {
                 child: Container(
                   height: math.max(5.5, height * 0.056),
                   decoration: BoxDecoration(
-                    color: spec.secondaryAccent,
+                    color: colors.secondaryAccent,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),

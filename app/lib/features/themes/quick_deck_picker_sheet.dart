@@ -104,10 +104,13 @@ Future<void> showQuickDeckPickerSheet(
                     final thumbPath =
                         'assets/decks/${entry.themeId.id}/$paddedId.webp';
 
+                    final themeColors = LoteriaThemeColors.of(context);
                     return Material(
                       color: isActive
-                          ? AppTheme.vermilion.withValues(alpha: 0.06)
-                          : AppTheme.paperWhite,
+                          ? themeColors.accent.withValues(
+                              alpha: themeColors.isDark ? 0.16 : 0.06,
+                            )
+                          : themeColors.surface,
                       borderRadius: BorderRadius.circular(14),
                       child: InkWell(
                         key: Key('quick_deck_option_${entry.themeId.id}'),
@@ -123,7 +126,7 @@ Future<void> showQuickDeckPickerSheet(
                             border: Border.all(
                               color: isActive
                                   ? colorScheme.primary
-                                  : AppTheme.hairlineBorder,
+                                  : themeColors.border,
                               width: isActive ? 1.8 : 1.0,
                             ),
                           ),

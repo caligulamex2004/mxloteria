@@ -44,6 +44,7 @@ class _TvCastSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
 
     return ListenableBuilder(
       listenable: controller,
@@ -71,7 +72,7 @@ class _TvCastSheetContent extends StatelessWidget {
                           ? Icons.present_to_all
                           : Icons.present_to_all_outlined,
                       color: status.isRunning
-                          ? AppTheme.vermilion
+                          ? themeColors.accent
                           : colorScheme.primary,
                     ),
                     const SizedBox(width: 10),
@@ -98,16 +99,16 @@ class _TvCastSheetContent extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.vermilion.withValues(alpha: 0.08),
+                      color: themeColors.accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: AppTheme.vermilion.withValues(alpha: 0.3),
+                        color: themeColors.accent.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Text(
                       status.errorMessage!,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppTheme.vermilion,
+                            color: themeColors.accent,
                             fontWeight: FontWeight.w600,
                           ),
                     ),
@@ -120,10 +121,11 @@ class _TvCastSheetContent extends StatelessWidget {
                       key: const Key('party_play_qr_card'),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: AppTheme.paperWhite,
+                        color: themeColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppTheme.ochreGold.withValues(alpha: 0.7),
+                          color: themeColors.secondaryAccent
+                              .withValues(alpha: 0.7),
                           width: 1.5,
                         ),
                       ),
@@ -137,8 +139,9 @@ class _TvCastSheetContent extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                                 child: DecoratedBox(
                                   decoration: BoxDecoration(
+                                    color: Colors.white,
                                     border: Border.all(
-                                      color: AppTheme.hairlineBorder,
+                                      color: themeColors.border,
                                     ),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
@@ -160,7 +163,7 @@ class _TvCastSheetContent extends StatelessWidget {
                                           .textTheme
                                           .labelSmall
                                           ?.copyWith(
-                                            color: AppTheme.vermilion,
+                                            color: themeColors.accent,
                                             letterSpacing: 0.8,
                                             fontWeight: FontWeight.w800,
                                           ),
@@ -172,7 +175,7 @@ class _TvCastSheetContent extends StatelessWidget {
                                         vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: AppTheme.linenMat,
+                                        color: themeColors.mat,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
@@ -185,7 +188,7 @@ class _TvCastSheetContent extends StatelessWidget {
                                               fontFamily: 'monospace',
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: 1.4,
-                                              color: AppTheme.deepInk,
+                                              color: themeColors.ink,
                                             ),
                                       ),
                                     ),
@@ -289,10 +292,10 @@ class _TvCastSheetContent extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Material(
-                      color: AppTheme.paperWhite,
+                      color: themeColors.surface,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: AppTheme.hairlineBorder),
+                        side: BorderSide(color: themeColors.border),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: SwitchListTile(
@@ -334,9 +337,9 @@ class _TvCastSheetContent extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
                     decoration: BoxDecoration(
-                      color: AppTheme.linenMat.withValues(alpha: 0.65),
+                      color: themeColors.mat.withValues(alpha: 0.65),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppTheme.hairlineBorder),
+                      border: Border.all(color: themeColors.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,7 +366,7 @@ class _TvCastSheetContent extends StatelessWidget {
                                     ?.copyWith(
                                       fontFamily: 'monospace',
                                       fontWeight: FontWeight.w700,
-                                      color: AppTheme.deepInk,
+                                      color: themeColors.ink,
                                     ),
                               ),
                             ),
@@ -420,7 +423,7 @@ class _TvCastSheetContent extends StatelessWidget {
                             ? Icons.desktop_windows_outlined
                             : Icons.volume_up_outlined,
                         color: controller.isUsingTvAudio
-                            ? AppTheme.vermilion
+                            ? themeColors.accent
                             : colorScheme.onSurfaceVariant,
                       ),
                       title: const Text(
@@ -470,8 +473,8 @@ class _TvCastSheetContent extends StatelessWidget {
                   key: const Key('tv_cast_toggle_button'),
                   style: status.isRunning
                       ? FilledButton.styleFrom(
-                          backgroundColor: AppTheme.linenMat,
-                          foregroundColor: AppTheme.deepInk,
+                          backgroundColor: themeColors.mat,
+                          foregroundColor: themeColors.ink,
                         )
                       : null,
                   onPressed: () {
@@ -505,6 +508,7 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
     final bool hasActivity = status.isRunning &&
         (status.tvClientCount > 0 || status.totalPlayerCount > 0);
     final Color fgColor;
@@ -512,12 +516,12 @@ class _StatusBadge extends StatelessWidget {
     final String label;
 
     if (!status.isRunning) {
-      fgColor = AppTheme.warmGraphite;
-      bgColor = AppTheme.linenMat;
+      fgColor = themeColors.mutedInk;
+      bgColor = themeColors.mat;
       label = 'Off';
     } else if (hasActivity) {
-      fgColor = AppTheme.cobalt;
-      bgColor = AppTheme.cobalt.withValues(alpha: 0.12);
+      fgColor = themeColors.accent;
+      bgColor = themeColors.accent.withValues(alpha: 0.14);
       final parts = <String>[
         if (status.tvClientCount > 0)
           '${status.tvClientCount} ${status.tvClientCount == 1 ? 'screen' : 'screens'}',
@@ -526,8 +530,8 @@ class _StatusBadge extends StatelessWidget {
       ];
       label = parts.join(' • ');
     } else {
-      fgColor = AppTheme.ochreGold;
-      bgColor = AppTheme.ochreGold.withValues(alpha: 0.14);
+      fgColor = themeColors.secondaryAccent;
+      bgColor = themeColors.secondaryAccent.withValues(alpha: 0.16);
       label = 'Waiting…';
     }
 

@@ -39,6 +39,10 @@ class SettingsPage extends StatelessWidget {
       builder: (BuildContext context, _) {
         final settings = controller.settings;
         final colorScheme = Theme.of(context).colorScheme;
+        final themeColors = LoteriaThemeColors.of(context);
+        final appearanceSubtitle = controller.matchSystemAppearance
+            ? 'Match System • ${controller.lightAppearanceTheme.displayName} / ${controller.darkAppearanceTheme.displayName}'
+            : controller.activeAppearanceTheme.displayName;
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -78,7 +82,11 @@ class SettingsPage extends StatelessWidget {
                       color: colorScheme.primary,
                     ),
                     title: const Text('Appearance'),
-                    subtitle: const Text(AppTheme.currentThemeName),
+                    subtitle: Text(
+                      appearanceSubtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.of(context).push(
@@ -107,7 +115,7 @@ class SettingsPage extends StatelessWidget {
                       secondary: Icon(
                         Icons.bolt,
                         color: settings.rapidFire
-                            ? AppTheme.vermilion
+                            ? themeColors.accent
                             : colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
@@ -133,10 +141,10 @@ class SettingsPage extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.vermilion.withValues(alpha: 0.08),
+                          color: themeColors.accent.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: AppTheme.vermilion.withValues(alpha: 0.28),
+                            color: themeColors.accent.withValues(alpha: 0.32),
                           ),
                         ),
                         child: Text(
@@ -145,7 +153,7 @@ class SettingsPage extends StatelessWidget {
                               .textTheme
                               .bodySmall
                               ?.copyWith(
-                                color: AppTheme.deepInk,
+                                color: themeColors.ink,
                                 fontWeight: FontWeight.w600,
                               ),
                         ),
@@ -303,11 +311,12 @@ class _WinPatternOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
 
     return Material(
       color: isSelected
-          ? AppTheme.vermilion.withValues(alpha: 0.06)
-          : AppTheme.paperWhite,
+          ? themeColors.accent.withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
+          : themeColors.surface,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         key: Key('win_pattern_chip_${pattern.name}'),
@@ -319,8 +328,8 @@ class _WinPatternOptionTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected
-                  ? AppTheme.vermilion.withValues(alpha: 0.55)
-                  : AppTheme.hairlineBorder,
+                  ? themeColors.accent.withValues(alpha: 0.58)
+                  : themeColors.border,
               width: isSelected ? 1.4 : 1.0,
             ),
           ),
@@ -339,7 +348,7 @@ class _WinPatternOptionTile extends StatelessWidget {
                       pattern.label,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.deepInk,
+                            color: themeColors.ink,
                           ),
                     ),
                     const SizedBox(height: 2),
@@ -357,7 +366,7 @@ class _WinPatternOptionTile extends StatelessWidget {
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
                 color: isSelected
-                    ? AppTheme.vermilion
+                    ? themeColors.accent
                     : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 size: 22,
               ),

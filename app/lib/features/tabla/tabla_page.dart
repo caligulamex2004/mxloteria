@@ -182,6 +182,7 @@ class TablaPage extends StatelessWidget {
           for (final match in validation.matches) ...match.cardIds,
         };
         final colorScheme = Theme.of(context).colorScheme;
+        final themeColors = LoteriaThemeColors.of(context);
         final tabla = controller.tabla;
         final markedCardIds = controller.markedCardIds;
 
@@ -224,19 +225,22 @@ class TablaPage extends StatelessWidget {
                         height: boardHeight + matPadding * 2,
                         padding: const EdgeInsets.all(matPadding),
                         decoration: BoxDecoration(
-                          color: AppTheme.linenMat,
+                          color: themeColors.mat,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: validation.isWinner
-                                ? AppTheme.ochreGold
-                                : AppTheme.hairlineBorder,
+                                ? themeColors.secondaryAccent
+                                : themeColors.border,
                             width: validation.isWinner ? 2.5 : 1.2,
                           ),
                           boxShadow: [
                             BoxShadow(
                               color: validation.isWinner
-                                  ? AppTheme.ochreGold.withValues(alpha: 0.25)
-                                  : AppTheme.deepInk.withValues(alpha: 0.07),
+                                  ? themeColors.secondaryAccent
+                                      .withValues(alpha: 0.28)
+                                  : Colors.black.withValues(
+                                      alpha: themeColors.isDark ? 0.30 : 0.07,
+                                    ),
                               blurRadius: validation.isWinner ? 20 : 14,
                               offset: const Offset(0, 6),
                             ),
@@ -288,7 +292,7 @@ class TablaPage extends StatelessWidget {
                                           borderRadius:
                                               BorderRadius.circular(6),
                                           border: Border.all(
-                                            color: AppTheme.ochreGold,
+                                            color: themeColors.secondaryAccent,
                                             width: 2.5,
                                           ),
                                         ),
@@ -346,8 +350,8 @@ class TablaPage extends StatelessWidget {
                               minimumSize: const Size(0, 46),
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 12),
-                              backgroundColor: AppTheme.ochreGold,
-                              foregroundColor: AppTheme.paperWhite,
+                              backgroundColor: themeColors.secondaryAccent,
+                              foregroundColor: themeColors.onSecondaryAccent,
                             )
                           : FilledButton.styleFrom(
                               minimumSize: const Size(0, 46),
@@ -374,7 +378,9 @@ class TablaPage extends StatelessWidget {
                           fontSize: 16,
                           color: markedCardIds.isEmpty
                               ? colorScheme.onSurface.withValues(alpha: 0.38)
-                              : AppTheme.paperWhite,
+                              : validation.isWinner
+                                  ? themeColors.onSecondaryAccent
+                                  : colorScheme.onPrimary,
                         ),
                       ),
                     ),
@@ -400,6 +406,7 @@ class _NowCallingBar extends StatelessWidget {
     final isRapidFire = controller.isRapidFire;
     final canOpenHistory = !isRapidFire && controller.drawnCards.isNotEmpty;
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     final deckStyle = controller.deckStyle;
 
     return Card(
@@ -445,7 +452,7 @@ class _NowCallingBar extends StatelessWidget {
                               borderRadius: BorderRadius.circular(5),
                               border: Border.all(
                                 color: isRapidFire
-                                    ? AppTheme.vermilion
+                                    ? themeColors.accent
                                     : deckStyle.outerBorderColor,
                                 width: 1.4,
                               ),
@@ -510,10 +517,10 @@ class _NowCallingBar extends StatelessWidget {
                                 Row(
                                   children: [
                                     if (isRapidFire) ...[
-                                      const Icon(
+                                      Icon(
                                         Icons.bolt,
                                         size: 15,
-                                        color: AppTheme.vermilion,
+                                        color: themeColors.accent,
                                       ),
                                       const SizedBox(width: 3),
                                     ],
@@ -603,10 +610,10 @@ class _NowCallingBar extends StatelessWidget {
           ),
           if (isRapidFire)
             controller.isAutoPlaying
-                ? const LinearProgressIndicator(
+                ? LinearProgressIndicator(
                     minHeight: 2.5,
                     backgroundColor: Colors.transparent,
-                    color: AppTheme.vermilion,
+                    color: themeColors.accent,
                   )
                 : const SizedBox(height: 2.5)
           else
@@ -617,7 +624,7 @@ class _NowCallingBar extends StatelessWidget {
                   value: controller.isAutoPlaying ? progress : 0.0,
                   minHeight: 2.5,
                   backgroundColor: Colors.transparent,
-                  color: AppTheme.vermilion,
+                  color: themeColors.accent,
                 );
               },
             ),
