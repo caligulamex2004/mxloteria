@@ -88,8 +88,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('fullscreen_next_button')), findsNothing);
+    expect(find.byKey(const Key('fullscreen_history_button')), findsNothing);
     expect(find.byKey(const Key('fullscreen_play_pause_button')), findsOneWidget);
+    expect(
+      find.byKey(const Key('fullscreen_replay_audio_button')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('fullscreen_frijolito_toggle')), findsNothing);
+    // Only 1 card drawn so far -> previous-cards strip stays hidden until card #2.
+    expect(find.byKey(const Key('fullscreen_recent_strip')), findsNothing);
     expect(find.text('1 / 54 Called'), findsOneWidget);
     final fullscreenScaffold = tester.widget<Scaffold>(find.byType(Scaffold));
     expect(
@@ -104,6 +111,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('2 / 54 Called'), findsOneWidget);
+    // Automatic inline Recently Called visual strip now appears and opens full Called Cards sheet on tap.
+    expect(find.byKey(const Key('fullscreen_recent_strip')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fullscreen_recent_open_history')));
+    await tester.pumpAndSettle();
+    expect(find.text('Called Cards (2)'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
 
     // Close Full Screen and confirm Reshuffle resets back to 54 / 54.
     await tester.pageBack();
@@ -226,12 +240,16 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    // Open Appearance subpage: Papel & Tinta 3-screen showcase + tap-to-preview sheet.
+    // Open Appearance subpage: Match System switch, 5-theme 3-screen showcase, live dark-mode switching, and preview sheet.
     await tester.tap(find.byKey(const Key('settings_appearance_tile')));
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('appearance_match_system_switch')),
+      findsOneWidget,
+    );
     expect(find.text('Papel & Tinta'), findsOneWidget);
     expect(find.byKey(const Key('appearance_fan_papel_y_tinta')), findsOneWidget);
-    expect(find.byKey(const Key('appearance_coming_soon_header')), findsOneWidget);
+    expect(find.byKey(const Key('appearance_fan_espresso_ink')), findsOneWidget);
 
     // Tapping a theme card opens the 3-screen preview sheet (Gritón, Full Screen, Tabla).
     await tester.tap(find.byKey(const Key('appearance_tile_papel_y_tinta')));
@@ -243,6 +261,35 @@ void main() {
     expect(find.text('Gritón'), findsOneWidget);
     expect(find.text('Full Screen'), findsOneWidget);
     expect(find.text('Tabla'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Switch live to Espresso & Ink dark theme and verify MaterialApp switches to dark brightness.
+    final useEspresso = find.byKey(const Key('use_appearance_espresso_ink'));
+    await tester.scrollUntilVisible(useEspresso, 250);
+    await tester.ensureVisible(useEspresso);
+    await tester.pumpAndSettle();
+    await tester.tap(useEspresso);
+    await tester.pumpAndSettle();
+    final darkContext = tester.element(find.byType(Scaffold).last);
+    expect(Theme.of(darkContext).brightness, equals(Brightness.dark));
+
+    // Scroll to Bonus Heritage Themes and inspect locked preview CTA.
+    final bonusHeader = find.byKey(const Key('appearance_bonus_header'));
+    await tester.scrollUntilVisible(bonusHeader, 250);
+    expect(bonusHeader, findsOneWidget);
+
+    final talaveraTile =
+        find.byKey(const Key('appearance_tile_talavera_daylight'));
+    await tester.scrollUntilVisible(talaveraTile, 250);
+    await tester.ensureVisible(talaveraTile);
+    await tester.pumpAndSettle();
+    await tester.tap(talaveraTile);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('appearance_unlock_decks_button')),
+      findsOneWidget,
+    );
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
   });
@@ -379,10 +426,11 @@ void main() {
     );
     expect(find.text('Play (¡Pilas!)'), findsOneWidget);
 
-    // Fullscreen also hides History button and shows RAPID badge.
+    // Fullscreen also hides Recent strip & Replay button and shows ¡PILAS! badge.
     await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('fullscreen_history_button')), findsNothing);
+    expect(find.byKey(const Key('fullscreen_recent_strip')), findsNothing);
+    expect(find.byKey(const Key('fullscreen_replay_audio_button')), findsNothing);
     expect(find.byKey(const Key('fullscreen_rapid_fire_badge')), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();

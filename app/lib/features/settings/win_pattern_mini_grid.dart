@@ -48,12 +48,13 @@ class WinPatternMiniGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
     final highlighted = highlightedCellsFor(pattern);
     final activeCellColor =
-        isSelected ? AppTheme.vermilion : AppTheme.ochreGold;
+        isSelected ? themeColors.accent : themeColors.secondaryAccent;
     final idleCellColor = isSelected
-        ? AppTheme.vermilion.withValues(alpha: 0.14)
-        : AppTheme.hairlineBorder;
+        ? themeColors.accent.withValues(alpha: themeColors.isDark ? 0.24 : 0.14)
+        : themeColors.border;
 
     return Container(
       width: size,
@@ -61,13 +62,14 @@ class WinPatternMiniGrid extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: isSelected
-            ? AppTheme.vermilion.withValues(alpha: 0.06)
-            : AppTheme.linenMat.withValues(alpha: 0.65),
+            ? themeColors.accent
+                .withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
+            : themeColors.mat.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: isSelected
-              ? AppTheme.vermilion.withValues(alpha: 0.45)
-              : AppTheme.hairlineBorder,
+              ? themeColors.accent.withValues(alpha: 0.48)
+              : themeColors.border,
         ),
       ),
       child: GridView.builder(

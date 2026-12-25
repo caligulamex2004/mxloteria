@@ -72,11 +72,28 @@ class _LoteriaAppState extends State<LoteriaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Loteria MX',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.papelYTinta,
-      home: LoteriaShell(controller: _controller),
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (BuildContext context, _) {
+        final matchSystem = _controller.matchSystemAppearance;
+        final active = _controller.activeAppearanceTheme;
+        final lightThemeId =
+            matchSystem ? _controller.lightAppearanceTheme : active;
+        final darkThemeId =
+            matchSystem ? _controller.darkAppearanceTheme : active;
+
+        return MaterialApp(
+          title: 'Loteria MX',
+          debugShowCheckedModeBanner: false,
+          themeMode: matchSystem
+              ? ThemeMode.system
+              : (active.isDark ? ThemeMode.dark : ThemeMode.light),
+          theme: AppTheme.themeDataFor(lightThemeId),
+          darkTheme: AppTheme.themeDataFor(darkThemeId),
+          themeAnimationDuration: const Duration(milliseconds: 240),
+          home: LoteriaShell(controller: _controller),
+        );
+      },
     );
   }
 }
@@ -180,7 +197,8 @@ class _LoteriaShellState extends State<LoteriaShell> {
   String get _appBarTitle =>
       _selectedTabIndex == 2 ? 'Settings' : 'Lotería Mexicana';
 
-  List<Widget> _buildAppBarActions() {
+  List<Widget> _buildAppBarActions(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
     if (_selectedTabIndex == 0) {
       return <Widget>[
         ValueListenableBuilder<TvCastStatus>(
@@ -190,7 +208,7 @@ class _LoteriaShellState extends State<LoteriaShell> {
               castStatus.isRunning
                   ? Icons.present_to_all
                   : Icons.present_to_all_outlined,
-              color: castStatus.isRunning ? AppTheme.vermilion : null,
+              color: castStatus.isRunning ? themeColors.accent : null,
             );
             return IconButton(
               key: const Key('griton_tv_cast_button'),
@@ -204,8 +222,8 @@ class _LoteriaShellState extends State<LoteriaShell> {
               icon: castStatus.connectedPlayerCount > 0
                   ? Badge.count(
                       count: castStatus.connectedPlayerCount,
-                      backgroundColor: AppTheme.ochreGold,
-                      textColor: AppTheme.deepInk,
+                      backgroundColor: themeColors.secondaryAccent,
+                      textColor: themeColors.onSecondaryAccent,
                       child: icon,
                     )
                   : icon,
@@ -242,15 +260,15 @@ class _LoteriaShellState extends State<LoteriaShell> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.linenMat,
+                    color: themeColors.mat,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AppTheme.hairlineBorder),
+                    border: Border.all(color: themeColors.border),
                   ),
                   child: Text(
                     '$count/${Tabla.cellCount}',
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: AppTheme.deepInk,
+                          color: themeColors.ink,
                           fontFeatures: AppTheme.tabularFigures,
                         ),
                   ),
@@ -276,10 +294,11 @@ class _LoteriaShellState extends State<LoteriaShell> {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(_appBarTitle),
-        actions: _buildAppBarActions(),
+        actions: _buildAppBarActions(context),
       ),
       body: IndexedStack(
         index: _selectedTabIndex,
@@ -290,9 +309,9 @@ class _LoteriaShellState extends State<LoteriaShell> {
         ],
       ),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(
-            top: BorderSide(color: AppTheme.hairlineBorder, width: 1),
+            top: BorderSide(color: themeColors.border, width: 1),
           ),
         ),
         child: NavigationBar(

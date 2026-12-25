@@ -57,6 +57,7 @@ class GritonPage extends StatelessWidget {
       builder: (BuildContext context, _) {
         final card = controller.currentCard;
         final colorScheme = Theme.of(context).colorScheme;
+        final themeColors = LoteriaThemeColors.of(context);
         final isRapidFire = controller.isRapidFire;
         final recentCards = controller.drawnCards.reversed.toList();
 
@@ -70,7 +71,7 @@ class GritonPage extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Material(
-                      color: AppTheme.paperWhite,
+                      color: themeColors.surface,
                       borderRadius: BorderRadius.circular(999),
                       child: InkWell(
                         key: const Key('griton_deck_switcher_button'),
@@ -89,7 +90,7 @@ class GritonPage extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: AppTheme.hairlineBorder),
+                            border: Border.all(color: themeColors.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -117,7 +118,7 @@ class GritonPage extends StatelessWidget {
                                       .labelMedium
                                       ?.copyWith(
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.deepInk,
+                                        color: themeColors.ink,
                                       ),
                                 ),
                               ),
@@ -140,15 +141,15 @@ class GritonPage extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.linenMat.withValues(alpha: 0.8),
+                      color: themeColors.mat.withValues(alpha: 0.8),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: AppTheme.hairlineBorder),
+                      border: Border.all(color: themeColors.border),
                     ),
                     child: Text(
                       '${controller.remainingCount} / ${controller.totalCards} left',
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.deepInk,
+                            color: themeColors.ink,
                             fontFeatures: AppTheme.tabularFigures,
                           ),
                     ),
@@ -198,8 +199,9 @@ class GritonPage extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(18),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppTheme.deepInk
-                                        .withValues(alpha: 0.14),
+                                    color: Colors.black.withValues(
+                                      alpha: themeColors.isDark ? 0.36 : 0.14,
+                                    ),
                                     blurRadius: 24,
                                     offset: const Offset(0, 10),
                                   ),
@@ -244,8 +246,8 @@ class GritonPage extends StatelessWidget {
                             key: const Key('griton_countdown_bar'),
                             value: controller.isAutoPlaying ? progress : 0.0,
                             minHeight: 3.5,
-                            backgroundColor: AppTheme.linenMat,
-                            color: AppTheme.vermilion,
+                            backgroundColor: themeColors.mat,
+                            color: themeColors.accent,
                           );
                         },
                       ),
@@ -388,9 +390,9 @@ class GritonPage extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 8),
-                          const Divider(
+                          Divider(
                             height: 1,
-                            color: AppTheme.hairlineBorder,
+                            color: themeColors.border,
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -414,10 +416,10 @@ class GritonPage extends StatelessWidget {
                                   ),
                                   decoration: BoxDecoration(
                                     color:
-                                        AppTheme.linenMat.withValues(alpha: 0.7),
+                                        themeColors.mat.withValues(alpha: 0.75),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
-                                      color: AppTheme.hairlineBorder,
+                                      color: themeColors.border,
                                     ),
                                   ),
                                   child: Text(
@@ -466,10 +468,10 @@ class GritonPage extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.bolt,
                         size: 16,
-                        color: AppTheme.vermilion,
+                        color: themeColors.accent,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -602,14 +604,15 @@ class _RapidFirePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     return Semantics(
       button: true,
       toggled: isActive,
       label: '¡Ponte las pilas! mode',
       child: Material(
         color: isActive
-            ? AppTheme.vermilion
-            : AppTheme.linenMat.withValues(alpha: 0.75),
+            ? themeColors.accent
+            : themeColors.mat.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(999),
         child: InkWell(
           key: const Key('griton_rapid_fire_button'),
@@ -620,7 +623,7 @@ class _RapidFirePill extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: isActive ? AppTheme.vermilion : AppTheme.hairlineBorder,
+                color: isActive ? themeColors.accent : themeColors.border,
               ),
             ),
             child: Row(
@@ -629,7 +632,8 @@ class _RapidFirePill extends StatelessWidget {
                 Icon(
                   Icons.bolt,
                   size: 15,
-                  color: isActive ? AppTheme.paperWhite : colorScheme.primary,
+                  color:
+                      isActive ? themeColors.onAccent : colorScheme.primary,
                 ),
                 const SizedBox(width: 4),
                 Text(
@@ -637,8 +641,8 @@ class _RapidFirePill extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: isActive
-                            ? AppTheme.paperWhite
-                            : AppTheme.deepInk,
+                            ? themeColors.onAccent
+                            : themeColors.ink,
                       ),
                 ),
               ],
@@ -657,17 +661,18 @@ class _RapidFirePulseBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
     return SizedBox(
       key: const Key('griton_rapid_fire_bar'),
       height: 3.5,
       child: isAutoPlaying
-          ? const LinearProgressIndicator(
+          ? LinearProgressIndicator(
               minHeight: 3.5,
-              backgroundColor: AppTheme.linenMat,
-              color: AppTheme.vermilion,
+              backgroundColor: themeColors.mat,
+              color: themeColors.accent,
             )
           : ColoredBox(
-              color: AppTheme.vermilion.withValues(alpha: 0.25),
+              color: themeColors.accent.withValues(alpha: 0.25),
             ),
     );
   }
@@ -732,9 +737,9 @@ class _QuickAudioModePill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: AppTheme.linenMat.withValues(alpha: 0.75),
+          color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppTheme.hairlineBorder),
+          border: Border.all(color: LoteriaThemeColors.of(context).border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -753,7 +758,7 @@ class _QuickAudioModePill extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: isMuted
                         ? colorScheme.onSurfaceVariant
-                        : AppTheme.deepInk,
+                        : LoteriaThemeColors.of(context).ink,
                   ),
             ),
             const SizedBox(width: 2),
@@ -813,9 +818,9 @@ class _QuickSpeedPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: AppTheme.linenMat.withValues(alpha: 0.75),
+          color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppTheme.hairlineBorder),
+          border: Border.all(color: LoteriaThemeColors.of(context).border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -830,7 +835,7 @@ class _QuickSpeedPill extends StatelessWidget {
               '${currentInterval.inSeconds}s',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.deepInk,
+                    color: LoteriaThemeColors.of(context).ink,
                     fontFeatures: AppTheme.tabularFigures,
                   ),
             ),

@@ -666,5 +666,131 @@ void main() {
       expect(restoredState['rapidFire'], isFalse);
       expect(restoredState['history'], hasLength(1));
     });
+
+    test(
+        'Appearance unlocks free Light/Dark themes, unlocks bonus heritage themes with any premium deck, and persists Match System slots without resetting round',
+        () async {
+      // Free themes unlocked; bonus heritage themes locked initially.
+      expect(
+        controller.isAppearanceUnlocked(AppAppearanceThemeId.papelYTinta),
+        isTrue,
+      );
+      expect(
+        controller.isAppearanceUnlocked(AppAppearanceThemeId.espressoInk),
+        isTrue,
+      );
+      expect(
+        controller.isAppearanceUnlocked(AppAppearanceThemeId.talaveraDaylight),
+        isFalse,
+      );
+      expect(
+        controller.isAppearanceUnlocked(AppAppearanceThemeId.jadeOaxaca),
+        isFalse,
+      );
+      expect(
+        controller.isAppearanceUnlocked(AppAppearanceThemeId.nocheDeFiesta),
+        isFalse,
+      );
+
+      // Draw a card so we can verify switching Appearance never resets round.
+      controller.drawNext();
+      expect(controller.drawnCount, equals(1));
+
+      // Selecting locked bonus theme is safely ignored.
+      controller.setAppearanceTheme(AppAppearanceThemeId.jadeOaxaca);
+      expect(
+        controller.activeAppearanceTheme,
+        equals(AppAppearanceThemeId.papelYTinta),
+      );
+
+      // Selecting free Espresso & Ink works immediately without resetting round.
+      controller.setAppearanceTheme(AppAppearanceThemeId.espressoInk);
+      expect(
+        controller.activeAppearanceTheme,
+        equals(AppAppearanceThemeId.espressoInk),
+      );
+      expect(controller.drawnCount, equals(1));
+
+      // Owning any single premium deck automatically unlocks all 3 bonus themes.
+      final purchasedStorage = InMemorySettingsStorage();
+      final purchaseService = LocalPurchaseService(
+        storage: purchasedStorage,
+        allowDebugSimulation: true,
+      );
+      addTearDown(purchaseService.dispose);
+      final unlockedController = GameController(
+        deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: purchasedStorage,
+        purchaseService: purchaseService,
+        audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
+        randomSeed: 7,
+      );
+      addTearDown(unlockedController.dispose);
+      await Future<void>.delayed(Duration.zero);
+
+      final buy =
+          await unlockedController.purchaseDeck(DeckThemeId.diaDeMuertos);
+      expect(buy.isSuccess, isTrue);
+
+      expect(unlockedController.hasAnyPremiumDeckOwned, isTrue);
+      expect(
+        unlockedController
+            .isAppearanceUnlocked(AppAppearanceThemeId.talaveraDaylight),
+        isTrue,
+      );
+      expect(
+        unlockedController.isAppearanceUnlocked(AppAppearanceThemeId.jadeOaxaca),
+        isTrue,
+      );
+      expect(
+        unlockedController
+            .isAppearanceUnlocked(AppAppearanceThemeId.nocheDeFiesta),
+        isTrue,
+      );
+
+      // Match System mode updates Light and Dark slots independently and persists.
+      unlockedController.setMatchSystemAppearance(true);
+      unlockedController
+          .setAppearanceTheme(AppAppearanceThemeId.talaveraDaylight);
+      unlockedController.setAppearanceTheme(AppAppearanceThemeId.nocheDeFiesta);
+      expect(unlockedController.matchSystemAppearance, isTrue);
+      expect(
+        unlockedController.lightAppearanceTheme,
+        equals(AppAppearanceThemeId.talaveraDaylight),
+      );
+      expect(
+        unlockedController.darkAppearanceTheme,
+        equals(AppAppearanceThemeId.nocheDeFiesta),
+      );
+
+      // Persists across restart.
+      final restartedPurchaseService = LocalPurchaseService(
+        storage: purchasedStorage,
+        allowDebugSimulation: true,
+      );
+      addTearDown(restartedPurchaseService.dispose);
+      final restarted = GameController(
+        deckLoader: const _InMemoryDeckLoader(),
+        settingsStorage: purchasedStorage,
+        purchaseService: restartedPurchaseService,
+        audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
+        randomSeed: 7,
+      );
+      addTearDown(restarted.dispose);
+      await Future<void>.delayed(Duration.zero);
+      expect(restarted.matchSystemAppearance, isTrue);
+      expect(
+        restarted.lightAppearanceTheme,
+        equals(AppAppearanceThemeId.talaveraDaylight),
+      );
+      expect(
+        restarted.darkAppearanceTheme,
+        equals(AppAppearanceThemeId.nocheDeFiesta),
+      );
+    });
   });
 }

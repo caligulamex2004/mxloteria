@@ -304,15 +304,15 @@ class DecksPage extends StatelessWidget {
                   margin: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(
-                      color: AppTheme.ochreGold,
+                    side: BorderSide(
+                      color: LoteriaThemeColors.of(context).secondaryAccent,
                       width: 1.5,
                     ),
                   ),
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.auto_awesome,
-                      color: AppTheme.ochreGold,
+                      color: LoteriaThemeColors.of(context).secondaryAccent,
                     ),
                     title: Text(
                       bundleProduct.title,
@@ -791,7 +791,7 @@ class _CompactUpcomingDeckTile extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: AppTheme.linenMat.withValues(alpha: 0.55),
+      color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.55),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(

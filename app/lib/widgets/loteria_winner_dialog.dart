@@ -106,6 +106,7 @@ class _LoteriaWinnerDialogState extends State<_LoteriaWinnerDialog>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     final disableAnimations = MediaQuery.maybeOf(context)?.disableAnimations ??
         false;
     final visibleCards = widget.winningCards.take(8).toList(growable: false);
@@ -125,8 +126,8 @@ class _LoteriaWinnerDialogState extends State<_LoteriaWinnerDialog>
                       painter: _ConfettiBurstPainter(
                         progress: _confettiController.value,
                         palette: <Color>[
-                          AppTheme.ochreGold,
-                          AppTheme.vermilion,
+                          themeColors.secondaryAccent,
+                          themeColors.accent,
                           widget.deckStyle.outerBorderColor,
                           widget.deckStyle.cornerAccentColor,
                           const Color(0xFF2E9E6E),
@@ -147,23 +148,23 @@ class _LoteriaWinnerDialogState extends State<_LoteriaWinnerDialog>
                   height: 58,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppTheme.ochreGold.withValues(alpha: 0.16),
+                    color: themeColors.secondaryAccent.withValues(alpha: 0.16),
                     border: Border.all(
-                      color: AppTheme.ochreGold.withValues(alpha: 0.7),
+                      color: themeColors.secondaryAccent.withValues(alpha: 0.7),
                       width: 1.8,
                     ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.emoji_events,
                     size: 32,
-                    color: AppTheme.ochreGold,
+                    color: themeColors.secondaryAccent,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   '¡BUENAS!',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: AppTheme.vermilion,
+                        color: themeColors.accent,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.8,
                       ),
