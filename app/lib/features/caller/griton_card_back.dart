@@ -127,6 +127,29 @@ class GritonCardBack extends StatelessWidget {
       );
     }
 
+    if (deckStyle == DeckThemeStyle.mayaAztec) {
+      return const _CardBackPalette(
+        topColor: Color(0xFF19644B),
+        bottomColor: Color(0xFF0B2E23),
+        outerFrame: Color(0xFFE2AD3C),
+        innerFrame: Color(0xFFF4E2BC),
+        accentGold: Color(0xFFF2BE49),
+        rayColor: Color(0xFFF4C558),
+        inkOnBack: Color(0xFFFFF7E6),
+        ctaBg: Color(0xFFE6B13D),
+        ctaFg: Color(0xFF11261E),
+        backCardLeft: Color(0xFFEFE0BE),
+        backCardRight: Color(0xFF1E7E9C),
+        buntingColors: <Color>[
+          Color(0xFFE6B13D), // Burnished temple gold
+          Color(0xFF1E7E9C), // Maya blue
+          Color(0xFFC23338), // Cochineal crimson
+          Color(0xFF2FA376), // Imperial jade
+          Color(0xFFE6B13D), // Burnished temple gold
+        ],
+      );
+    }
+
     final topColor = Color.lerp(
       deckStyle.backgroundColor,
       deckStyle.outerBorderColor,

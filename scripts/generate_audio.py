@@ -123,6 +123,29 @@ LUCHA_ARENA_DICHO_STYLE_INSTRUCTION = (
     "cadence with a punchy arena finish on the final card name, without "
     "slowing down or dragging out syllables"
 )
+MAYA_AZTEC_VOICE_PROMPT = (
+    "A regal, warm, resonant feminine contralto voice in her late 30s with an "
+    "authentic, native central Mexican Spanish (es-MX) accent—never Spain or "
+    "generic neutral Latin American. Sounds like a proud, luminous Mexican "
+    "storyteller and ceremonial cantadora de lotería celebrating Mesoamerican "
+    "heritage at a joyful family gathering: rich velvety resonance, dignified "
+    "warmth, crisp authentic pronunciation of Nahuatl and Mayan words "
+    "(Quetzalcóatl, Tláloc, Xoloitzcuintle, Chichén Itzá), and an engaging "
+    "lively rhythmic cadence—never robotic, gloomy, sleepy, or cartoonish."
+)
+MAYA_AZTEC_NAME_STYLE_INSTRUCTION = (
+    "regal, warm, proud Mexican contralto Lotería caller announcing a sacred "
+    "Mesoamerican card name with clear luminous projection, crisp authentic "
+    "Nahuatl and Mayan Mexican Spanish pronunciation, brisk celebratory "
+    "game-night pacing and a resonant confident finish on the final word"
+)
+MAYA_AZTEC_DICHO_STYLE_INSTRUCTION = (
+    "regal, warm, proud Mexican contralto Lotería caller reciting a poetic "
+    "Mesoamerican dicho at a lively family game night—velvety expressive "
+    "projection, crisp authentic Mexican Spanish pronunciation of Nahuatl and "
+    "Mayan names, brisk rhythmic musical cadence with a bright triumphant "
+    "finish on the final card name, without dragging syllables"
+)
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
     "festive room, crisp clear triumphant projection, rhythmic Chilango "
@@ -226,6 +249,33 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    "maya_aztec": {
+        "display_name": "Cantadora Maya y Azteca MX",
+        "voice_prompt": MAYA_AZTEC_VOICE_PROMPT,
+        "name_style": MAYA_AZTEC_NAME_STYLE_INSTRUCTION,
+        "dicho_style": MAYA_AZTEC_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "Quetzalcóatl",
+                "La serpiente emplumada que trae el alba y la sabiduría.",
+                True,
+            ),
+            (
+                15,
+                "El Xoloitzcuintle",
+                "Fiel compañero de los caminos del alma.",
+                False,
+            ),
+            (
+                30,
+                "Chichén Itzá",
+                "Maravilla maya donde el sol dibuja a la serpiente.",
+                False,
+            ),
+        ],
+    },
 }
 
 
@@ -240,6 +290,8 @@ def resolve_style_preset(
             return "retro_arcade", STYLE_PRESETS["retro_arcade"]
         if deck_id == "lucha_libre":
             return "lucha_arena", STYLE_PRESETS["lucha_arena"]
+        if deck_id == "maya_aztec":
+            return "maya_aztec", STYLE_PRESETS["maya_aztec"]
         return "classic", STYLE_PRESETS["classic"]
     return preset_arg, STYLE_PRESETS[preset_arg]
 

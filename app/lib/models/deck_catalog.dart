@@ -114,10 +114,12 @@ class DeckCatalog {
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.mayaAztec,
-      subtitle: 'Codex-inspired Mesoamerican stone & gold iconography',
+      subtitle: 'Illuminated Mesoamerican codex, jade & gold stone-relief edition',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_maya_aztec',
       productId: 'com.bearmoose.mxloteria.deck.maya_aztec',
+      previewCardIds: <int>[1, 8, 22],
     ),
   ];
 
