@@ -235,6 +235,29 @@
       return svg;
     }
 
+    if (kind === 'jade_sun') {
+      // Carved Mesoamerican Jade Sun Medallion matching Flutter _DeckTokenPainter.
+      for (let i = 0; i < 8; i += 1) {
+        const a = -Math.PI / 2 + i * (Math.PI / 4);
+        const tipX = (12 + Math.cos(a) * 10.1).toFixed(2);
+        const tipY = (12 + Math.sin(a) * 10.1).toFixed(2);
+        const leftX = (12 + Math.cos(a - 0.24) * 6.4).toFixed(2);
+        const leftY = (12 + Math.sin(a - 0.24) * 6.4).toFixed(2);
+        const rightX = (12 + Math.cos(a + 0.24) * 6.4).toFixed(2);
+        const rightY = (12 + Math.sin(a + 0.24) * 6.4).toFixed(2);
+        svg.appendChild(
+          svgEl('polygon', {
+            points: `${tipX},${tipY} ${leftX},${leftY} ${rightX},${rightY}`,
+            fill: 'var(--token-icon)',
+          })
+        );
+      }
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '6.2', fill: 'var(--token-icon)' }));
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '4.0', fill: 'var(--token-bg)' }));
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '2.3', fill: 'var(--token-icon)' }));
+      return svg;
+    }
+
     // Default: stylized pinto bean (frijolito) matching Flutter _DeckTokenPainter.
     svg.appendChild(
       svgEl('path', {
@@ -369,14 +392,17 @@
       style.tokenKind === 'marigold' ||
       style.tokenKind === 'star' ||
       style.tokenKind === 'mask' ||
-      style.tokenKind === 'coin'
+      style.tokenKind === 'coin' ||
+      style.tokenKind === 'jade_sun'
     ) {
       tokenKind = style.tokenKind;
     } else {
       tokenKind = 'bean';
     }
     document.documentElement.dataset.frame =
-      style.frameStyle === 'lucha_ring' ? 'lucha_ring' : 'classic';
+      style.frameStyle === 'lucha_ring' || style.frameStyle === 'mesoamerican_greca'
+        ? style.frameStyle
+        : 'classic';
   }
 
   function renderCurrentCard(card, remainingCount) {

@@ -16,7 +16,10 @@ enum DeckTokenKind {
   mask('mask'),
 
   /// Crisp 8-bit pixel-art gold coin for the Retro 8-Bit deck.
-  coin('coin');
+  coin('coin'),
+
+  /// Carved Mesoamerican jade sun medallion for the Maya y Azteca deck.
+  jadeSun('jade_sun');
 
   const DeckTokenKind(this.wireId);
 
@@ -31,7 +34,11 @@ enum CardFrameStyle {
 
   /// Lucha Libre wrestling ring: triple green/white/red ropes + 4 circular
   /// turnbuckle corner posts.
-  luchaRing('lucha_ring');
+  luchaRing('lucha_ring'),
+
+  /// Carved Mesoamerican step-fret (Xicalcoliuhqui / Greca) stone & gold
+  /// perimeter border for Maya y Azteca.
+  mesoamericanGreca('mesoamerican_greca');
 
   const CardFrameStyle(this.wireId);
 
@@ -147,6 +154,26 @@ class DeckThemeStyle {
     fontFamily: 'monospace',
   );
 
+  /// Illuminated Mesoamerican codex & carved stone-relief palette + stepped
+  /// Greca border & carved Jade Sun medallion token
+  static const DeckThemeStyle mayaAztec = DeckThemeStyle(
+    backgroundColor: Color(0xFFEFE0BE), // Sun-baked amate parchment
+    outerBorderColor: Color(0xFF196F52), // Imperial Maya jade
+    innerBorderColor: Color(0xFFC98E23), // Burnished temple gold
+    cornerAccentColor: Color(0xFFD49B2A), // Carved temple gold grecas
+    badgeBackgroundColor: Color(0xFF142A24), // Deep obsidian-jade
+    badgeTextColor: Color(0xFFF6D377), // Gilded numerals
+    bannerBackgroundColor: Color(0xFF142A24), // Deep obsidian-jade banner
+    bannerTextColor: Color(0xFFF9ECCD), // Warm amate ivory text
+    tokenColor: Color(0xFF1B7A58), // Royal jade disc
+    tokenBorderColor: Color(0xFFE6B44C), // Temple gold rim
+    tokenIconColor: Color(0xFFF6D377), // Carved gold sun rays
+    tokenIcon: Icons.wb_sunny_outlined,
+    tokenKind: DeckTokenKind.jadeSun,
+    frameStyle: CardFrameStyle.mesoamericanGreca,
+    fontFamily: 'serif',
+  );
+
   /// Maps directly to the `deckId` field in deck.json
   static DeckThemeStyle fromDeckId(String deckId) {
     switch (deckId) {
@@ -156,6 +183,8 @@ class DeckThemeStyle {
         return luchaLibre;
       case 'retro_8bit':
         return retro8Bit;
+      case 'maya_aztec':
+        return mayaAztec;
       case 'classic':
       default:
         return classic;

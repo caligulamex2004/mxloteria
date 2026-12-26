@@ -485,6 +485,58 @@ class TablaPdfGenerator {
                     ),
                   ),
                 ),
+            ] else if (palette.isMesoamericanGreca) ...[
+              pw.Positioned.fill(
+                child: pw.Padding(
+                  padding: pw.EdgeInsets.all(inset * 0.8),
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: palette.outerBorder,
+                        width: 1.1,
+                      ),
+                    ),
+                    padding: const pw.EdgeInsets.all(1.3),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(
+                          color: palette.innerBorder,
+                          width: 0.75,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              for (final (top, bottom, left, right) in <(double?, double?, double?, double?)>[
+                (inset * 0.5, null, inset * 0.5, null),
+                (inset * 0.5, null, null, inset * 0.5),
+                (null, inset * 0.5, inset * 0.5, null),
+                (null, inset * 0.5, null, inset * 0.5),
+              ])
+                pw.Positioned(
+                  top: top,
+                  bottom: bottom,
+                  left: left,
+                  right: right,
+                  child: pw.Container(
+                    width: width * 0.088,
+                    height: width * 0.088,
+                    decoration: pw.BoxDecoration(
+                      color: palette.outerBorder,
+                      border: pw.Border.all(
+                        color: palette.innerBorder,
+                        width: 0.75,
+                      ),
+                    ),
+                    padding: const pw.EdgeInsets.all(1.2),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        color: palette.innerBorder,
+                      ),
+                    ),
+                  ),
+                ),
             ] else
               pw.Positioned.fill(
                 child: pw.Padding(
@@ -580,6 +632,7 @@ class _PdfPalette {
     required this.bannerBackground,
     required this.bannerText,
     this.isLuchaRing = false,
+    this.isMesoamericanGreca = false,
   });
 
   factory _PdfPalette.fromDeckStyle(DeckThemeStyle style) {
@@ -592,6 +645,7 @@ class _PdfPalette {
       bannerBackground: _toPdfColor(style.bannerBackgroundColor),
       bannerText: _toPdfColor(style.bannerTextColor),
       isLuchaRing: style.frameStyle == CardFrameStyle.luchaRing,
+      isMesoamericanGreca: style.frameStyle == CardFrameStyle.mesoamericanGreca,
     );
   }
 
@@ -603,6 +657,7 @@ class _PdfPalette {
   final PdfColor bannerBackground;
   final PdfColor bannerText;
   final bool isLuchaRing;
+  final bool isMesoamericanGreca;
 
   static PdfColor _toPdfColor(ui.Color color) {
     return PdfColor.fromInt(color.toARGB32());

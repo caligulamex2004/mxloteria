@@ -264,6 +264,10 @@ class CardBorderPainter extends CustomPainter {
       _paintLuchaRing(canvas, size);
       return;
     }
+    if (frameStyle == CardFrameStyle.mesoamericanGreca) {
+      _paintMesoamericanGreca(canvas, size);
+      return;
+    }
 
     final outerPaint = Paint()
       ..color = outerColor
@@ -368,6 +372,114 @@ class CardBorderPainter extends CustomPainter {
       canvas.drawCircle(c, postRadius, postFill);
       canvas.drawCircle(c, postRadius, postRim);
       canvas.drawCircle(c, postRadius * 0.36, postCenterDot);
+    }
+  }
+
+  /// Paints a carved Mesoamerican step-fret (*Xicalcoliuhqui* / *Greca*)
+  /// border in Imperial Jade, Burnished Temple Gold, and Obsidian hairline
+  /// accents with authentic stepped corner fret medallions.
+  void _paintMesoamericanGreca(Canvas canvas, Size size) {
+    final outerRect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final band = (strokeWidth * 1.3).clamp(1.3, 3.6);
+    final innerRect = outerRect.deflate(band * 2.1);
+
+    // Subtle obsidian carved groove behind outer & inner rules
+    final obsidianShadow = Paint()
+      ..color = const Color(0xFF1A1613).withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band * 1.45;
+    canvas.drawRect(outerRect, obsidianShadow);
+
+    // Imperial jade outer carved band + burnished gold inner rule
+    final jadeOuter = Paint()
+      ..color = outerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band;
+    final goldInner = Paint()
+      ..color = innerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (band * 0.72).clamp(0.9, 2.4);
+
+    canvas.drawRect(outerRect, jadeOuter);
+    canvas.drawRect(innerRect, goldInner);
+
+    // Mid-edge small carved jade-and-gold stepped temple glyphs
+    final midAccent = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+    final stepSize = (size.width * 0.024).clamp(2.2, 7.0);
+    for (final pt in <Offset>[
+      Offset(size.width * 0.5, 0),
+      Offset(size.width * 0.5, size.height),
+      Offset(0, size.height * 0.5),
+      Offset(size.width, size.height * 0.5),
+    ]) {
+      canvas.drawRect(
+        Rect.fromCenter(center: pt, width: stepSize * 2.1, height: stepSize),
+        Paint()..color = outerColor,
+      );
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: pt,
+          width: stepSize * 1.1,
+          height: stepSize * 0.55,
+        ),
+        midAccent,
+      );
+    }
+
+    // 4 stepped Mesoamerican Greca corner blocks
+    final cornerOuter = (size.width * 0.088).clamp(5.0, 22.0);
+    final cornerMid = cornerOuter * 0.62;
+    final cornerCore = cornerOuter * 0.28;
+    final blockFill = Paint()
+      ..color = outerColor
+      ..style = PaintingStyle.fill;
+    final goldTrim = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (band * 0.62).clamp(0.8, 2.0);
+    final coreFill = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+
+    final cornerRects = <Rect>[
+      Rect.fromLTWH(-band * 0.3, -band * 0.3, cornerOuter, cornerOuter),
+      Rect.fromLTWH(
+        size.width - cornerOuter + band * 0.3,
+        -band * 0.3,
+        cornerOuter,
+        cornerOuter,
+      ),
+      Rect.fromLTWH(
+        -band * 0.3,
+        size.height - cornerOuter + band * 0.3,
+        cornerOuter,
+        cornerOuter,
+      ),
+      Rect.fromLTWH(
+        size.width - cornerOuter + band * 0.3,
+        size.height - cornerOuter + band * 0.3,
+        cornerOuter,
+        cornerOuter,
+      ),
+    ];
+
+    for (final rect in cornerRects) {
+      canvas.drawRect(rect, blockFill);
+      canvas.drawRect(rect, goldTrim);
+      final midRect = Rect.fromCenter(
+        center: rect.center,
+        width: cornerMid,
+        height: cornerMid,
+      );
+      canvas.drawRect(midRect, goldTrim);
+      final coreRect = Rect.fromCenter(
+        center: rect.center,
+        width: cornerCore,
+        height: cornerCore,
+      );
+      canvas.drawRect(coreRect, coreFill);
     }
   }
 
@@ -587,6 +699,29 @@ class _DeckTokenPainter extends CustomPainter {
         canvas.drawRect(const Rect.fromLTWH(11, 7, 2, 10), pixelPaint);
         canvas.drawRect(const Rect.fromLTWH(8, 6, 2, 4), shinePaint);
         canvas.drawRect(const Rect.fromLTWH(10, 6, 2, 2), shinePaint);
+
+      case DeckTokenKind.jadeSun:
+        // Carved Mesoamerican Jade Sun Medallion matching play.js SVG.
+        // 8 triangular solar rays radiating around the central temple sun ring
+        for (var i = 0; i < 8; i++) {
+          final a = -math.pi / 2 + i * (math.pi / 4);
+          final tipX = 12.0 + math.cos(a) * 10.1;
+          final tipY = 12.0 + math.sin(a) * 10.1;
+          final leftX = 12.0 + math.cos(a - 0.24) * 6.4;
+          final leftY = 12.0 + math.sin(a - 0.24) * 6.4;
+          final rightX = 12.0 + math.cos(a + 0.24) * 6.4;
+          final rightY = 12.0 + math.sin(a + 0.24) * 6.4;
+          final ray = Path()
+            ..moveTo(tipX, tipY)
+            ..lineTo(leftX, leftY)
+            ..lineTo(rightX, rightY)
+            ..close();
+          canvas.drawPath(ray, fillPaint);
+        }
+        // Central carved solar disc with nested jade cutout ring + golden core
+        canvas.drawCircle(const Offset(12.0, 12.0), 6.2, fillPaint);
+        canvas.drawCircle(const Offset(12.0, 12.0), 4.0, detailPaint);
+        canvas.drawCircle(const Offset(12.0, 12.0), 2.3, fillPaint);
     }
 
     canvas.restore();
