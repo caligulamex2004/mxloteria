@@ -146,6 +146,32 @@ MAYA_AZTEC_DICHO_STYLE_INSTRUCTION = (
     "Mayan names, brisk rhythmic musical cadence with a bright triumphant "
     "finish on the final card name, without dragging syllables"
 )
+LANDMARKS_VOICE_PROMPT = (
+    "A cultured, sun-drenched, charismatic masculine tenor-baritone voice in "
+    "his late 40s to early 50s with an authentic, native central Mexican "
+    "Spanish (es-MX) accent—never Spain or generic neutral Latin American. "
+    "Sounds like a beloved Golden-Age Mexican cinema and cultural travelogue "
+    "host celebrating the wonders of Mexico at a lively family Lotería night: "
+    "warm, smiling, proud, buoyant, refined yet approachable, with crystal-clear "
+    "native Mexican pronunciation of iconic place names (Xochimilco, "
+    "Popocatépetl, Iztaccíhuatl, Pátzcuaro, Janitzio, Guanajuato, Oaxaca, "
+    "Tepoztlán) and a crisp, rhythmic, upbeat cadence—never stiff, slow, "
+    "robotic, or cartoonish."
+)
+LANDMARKS_NAME_STYLE_INSTRUCTION = (
+    "warm, smiling, proud Golden-Age Mexican radio and travelogue host "
+    "announcing an iconic Mexican landmark at a lively family Lotería night—"
+    "buoyant clear projection, crisp authentic Mexican Spanish pronunciation "
+    "of place names, brisk upbeat game-night pacing with a bright celebratory "
+    "finish on the final word"
+)
+LANDMARKS_DICHO_STYLE_INSTRUCTION = (
+    "warm, smiling, proud Golden-Age Mexican radio and travelogue host calling "
+    "a Lotería dicho celebrating Mexico's wonders at a lively family game night—"
+    "buoyant expressive projection, crisp native Mexican Spanish pronunciation "
+    "of place names, brisk rhythmic musical cadence with a joyful celebratory "
+    "finish on the final landmark name, without dragging syllables"
+)
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
     "festive room, crisp clear triumphant projection, rhythmic Chilango "
@@ -276,6 +302,33 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    "landmarks": {
+        "display_name": "Narrador Monumentos México Lindo MX",
+        "voice_prompt": LANDMARKS_VOICE_PROMPT,
+        "name_style": LANDMARKS_NAME_STYLE_INSTRUCTION,
+        "dicho_style": LANDMARKS_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "El Ángel de la Independencia",
+                "La victoria alada que vigila el corazón de Reforma.",
+                True,
+            ),
+            (
+                9,
+                "Xochimilco",
+                "Trajineras de colores y mariachis sobre canales de flores.",
+                False,
+            ),
+            (
+                39,
+                "Popocatépetl e Iztaccíhuatl",
+                "El guerrero humeante y la mujer dormida vestidos de nieve.",
+                False,
+            ),
+        ],
+    },
 }
 
 
@@ -292,6 +345,8 @@ def resolve_style_preset(
             return "lucha_arena", STYLE_PRESETS["lucha_arena"]
         if deck_id == "maya_aztec":
             return "maya_aztec", STYLE_PRESETS["maya_aztec"]
+        if deck_id == "landmarks":
+            return "landmarks", STYLE_PRESETS["landmarks"]
         return "classic", STYLE_PRESETS["classic"]
     return preset_arg, STYLE_PRESETS[preset_arg]
 

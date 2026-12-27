@@ -243,6 +243,18 @@ void main() {
       expect(retro.tokenKind.wireId, equals('coin'));
       expect(retro.fontFamily, equals('monospace'));
 
+      final maya = DeckThemeStyle.fromDeckId('maya_aztec');
+      expect(maya, equals(DeckThemeStyle.mayaAztec));
+      expect(maya.tokenKind, equals(DeckTokenKind.jadeSun));
+      expect(maya.frameStyle, equals(CardFrameStyle.mesoamericanGreca));
+
+      final landmarks = DeckThemeStyle.fromDeckId('landmarks');
+      expect(landmarks, equals(DeckThemeStyle.landmarks));
+      expect(landmarks.tokenKind, equals(DeckTokenKind.compassStamp));
+      expect(landmarks.tokenKind.wireId, equals('compass_stamp'));
+      expect(landmarks.frameStyle, equals(CardFrameStyle.vintagePostcard));
+      expect(landmarks.frameStyle.wireId, equals('vintage_postcard'));
+
       // Unknown deck IDs fall back safely to classic.
       expect(
         DeckThemeStyle.fromDeckId('unknown_deck'),
