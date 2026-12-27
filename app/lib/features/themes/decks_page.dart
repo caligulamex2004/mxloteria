@@ -302,12 +302,9 @@ class DecksPage extends StatelessWidget {
                 Card(
                   key: const Key('all_decks_bundle_card'),
                   margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(
-                      color: LoteriaThemeColors.of(context).secondaryAccent,
-                      width: 1.5,
-                    ),
+                  shape: LoteriaThemeColors.of(context).cardShape(
+                    borderColor: LoteriaThemeColors.of(context).secondaryAccent,
+                    borderWidth: 1.5,
                   ),
                   child: ListTile(
                     leading: Icon(
@@ -527,15 +524,13 @@ class _VisualDeckShowcaseCard extends StatelessWidget {
         ? entry.previewCardIds.take(3).toList(growable: false)
         : const <int>[1, 23, 27];
 
+    final themeColors = LoteriaThemeColors.of(context);
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
-          width: isActive ? 2.0 : 1.0,
-        ),
+      shape: themeColors.cardShape(
+        borderColor: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+        borderWidth: isActive ? 2.0 : themeColors.borderWidth,
       ),
       child: InkWell(
         key: Key('deck_tile_${deckId.id}'),
@@ -789,15 +784,13 @@ class _CompactUpcomingDeckTile extends StatelessWidget {
     final style = DeckThemeStyle.fromDeckId(deckId.id);
     final colorScheme = Theme.of(context).colorScheme;
 
+    final themeColors = LoteriaThemeColors.of(context);
     return Card(
       margin: EdgeInsets.zero,
-      color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.55),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
-          width: isActive ? 1.8 : 1,
-        ),
+      color: themeColors.mat.withValues(alpha: 0.55),
+      shape: themeColors.cardShape(
+        borderColor: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+        borderWidth: isActive ? 1.8 : themeColors.borderWidth,
       ),
       child: ListTile(
         key: Key('deck_tile_${deckId.id}'),

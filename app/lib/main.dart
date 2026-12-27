@@ -199,15 +199,14 @@ class _LoteriaShellState extends State<LoteriaShell> {
 
   List<Widget> _buildAppBarActions(BuildContext context) {
     final themeColors = LoteriaThemeColors.of(context);
+    final icons = themeColors.icons;
     if (_selectedTabIndex == 0) {
       return <Widget>[
         ValueListenableBuilder<TvCastStatus>(
           valueListenable: widget.controller.tvCastStatus,
           builder: (BuildContext context, TvCastStatus castStatus, _) {
             final icon = Icon(
-              castStatus.isRunning
-                  ? Icons.present_to_all
-                  : Icons.present_to_all_outlined,
+              castStatus.isRunning ? icons.bigScreenActive : icons.bigScreen,
               color: castStatus.isRunning ? themeColors.accent : null,
             );
             return IconButton(
@@ -234,13 +233,13 @@ class _LoteriaShellState extends State<LoteriaShell> {
           key: const Key('griton_fullscreen_button'),
           tooltip: 'Full Screen',
           onPressed: _openGritonFullscreen,
-          icon: const Icon(Icons.fullscreen),
+          icon: Icon(icons.fullscreen),
         ),
         IconButton(
           key: const Key('griton_reshuffle_button'),
           tooltip: 'New Round',
           onPressed: _handleGritonReshuffle,
-          icon: const Icon(Icons.refresh),
+          icon: Icon(icons.refresh),
         ),
       ];
     }
@@ -259,10 +258,15 @@ class _LoteriaShellState extends State<LoteriaShell> {
                     horizontal: 10,
                     vertical: 4,
                   ),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: themeColors.mat,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: themeColors.border),
+                    shape: themeColors.pillShape(
+                      borderColor: themeColors.hasFestivePalette
+                          ? themeColors
+                              .festiveSlot(1, fallback: themeColors.border)
+                              .withValues(alpha: 0.7)
+                          : themeColors.border,
+                    ),
                   ),
                   child: Text(
                     '$count/${Tabla.cellCount}',
@@ -284,7 +288,7 @@ class _LoteriaShellState extends State<LoteriaShell> {
             HapticFeedback.selectionClick();
             showPrintTablasSheet(context, controller: widget.controller);
           },
-          icon: const Icon(Icons.print_outlined),
+          icon: Icon(icons.print),
         ),
       ];
     }
@@ -321,20 +325,20 @@ class _LoteriaShellState extends State<LoteriaShell> {
               _selectedTabIndex = index;
             });
           },
-          destinations: const <NavigationDestination>[
+          destinations: <NavigationDestination>[
             NavigationDestination(
-              icon: Icon(Icons.campaign_outlined),
-              selectedIcon: Icon(Icons.campaign),
+              icon: Icon(themeColors.icons.griton),
+              selectedIcon: Icon(themeColors.icons.gritonSelected),
               label: 'Gritón',
             ),
             NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view),
+              icon: Icon(themeColors.icons.tabla),
+              selectedIcon: Icon(themeColors.icons.tablaSelected),
               label: 'Tabla',
             ),
             NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
+              icon: Icon(themeColors.icons.settings),
+              selectedIcon: Icon(themeColors.icons.settingsSelected),
               label: 'Settings',
             ),
           ],

@@ -127,7 +127,7 @@ class _PrintTablasSheetContentState extends State<_PrintTablasSheetContent> {
           children: [
             Row(
               children: [
-                Icon(Icons.print_outlined, color: colorScheme.primary),
+                Icon(themeColors.icons.print, color: colorScheme.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -153,10 +153,9 @@ class _PrintTablasSheetContentState extends State<_PrintTablasSheetContent> {
             // Tabla Count Stepper + Presets
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: themeColors.mat.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: themeColors.border),
+                shape: themeColors.cardShape(),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +306,7 @@ class _PrintTablasSheetContentState extends State<_PrintTablasSheetContent> {
                     onPressed: _isGenerating
                         ? null
                         : () => _runExport(shareOnly: false),
-                    icon: const Icon(Icons.print, size: 19),
+                    icon: Icon(themeColors.icons.print, size: 19),
                     label: const Text('Print'),
                   ),
                 ),
@@ -346,9 +345,9 @@ class _LayoutOptionCard extends StatelessWidget {
 
     return Material(
       color: bgColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: borderColor, width: selected ? 2 : 1),
+      shape: themeColors.cardShape(
+        borderColor: borderColor,
+        borderWidth: selected ? 2 : themeColors.borderWidth,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

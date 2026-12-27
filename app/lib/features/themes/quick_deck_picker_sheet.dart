@@ -111,24 +111,20 @@ Future<void> showQuickDeckPickerSheet(
                               alpha: themeColors.isDark ? 0.16 : 0.06,
                             )
                           : themeColors.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      shape: themeColors.cardShape(
+                        borderColor: isActive
+                            ? colorScheme.primary
+                            : themeColors.border,
+                        borderWidth: isActive ? 1.8 : themeColors.borderWidth,
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: Key('quick_deck_option_${entry.themeId.id}'),
-                        borderRadius: BorderRadius.circular(14),
                         onTap: () => selectDeck(entry.themeId),
-                        child: Container(
+                        child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
                             vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: isActive
-                                  ? colorScheme.primary
-                                  : themeColors.border,
-                              width: isActive ? 1.8 : 1.0,
-                            ),
                           ),
                           child: Row(
                             children: [
@@ -199,7 +195,7 @@ Future<void> showQuickDeckPickerSheet(
                                 )
                               else
                                 Icon(
-                                  Icons.chevron_right,
+                                  themeColors.icons.chevronRight,
                                   color: colorScheme.onSurfaceVariant,
                                 ),
                             ],
@@ -222,7 +218,10 @@ Future<void> showQuickDeckPickerSheet(
                     ),
                   );
                 },
-                icon: const Icon(Icons.style_outlined, size: 18),
+                icon: Icon(
+                  LoteriaThemeColors.of(sheetContext).icons.decks,
+                  size: 18,
+                ),
                 label: Text(
                   lockedCount > 0
                       ? 'Browse All Decks ($lockedCount more)'

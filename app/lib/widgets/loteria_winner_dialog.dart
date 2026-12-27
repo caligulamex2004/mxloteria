@@ -146,16 +146,28 @@ class _LoteriaWinnerDialogState extends State<_LoteriaWinnerDialog>
                 Container(
                   width: 58,
                   height: 58,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
+                  decoration: ShapeDecoration(
                     color: themeColors.secondaryAccent.withValues(alpha: 0.16),
-                    border: Border.all(
-                      color: themeColors.secondaryAccent.withValues(alpha: 0.7),
-                      width: 1.8,
-                    ),
+                    shape: themeColors.shapeStyle ==
+                            ThemeShapeStyle.carvedStoneBevel
+                        ? BeveledRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: themeColors.secondaryAccent
+                                  .withValues(alpha: 0.7),
+                              width: 1.8,
+                            ),
+                          )
+                        : CircleBorder(
+                            side: BorderSide(
+                              color: themeColors.secondaryAccent
+                                  .withValues(alpha: 0.7),
+                              width: 1.8,
+                            ),
+                          ),
                   ),
                   child: Icon(
-                    Icons.emoji_events,
+                    themeColors.icons.trophy,
                     size: 32,
                     color: themeColors.secondaryAccent,
                   ),

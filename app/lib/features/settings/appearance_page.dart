@@ -127,20 +127,35 @@ class AppearancePage extends StatelessWidget {
                     Expanded(
                       child: Text(
                         themeId.displayName,
-                        style: AppTheme.displaySerif(sheetContext, fontSize: 22),
+                        style: AppTheme.displayStyleForTheme(
+                          themeId,
+                          fontSize: 22,
+                          color: colorScheme.onSurface,
+                        ),
                       ),
                     ),
-                    _ModeBadge(isDark: themeId.isDark),
-                    const SizedBox(width: 8),
+                    _ModeBadge(isDark: themeId.isDark, colors: colors),
+                    const SizedBox(width: 6),
                     _PaletteDots(colors: colors),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  themeId.subtitle,
-                  style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _CraftPersonalityBadge(colors: colors),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        themeId.subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                       ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -221,7 +236,10 @@ class AppearancePage extends StatelessWidget {
                             Navigator.of(sheetContext).pop();
                             _openDecksCatalog(context);
                           },
-                    icon: const Icon(Icons.style_outlined, size: 18),
+                    icon: Icon(
+                      LoteriaThemeColors.of(sheetContext).icons.decks,
+                      size: 18,
+                    ),
                     label: const Text('Unlock with Any Premium Deck'),
                   ),
                   const SizedBox(height: 8),
@@ -268,7 +286,7 @@ class AppearancePage extends StatelessWidget {
               child: SwitchListTile(
                 key: const Key('appearance_match_system_switch'),
                 secondary: Icon(
-                  Icons.brightness_auto_outlined,
+                  LoteriaThemeColors.of(context).icons.matchSystem,
                   color: colorScheme.primary,
                 ),
                 title: const Text(
@@ -300,7 +318,7 @@ class AppearancePage extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Controls the app interface colors and Full Screen spotlight separately from your card deck. Tap any theme to preview.',
+            'Transforms the app colors, typography, button shapes, icons, and Full Screen spotlight independently from your card deck. Tap any theme to preview.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -328,19 +346,16 @@ class AppearancePage extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
-                  Text(
-                    'Bonus Heritage Themes',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.4,
-                        ),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Divider(
-                      color: colorScheme.outlineVariant,
-                      height: 1,
+                    child: Text(
+                      'Bonus Heritage Themes',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: colorScheme.onSurfaceVariant,
+                            letterSpacing: 0.4,
+                          ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -451,12 +466,9 @@ class _AppearanceShowcaseCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: isActive ? colorScheme.primary : colorScheme.outlineVariant,
-          width: isActive ? 2.0 : 1.0,
-        ),
+      shape: colors.cardShape(
+        borderColor: isActive ? colorScheme.primary : colorScheme.outlineVariant,
+        borderWidth: isActive ? 2.0 : colors.borderWidth,
       ),
       child: InkWell(
         key: Key('appearance_tile_${themeId.id}'),
@@ -507,7 +519,15 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     left: 10,
-                    child: _ModeBadge(isDark: themeId.isDark),
+                    child: _ModeBadge(isDark: themeId.isDark, colors: colors),
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 10,
+                    child: _CraftPersonalityBadge(
+                      colors: colors,
+                      onBanner: true,
+                    ),
                   ),
                 ],
               ),
@@ -529,8 +549,11 @@ class _AppearanceShowcaseCard extends StatelessWidget {
                                 themeId.displayName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    AppTheme.displaySerif(context, fontSize: 18),
+                                style: AppTheme.displayStyleForTheme(
+                                  themeId,
+                                  fontSize: 18,
+                                  color: colorScheme.onSurface,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -562,23 +585,24 @@ class _AppearanceShowcaseCard extends StatelessWidget {
 }
 
 class _ModeBadge extends StatelessWidget {
-  const _ModeBadge({required this.isDark});
+  const _ModeBadge({required this.isDark, required this.colors});
 
   final bool isDark;
+  final LoteriaThemeColors colors;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: isDark
-            ? Colors.black.withValues(alpha: 0.45)
-            : Colors.white.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.22)
+            ? Colors.black.withValues(alpha: 0.48)
+            : Colors.white.withValues(alpha: 0.82),
+        shape: colors.pillShape(
+          borderColor: isDark
+              ? Colors.white.withValues(alpha: 0.24)
               : Colors.black.withValues(alpha: 0.14),
+          borderWidth: 1.0,
         ),
       ),
       child: Row(
@@ -596,6 +620,62 @@ class _ModeBadge extends StatelessWidget {
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
               color: isDark ? Colors.white : const Color(0xFF1C1917),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CraftPersonalityBadge extends StatelessWidget {
+  const _CraftPersonalityBadge({
+    required this.colors,
+    this.onBanner = false,
+  });
+
+  final LoteriaThemeColors colors;
+  final bool onBanner;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = onBanner
+        ? (colors.isDark
+            ? Colors.black.withValues(alpha: 0.52)
+            : Colors.white.withValues(alpha: 0.86))
+        : colors.mat.withValues(alpha: 0.85);
+    final fg = onBanner
+        ? (colors.isDark ? colors.ink : const Color(0xFF1C1917))
+        : colors.ink;
+    final border = onBanner
+        ? colors.secondaryAccent.withValues(alpha: 0.6)
+        : colors.border;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: ShapeDecoration(
+        color: bg,
+        shape: colors.pillShape(borderColor: border, borderWidth: 1.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Aa',
+            style: TextStyle(
+              fontFamily: colors.displayFontFamily,
+              fontFamilyFallback: AppTheme.displaySerifFallback,
+              fontSize: 10.5,
+              fontWeight: colors.displayFontWeight,
+              color: colors.accent,
+            ),
+          ),
+          Text(
+            ' • ${colors.craftLabel}',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: fg,
             ),
           ),
         ],
@@ -712,20 +792,23 @@ class _PaletteDots extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final swatches = <Color>[
-      colors.canvas,
-      colors.ink,
-      colors.accent,
-      colors.secondaryAccent,
-    ];
+    final swatches = colors.hasFestivePalette
+        ? colors.festivePalette
+        : <Color>[
+            colors.canvas,
+            colors.ink,
+            colors.accent,
+            colors.secondaryAccent,
+          ];
+    final dotSize = colors.hasFestivePalette ? 8.5 : 10.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < swatches.length; i++) ...[
-          if (i > 0) const SizedBox(width: 3),
+          if (i > 0) SizedBox(width: colors.hasFestivePalette ? 2.5 : 3),
           Container(
-            width: 10,
-            height: 10,
+            width: dotSize,
+            height: dotSize,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: swatches[i],
@@ -844,43 +927,202 @@ class _MiniPhoneScreen extends StatelessWidget {
     );
   }
 
+  OutlinedBorder _miniCardShape({Color? borderColor, double borderWidth = 0.6}) {
+    final side = borderColor == null
+        ? BorderSide.none
+        : BorderSide(color: borderColor, width: borderWidth);
+    return switch (colors.shapeStyle) {
+      ThemeShapeStyle.editorialSoft => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+          side: side,
+        ),
+      ThemeShapeStyle.bistroTailored => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(3),
+          side: side,
+        ),
+      ThemeShapeStyle.ceramicTile => TalaveraTileBorder(
+          radius: 1.5,
+          side: side,
+          showInnerFrame: false,
+          showGlazeSheen: true,
+        ),
+      ThemeShapeStyle.carvedStoneBevel => BeveledRectangleBorder(
+          borderRadius: BorderRadius.circular(3.5),
+          side: side,
+        ),
+      ThemeShapeStyle.fiestaPill => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(7),
+          side: side,
+        ),
+    };
+  }
+
+  OutlinedBorder _miniPillShape({Color? borderColor, double borderWidth = 0.6}) {
+    final side = borderColor == null
+        ? BorderSide.none
+        : BorderSide(color: borderColor, width: borderWidth);
+    return switch (colors.shapeStyle) {
+      ThemeShapeStyle.editorialSoft => StadiumBorder(side: side),
+      ThemeShapeStyle.bistroTailored => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(2.2),
+          side: side,
+        ),
+      ThemeShapeStyle.ceramicTile => TalaveraTileBorder(
+          radius: 1.0,
+          side: side,
+          showInnerFrame: false,
+          showGlazeSheen: true,
+        ),
+      ThemeShapeStyle.carvedStoneBevel => BeveledRectangleBorder(
+          borderRadius: BorderRadius.circular(2.2),
+          side: side,
+        ),
+      ThemeShapeStyle.fiestaPill => PapelPicadoBorder(
+          side: side,
+          topRadius: 1.4,
+          scallopDepth: 1.5,
+          scallopSpan: 5.0,
+          showCutouts: false,
+        ),
+    };
+  }
+
   Widget _buildAppBar({
     required Color bg,
     required Color fg,
     required Color divider,
     required int actionDots,
+    bool showCraftRule = true,
   }) {
-    return Container(
-      height: height * 0.13,
-      padding: EdgeInsets.symmetric(horizontal: width * 0.08),
-      decoration: BoxDecoration(
-        color: bg,
-        border: Border(bottom: BorderSide(color: divider, width: 0.6)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: width * 0.38,
-            height: math.max(2.5, height * 0.026),
-            decoration: BoxDecoration(
-              color: fg.withValues(alpha: 0.85),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const Spacer(),
-          for (var i = 0; i < actionDots; i++) ...[
-            if (i > 0) SizedBox(width: width * 0.04),
-            Container(
-              width: math.max(3.0, width * 0.06),
-              height: math.max(3.0, width * 0.06),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: fg.withValues(alpha: 0.55),
+    final craftStrip = !showCraftRule
+        ? null
+        : switch (colors.craftAccent) {
+            ThemeCraftAccent.talaveraDoubleGlaze => Container(
+                height: 2.6,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border(
+                    top: BorderSide(
+                      color: colors.accent.withValues(alpha: 0.45),
+                      width: 0.4,
+                    ),
+                    bottom: BorderSide(
+                      color: colors.accent.withValues(alpha: 0.85),
+                      width: 0.7,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < 6; i++)
+                      Container(
+                        width: 1.4,
+                        height: 1.4,
+                        color: i.isEven
+                            ? colors.accent
+                            : colors.secondaryAccent,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ],
-      ),
+            ThemeCraftAccent.oaxacaGrecaCarving => Container(
+                height: 2.2,
+                color: colors.mat,
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < 6; i++)
+                      Container(
+                        width: 3.0,
+                        height: 1.2,
+                        color: i.isEven
+                            ? colors.secondaryAccent.withValues(alpha: 0.8)
+                            : colors.accent.withValues(alpha: 0.85),
+                      ),
+                  ],
+                ),
+              ),
+            ThemeCraftAccent.fiestaGlowRibbon => SizedBox(
+                height: 3.0,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < 6; i++) ...[
+                      if (i > 0) const SizedBox(width: 1.0),
+                      Expanded(
+                        child: Container(
+                          decoration: ShapeDecoration(
+                            color: colors.festiveSlot(
+                              i,
+                              fallback: colors.accent,
+                            ),
+                            shape: const PapelPicadoBorder(
+                              topRadius: 0.4,
+                              scallopDepth: 1.0,
+                              scallopSpan: 3.0,
+                              showCutouts: false,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ThemeCraftAccent.bistroBrassRule => Container(
+                height: 1.0,
+                color: colors.secondaryAccent.withValues(alpha: 0.45),
+              ),
+            ThemeCraftAccent.editorialHairline => Container(
+                height: 0.6,
+                color: divider,
+              ),
+          };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: height * 0.13,
+          padding: EdgeInsets.symmetric(horizontal: width * 0.08),
+          color: bg,
+          child: Row(
+            children: [
+              Container(
+                width: width * 0.38,
+                height: math.max(2.5, height * 0.026),
+                decoration: BoxDecoration(
+                  color: fg.withValues(alpha: 0.85),
+                  borderRadius: BorderRadius.circular(
+                    colors.shapeStyle == ThemeShapeStyle.carvedStoneBevel ||
+                            colors.shapeStyle == ThemeShapeStyle.ceramicTile
+                        ? 0.6
+                        : 2,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              for (var i = 0; i < actionDots; i++) ...[
+                if (i > 0) SizedBox(width: width * 0.04),
+                Container(
+                  width: math.max(3.0, width * 0.06),
+                  height: math.max(3.0, width * 0.06),
+                  decoration: BoxDecoration(
+                    shape: colors.shapeStyle ==
+                                ThemeShapeStyle.carvedStoneBevel ||
+                            colors.shapeStyle == ThemeShapeStyle.ceramicTile
+                        ? BoxShape.rectangle
+                        : BoxShape.circle,
+                    color: fg.withValues(alpha: 0.55),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        ?craftStrip,
+      ],
     );
   }
 
@@ -899,11 +1141,11 @@ class _MiniPhoneScreen extends StatelessWidget {
             Container(
               width: width * (i == activeIndex ? 0.22 : 0.12),
               height: math.max(3.0, height * 0.036),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: i == activeIndex
                     ? colors.accent.withValues(alpha: 0.85)
                     : colors.mutedInk.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(99),
+                shape: _miniPillShape(),
               ),
             ),
         ],
@@ -933,19 +1175,26 @@ class _MiniPhoneScreen extends StatelessWidget {
               Container(
                 width: width * 0.34,
                 height: math.max(4.0, height * 0.042),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: colors.border, width: 0.6),
+                  shape: _miniPillShape(
+                    borderColor: colors.hasFestivePalette
+                        ? colors.festiveSlot(2, fallback: colors.border)
+                        : colors.border,
+                  ),
                 ),
               ),
               const Spacer(),
               Container(
                 width: width * 0.24,
                 height: math.max(4.0, height * 0.042),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: colors.mat,
-                  borderRadius: BorderRadius.circular(99),
+                  shape: _miniPillShape(
+                    borderColor: colors.hasFestivePalette
+                        ? colors.festiveSlot(1, fallback: colors.border)
+                        : null,
+                  ),
                 ),
               ),
             ],
@@ -969,10 +1218,9 @@ class _MiniPhoneScreen extends StatelessWidget {
           ),
           child: Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: colors.border, width: 0.6),
+              shape: _miniCardShape(borderColor: colors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1001,9 +1249,9 @@ class _MiniPhoneScreen extends StatelessWidget {
                           Container(
                             width: width * 0.26,
                             height: math.max(5.5, height * 0.056),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: colors.accent,
-                              borderRadius: BorderRadius.circular(99),
+                              shape: _miniPillShape(),
                             ),
                           ),
                         ],
@@ -1015,10 +1263,17 @@ class _MiniPhoneScreen extends StatelessWidget {
                             if (i > 0) SizedBox(width: width * 0.03),
                             Expanded(
                               child: Container(
-                                height: math.max(3.0, height * 0.032),
-                                decoration: BoxDecoration(
-                                  color: colors.mat,
-                                  borderRadius: BorderRadius.circular(99),
+                                height: math.max(3.2, height * 0.034),
+                                decoration: ShapeDecoration(
+                                  color: colors.hasFestivePalette
+                                      ? colors
+                                          .festiveSlot(
+                                            i + 3,
+                                            fallback: colors.mat,
+                                          )
+                                          .withValues(alpha: 0.85)
+                                      : colors.mat,
+                                  shape: _miniPillShape(),
                                 ),
                               ),
                             ),
@@ -1046,6 +1301,7 @@ class _MiniPhoneScreen extends StatelessWidget {
           fg: colors.spotlightInk,
           divider: Colors.transparent,
           actionDots: 2,
+          showCraftRule: false,
         ),
         Expanded(
           child: Padding(
@@ -1065,12 +1321,10 @@ class _MiniPhoneScreen extends StatelessWidget {
           ),
           child: Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: colors.spotlightSurface,
-              borderRadius: BorderRadius.circular(4.5),
-              border: Border.all(
-                color: colors.spotlightInk.withValues(alpha: 0.14),
-                width: 0.6,
+              shape: _miniCardShape(
+                borderColor: colors.spotlightInk.withValues(alpha: 0.16),
               ),
             ),
             child: Column(
@@ -1101,9 +1355,9 @@ class _MiniPhoneScreen extends StatelessWidget {
                           Container(
                             width: width * 0.26,
                             height: math.max(5.5, height * 0.056),
-                            decoration: BoxDecoration(
+                            decoration: ShapeDecoration(
                               color: colors.accent,
-                              borderRadius: BorderRadius.circular(99),
+                              shape: _miniPillShape(),
                             ),
                           ),
                         ],
@@ -1151,10 +1405,9 @@ class _MiniPhoneScreen extends StatelessWidget {
           child: Container(
             height: height * 0.10,
             padding: EdgeInsets.symmetric(horizontal: width * 0.05),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(3.5),
-              border: Border.all(color: colors.border, width: 0.6),
+              shape: _miniCardShape(borderColor: colors.border),
             ),
             child: Row(
               children: [
@@ -1189,12 +1442,11 @@ class _MiniPhoneScreen extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: width * 0.07),
             child: Container(
               padding: EdgeInsets.all(width * 0.035),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: colors.mat,
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: colors.secondaryAccent.withValues(alpha: 0.7),
-                  width: 0.9,
+                shape: _miniCardShape(
+                  borderColor: colors.secondaryAccent.withValues(alpha: 0.7),
+                  borderWidth: 0.9,
                 ),
               ),
               child: Column(
@@ -1257,29 +1509,35 @@ class _MiniPhoneScreen extends StatelessWidget {
               Container(
                 width: width * 0.21,
                 height: math.max(5.5, height * 0.056),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: colors.border, width: 0.6),
+                  shape: _miniPillShape(
+                    borderColor: colors.hasFestivePalette
+                        ? colors.festiveSlot(2, fallback: colors.border)
+                        : colors.border,
+                  ),
                 ),
               ),
               SizedBox(width: width * 0.03),
               Container(
                 width: width * 0.21,
                 height: math.max(5.5, height * 0.056),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(3),
-                  border: Border.all(color: colors.border, width: 0.6),
+                  shape: _miniPillShape(
+                    borderColor: colors.hasFestivePalette
+                        ? colors.festiveSlot(4, fallback: colors.border)
+                        : colors.border,
+                  ),
                 ),
               ),
               SizedBox(width: width * 0.04),
               Expanded(
                 child: Container(
                   height: math.max(5.5, height * 0.056),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: colors.secondaryAccent,
-                    borderRadius: BorderRadius.circular(3),
+                    shape: _miniPillShape(),
                   ),
                 ),
               ),

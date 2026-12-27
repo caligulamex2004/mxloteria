@@ -38,7 +38,8 @@ enum AppAppearanceThemeId {
   nocheDeFiesta(
     id: 'noche_de_fiesta',
     displayName: 'Noche de Fiesta',
-    subtitle: 'Midnight indigo with papel-picado magenta & marigold highlights',
+    subtitle:
+        'Midnight indigo with 6-color papel picado banners & festive glow',
     isDark: true,
     isFree: false,
   );
