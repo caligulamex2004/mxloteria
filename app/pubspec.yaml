@@ -88,6 +88,28 @@ flutter:
     - assets/audio/maya_aztec_dichos/
     - assets/tv_receiver/
 
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-Bold.ttf
+          weight: 700
+    - family: DMSerifDisplay
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
+          weight: 400
+    - family: EBGaramond
+      fonts:
+        - asset: assets/fonts/EBGaramond-Bold.ttf
+          weight: 700
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-Bold.ttf
+          weight: 700
+    - family: Fredoka
+      fonts:
+        - asset: assets/fonts/Fredoka-Bold.ttf
+          weight: 600
+
 flutter_launcher_icons:
   android: true
   ios: true

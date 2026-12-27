@@ -58,6 +58,7 @@ class GritonPage extends StatelessWidget {
         final card = controller.currentCard;
         final colorScheme = Theme.of(context).colorScheme;
         final themeColors = LoteriaThemeColors.of(context);
+        final icons = themeColors.icons;
         final isRapidFire = controller.isRapidFire;
         final recentCards = controller.drawnCards.reversed.toList();
 
@@ -72,9 +73,17 @@ class GritonPage extends StatelessWidget {
                   Flexible(
                     child: Material(
                       color: themeColors.surface,
-                      borderRadius: BorderRadius.circular(999),
+                      shape: themeColors.pillShape(
+                        borderColor: themeColors.hasFestivePalette
+                            ? themeColors
+                                .festiveSlot(2, fallback: themeColors.border)
+                                .withValues(alpha: 0.72)
+                            : themeColors.border,
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: const Key('griton_deck_switcher_button'),
+                        customBorder: themeColors.pillShape(),
                         onTap: () {
                           HapticFeedback.selectionClick();
                           showQuickDeckPickerSheet(
@@ -82,15 +91,10 @@ class GritonPage extends StatelessWidget {
                             controller: controller,
                           );
                         },
-                        borderRadius: BorderRadius.circular(999),
-                        child: Container(
+                        child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 11,
                             vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: themeColors.border),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -99,7 +103,10 @@ class GritonPage extends StatelessWidget {
                                 width: 10,
                                 height: 10,
                                 decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
+                                  shape: themeColors.shapeStyle ==
+                                          ThemeShapeStyle.carvedStoneBevel
+                                      ? BoxShape.rectangle
+                                      : BoxShape.circle,
                                   color: controller.deckStyle.outerBorderColor,
                                   border: Border.all(
                                     color: controller.deckStyle.cornerAccentColor,
@@ -124,9 +131,14 @@ class GritonPage extends StatelessWidget {
                               ),
                               const SizedBox(width: 2),
                               Icon(
-                                Icons.keyboard_arrow_down,
+                                icons.dropdown,
                                 size: 16,
-                                color: colorScheme.onSurfaceVariant,
+                                color: themeColors.hasFestivePalette
+                                    ? themeColors.festiveSlot(
+                                        2,
+                                        fallback: colorScheme.onSurfaceVariant,
+                                      )
+                                    : colorScheme.onSurfaceVariant,
                               ),
                             ],
                           ),
@@ -140,10 +152,15 @@ class GritonPage extends StatelessWidget {
                       horizontal: 10,
                       vertical: 5,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: themeColors.mat.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: themeColors.border),
+                      shape: themeColors.pillShape(
+                        borderColor: themeColors.hasFestivePalette
+                            ? themeColors
+                                .festiveSlot(1, fallback: themeColors.border)
+                                .withValues(alpha: 0.72)
+                            : themeColors.border,
+                      ),
                     ),
                     child: Text(
                       '${controller.remainingCount} / ${controller.totalCards} left',
@@ -293,8 +310,8 @@ class GritonPage extends StatelessWidget {
                                     HapticFeedback.selectionClick();
                                     controller.replayCurrentCardAudio();
                                   },
-                                  icon: const Icon(
-                                    Icons.volume_up_outlined,
+                                  icon: Icon(
+                                    icons.replayAudio,
                                     size: 19,
                                   ),
                                 ),
@@ -308,12 +325,21 @@ class GritonPage extends StatelessWidget {
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                     ),
+                                    backgroundColor: themeColors.hasFestivePalette
+                                        ? themeColors.festiveSlot(
+                                            5,
+                                            fallback: themeColors.accent,
+                                          )
+                                        : null,
+                                    foregroundColor: themeColors.hasFestivePalette
+                                        ? const Color(0xFF071B12)
+                                        : null,
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                     visualDensity: VisualDensity.compact,
                                   ),
                                   onPressed: () => _handleReshuffle(context),
-                                  icon: const Icon(Icons.refresh, size: 18),
+                                  icon: Icon(icons.refresh, size: 18),
                                   label: const Text('New Round'),
                                 )
                               else if (controller.isAutoPlaying)
@@ -329,7 +355,7 @@ class GritonPage extends StatelessWidget {
                                     visualDensity: VisualDensity.compact,
                                   ),
                                   onPressed: _toggleAutoPlayWithHaptics,
-                                  icon: const Icon(Icons.pause, size: 18),
+                                  icon: Icon(icons.pause, size: 18),
                                   label: const Text('Pause'),
                                 )
                               else
@@ -345,7 +371,7 @@ class GritonPage extends StatelessWidget {
                                     visualDensity: VisualDensity.compact,
                                   ),
                                   onPressed: _toggleAutoPlayWithHaptics,
-                                  icon: const Icon(Icons.play_arrow, size: 18),
+                                  icon: Icon(icons.play, size: 18),
                                   label: Text(
                                     isRapidFire
                                         ? 'Play (¡Pilas!)'
@@ -414,12 +440,11 @@ class GritonPage extends StatelessWidget {
                                     horizontal: 9,
                                     vertical: 5,
                                   ),
-                                  decoration: BoxDecoration(
+                                  decoration: ShapeDecoration(
                                     color:
                                         themeColors.mat.withValues(alpha: 0.75),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: themeColors.border,
+                                    shape: themeColors.pillShape(
+                                      borderColor: themeColors.border,
                                     ),
                                   ),
                                   child: Text(
@@ -469,7 +494,7 @@ class GritonPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        Icons.bolt,
+                        icons.rapidFire,
                         size: 16,
                         color: themeColors.accent,
                       ),
@@ -517,6 +542,7 @@ class _RecentCardsStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
     return SizedBox(
       height: 40,
       child: Row(
@@ -524,18 +550,21 @@ class _RecentCardsStrip extends StatelessWidget {
           InkWell(
             key: const Key('griton_history_button'),
             onTap: onViewAll,
-            borderRadius: BorderRadius.circular(8),
+            customBorder: themeColors.pillShape(),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.history,
+                    themeColors.icons.history,
                     size: 16,
                     color: onViewAll == null
                         ? colorScheme.onSurfaceVariant.withValues(alpha: 0.45)
-                        : colorScheme.primary,
+                        : themeColors.festiveSlot(
+                            2,
+                            fallback: colorScheme.primary,
+                          ),
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -544,7 +573,10 @@ class _RecentCardsStrip extends StatelessWidget {
                           color: onViewAll == null
                               ? colorScheme.onSurfaceVariant
                                   .withValues(alpha: 0.45)
-                              : colorScheme.primary,
+                              : themeColors.festiveSlot(
+                                  2,
+                                  fallback: colorScheme.primary,
+                                ),
                           fontWeight: FontWeight.w700,
                         ),
                   ),
@@ -605,44 +637,51 @@ class _RapidFirePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final themeColors = LoteriaThemeColors.of(context);
+    final activeBg = themeColors.festiveSlot(3, fallback: themeColors.accent);
+    final activeFg = themeColors.hasFestivePalette
+        ? const Color(0xFF1D0802)
+        : themeColors.onAccent;
+    final idleBorder = themeColors.hasFestivePalette
+        ? activeBg.withValues(alpha: 0.65)
+        : themeColors.border;
+
     return Semantics(
       button: true,
       toggled: isActive,
       label: '¡Ponte las pilas! mode',
       child: Material(
         color: isActive
-            ? themeColors.accent
+            ? activeBg
             : themeColors.mat.withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(999),
+        shape: themeColors.pillShape(
+          borderColor: isActive ? activeBg : idleBorder,
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const Key('griton_rapid_fire_button'),
+          customBorder: themeColors.pillShape(),
           onTap: onTap,
-          borderRadius: BorderRadius.circular(999),
-          child: Container(
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: isActive ? themeColors.accent : themeColors.border,
-              ),
-            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.bolt,
+                  themeColors.icons.rapidFire,
                   size: 15,
-                  color:
-                      isActive ? themeColors.onAccent : colorScheme.primary,
+                  color: isActive
+                      ? activeFg
+                      : themeColors.festiveSlot(
+                          3,
+                          fallback: colorScheme.primary,
+                        ),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   '¡Ponte las pilas!',
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: isActive
-                            ? themeColors.onAccent
-                            : themeColors.ink,
+                        color: isActive ? activeFg : themeColors.ink,
                       ),
                 ),
               ],
@@ -687,11 +726,11 @@ class _QuickAudioModePill extends StatelessWidget {
   final AudioMode audioMode;
   final ValueChanged<AudioMode> onSelected;
 
-  IconData _iconFor(AudioMode mode) {
+  IconData _iconFor(AudioMode mode, LoteriaThemeIcons icons) {
     return switch (mode) {
-      AudioMode.dicho => Icons.record_voice_over_outlined,
-      AudioMode.nameOnly => Icons.volume_up_outlined,
-      AudioMode.mute => Icons.volume_off_outlined,
+      AudioMode.dicho => icons.audioDicho,
+      AudioMode.nameOnly => icons.audioName,
+      AudioMode.mute => icons.audioMute,
     };
   }
 
@@ -706,6 +745,8 @@ class _QuickAudioModePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
+    final icons = themeColors.icons;
     final isMuted = audioMode == AudioMode.mute;
 
     return PopupMenuButton<AudioMode>(
@@ -721,7 +762,7 @@ class _QuickAudioModePill extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  _iconFor(mode),
+                  _iconFor(mode, icons),
                   size: 18,
                   color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
                 ),
@@ -736,20 +777,25 @@ class _QuickAudioModePill extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.75),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: LoteriaThemeColors.of(context).border),
+        decoration: ShapeDecoration(
+          color: themeColors.mat.withValues(alpha: 0.75),
+          shape: themeColors.pillShape(
+            borderColor: themeColors.hasFestivePalette
+                ? themeColors
+                    .festiveSlot(4, fallback: themeColors.border)
+                    .withValues(alpha: 0.68)
+                : themeColors.border,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              _iconFor(audioMode),
+              _iconFor(audioMode, icons),
               size: 15,
               color: isMuted
                   ? colorScheme.onSurfaceVariant
-                  : colorScheme.primary,
+                  : themeColors.festiveSlot(4, fallback: colorScheme.primary),
             ),
             const SizedBox(width: 5),
             Text(
@@ -758,12 +804,12 @@ class _QuickAudioModePill extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: isMuted
                         ? colorScheme.onSurfaceVariant
-                        : LoteriaThemeColors.of(context).ink,
+                        : themeColors.ink,
                   ),
             ),
             const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down,
+              icons.dropdown,
               size: 16,
               color: colorScheme.onSurfaceVariant,
             ),
@@ -788,6 +834,8 @@ class _QuickSpeedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final themeColors = LoteriaThemeColors.of(context);
+    final icons = themeColors.icons;
 
     return PopupMenuButton<Duration>(
       key: const Key('griton_quick_speed_button'),
@@ -802,7 +850,7 @@ class _QuickSpeedPill extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.timer_outlined,
+                  icons.speed,
                   size: 18,
                   color: selected ? colorScheme.primary : colorScheme.onSurfaceVariant,
                 ),
@@ -817,31 +865,36 @@ class _QuickSpeedPill extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: LoteriaThemeColors.of(context).mat.withValues(alpha: 0.75),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: LoteriaThemeColors.of(context).border),
+        decoration: ShapeDecoration(
+          color: themeColors.mat.withValues(alpha: 0.75),
+          shape: themeColors.pillShape(
+            borderColor: themeColors.hasFestivePalette
+                ? themeColors
+                    .festiveSlot(5, fallback: themeColors.border)
+                    .withValues(alpha: 0.68)
+                : themeColors.border,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.timer_outlined,
+              icons.speed,
               size: 15,
-              color: colorScheme.primary,
+              color: themeColors.festiveSlot(5, fallback: colorScheme.primary),
             ),
             const SizedBox(width: 5),
             Text(
               '${currentInterval.inSeconds}s',
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: LoteriaThemeColors.of(context).ink,
+                    color: themeColors.ink,
                     fontFeatures: AppTheme.tabularFigures,
                   ),
             ),
             const SizedBox(width: 2),
             Icon(
-              Icons.arrow_drop_down,
+              icons.dropdown,
               size: 16,
               color: colorScheme.onSurfaceVariant,
             ),

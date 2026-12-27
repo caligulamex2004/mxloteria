@@ -92,6 +92,7 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
         final isRapidFire = controller.isRapidFire;
         final paddedId = card?.id.toString().padLeft(2, '0');
         final themeColors = LoteriaThemeColors.of(context);
+        final icons = themeColors.icons;
         // Previously called cards only (excludes the giant active card on screen).
         final previousCards = controller.drawnCards.length > 1
             ? controller.drawnCards.reversed.skip(1).toList(growable: false)
@@ -131,17 +132,22 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                         horizontal: 8,
                         vertical: 2,
                       ),
-                      decoration: BoxDecoration(
-                        color: themeColors.accent,
-                        borderRadius: BorderRadius.circular(999),
+                      decoration: ShapeDecoration(
+                        color: themeColors.festiveSlot(
+                          3,
+                          fallback: themeColors.accent,
+                        ),
+                        shape: themeColors.pillShape(),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.bolt,
+                            icons.rapidFire,
                             size: 13,
-                            color: themeColors.onAccent,
+                            color: themeColors.hasFestivePalette
+                                ? const Color(0xFF1D0802)
+                                : themeColors.onAccent,
                           ),
                           const SizedBox(width: 2),
                           Text(
@@ -150,7 +156,9 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.6,
-                              color: themeColors.onAccent,
+                              color: themeColors.hasFestivePalette
+                                  ? const Color(0xFF1D0802)
+                                  : themeColors.onAccent,
                             ),
                           ),
                         ],
@@ -165,8 +173,8 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                   builder: (BuildContext context, TvCastStatus castStatus, _) {
                     final icon = Icon(
                       castStatus.isRunning
-                          ? Icons.present_to_all
-                          : Icons.present_to_all_outlined,
+                          ? icons.bigScreenActive
+                          : icons.bigScreen,
                       color: castStatus.isRunning ? themeColors.accent : null,
                     );
                     return IconButton(
@@ -193,7 +201,7 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                   key: const Key('fullscreen_reshuffle_button'),
                   tooltip: 'New Round',
                   onPressed: () => _handleReshuffle(context),
-                  icon: const Icon(Icons.refresh),
+                  icon: Icon(icons.refresh),
                 ),
               ],
             ),
@@ -275,12 +283,11 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                     // Floating dark-glass theater dock with big 54px tactile buttons
                     Container(
                       clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: themeColors.spotlightSurface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color:
-                              themeColors.spotlightInk.withValues(alpha: 0.14),
+                        shape: themeColors.cardShape(
+                          borderColor:
+                              themeColors.spotlightInk.withValues(alpha: 0.16),
                         ),
                       ),
                       child: Column(
@@ -381,31 +388,50 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                         style: FilledButton.styleFrom(
                                           minimumSize: const Size(0, 54),
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
+                                            horizontal: 14,
                                           ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(14),
+                                          shape: themeColors.buttonShape(
+                                            side: controller.isAutoPlaying
+                                                ? BorderSide(
+                                                    color: themeColors
+                                                        .spotlightInk
+                                                        .withValues(
+                                                            alpha: 0.28),
+                                                    width: 1.4,
+                                                  )
+                                                : BorderSide.none,
                                           ),
                                           backgroundColor:
-                                              controller.isAutoPlaying
-                                                  ? themeColors.spotlightBg
-                                                  : themeColors.accent,
+                                              controller.isDeckExhausted &&
+                                                      themeColors
+                                                          .hasFestivePalette
+                                                  ? themeColors.festiveSlot(
+                                                      5,
+                                                      fallback:
+                                                          themeColors.accent,
+                                                    )
+                                                  : controller.isAutoPlaying
+                                                      ? themeColors.spotlightBg
+                                                      : themeColors.accent,
                                           foregroundColor:
-                                              controller.isAutoPlaying
-                                                  ? themeColors.spotlightInk
-                                                  : themeColors.onAccent,
-                                          side: controller.isAutoPlaying
-                                              ? BorderSide(
-                                                  color: themeColors
-                                                      .spotlightInk
-                                                      .withValues(alpha: 0.28),
-                                                  width: 1.4,
-                                                )
-                                              : BorderSide.none,
-                                          textStyle: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w800,
+                                              controller.isDeckExhausted &&
+                                                      themeColors
+                                                          .hasFestivePalette
+                                                  ? const Color(0xFF071B12)
+                                                  : controller.isAutoPlaying
+                                                      ? themeColors.spotlightInk
+                                                      : themeColors.onAccent,
+                                          textStyle: TextStyle(
+                                            fontFamily:
+                                                themeColors.displayFontFamily,
+                                            fontFamilyFallback:
+                                                AppTheme.displaySerifFallback,
+                                            fontSize: themeColors.shapeStyle ==
+                                                    ThemeShapeStyle
+                                                        .carvedStoneBevel
+                                                ? 15.5
+                                                : 17,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                         onPressed: controller.isDeckExhausted
@@ -413,10 +439,10 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                             : _toggleAutoPlayWithHaptics,
                                         icon: Icon(
                                           controller.isDeckExhausted
-                                              ? Icons.refresh
+                                              ? icons.refresh
                                               : controller.isAutoPlaying
-                                                  ? Icons.pause
-                                                  : Icons.play_arrow,
+                                                  ? icons.pause
+                                                  : icons.play,
                                           size: 24,
                                         ),
                                         label: Text(
@@ -445,26 +471,72 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 8,
                                             ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
+                                            shape: themeColors.buttonShape(
+                                              side: BorderSide(
+                                                color: (themeColors
+                                                            .hasFestivePalette
+                                                        ? themeColors
+                                                            .festiveSlot(
+                                                            2,
+                                                            fallback:
+                                                                themeColors
+                                                                    .spotlightInk,
+                                                          )
+                                                        : themeColors
+                                                            .spotlightInk)
+                                                    .withValues(
+                                                  alpha: card == null
+                                                      ? 0.22
+                                                      : themeColors
+                                                              .hasFestivePalette
+                                                          ? 0.75
+                                                          : 0.32,
+                                                ),
+                                                width: 1.4,
+                                              ),
                                             ),
-                                            foregroundColor:
-                                                themeColors.spotlightInk,
+                                            foregroundColor: themeColors
+                                                    .hasFestivePalette
+                                                ? themeColors.festiveSlot(
+                                                    2,
+                                                    fallback: themeColors
+                                                        .spotlightInk,
+                                                  )
+                                                : themeColors.spotlightInk,
                                             disabledForegroundColor: themeColors
                                                 .spotlightInk
                                                 .withValues(alpha: 0.35),
                                             side: BorderSide(
-                                              color: themeColors.spotlightInk
+                                              color: (themeColors
+                                                          .hasFestivePalette
+                                                      ? themeColors.festiveSlot(
+                                                          2,
+                                                          fallback: themeColors
+                                                              .spotlightInk,
+                                                        )
+                                                      : themeColors
+                                                          .spotlightInk)
                                                   .withValues(
                                                 alpha: card == null
-                                                    ? 0.14
-                                                    : 0.32,
+                                                    ? 0.22
+                                                    : themeColors
+                                                            .hasFestivePalette
+                                                        ? 0.75
+                                                        : 0.32,
                                               ),
-                                              width: 1.3,
+                                              width: 1.4,
                                             ),
-                                            textStyle: const TextStyle(
-                                              fontSize: 14.5,
+                                            textStyle: TextStyle(
+                                              fontFamily:
+                                                  themeColors.displayFontFamily,
+                                              fontFamilyFallback:
+                                                  AppTheme.displaySerifFallback,
+                                              fontSize: themeColors
+                                                          .shapeStyle ==
+                                                      ThemeShapeStyle
+                                                          .carvedStoneBevel
+                                                  ? 13.0
+                                                  : 14.5,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -476,9 +548,9 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                                   controller
                                                       .replayCurrentCardAudio();
                                                 },
-                                          icon: const Icon(
-                                            Icons.volume_up_outlined,
-                                            size: 21,
+                                          icon: Icon(
+                                            icons.replayAudio,
+                                            size: 20,
                                           ),
                                           label: const Text(
                                             'Replay',
@@ -531,26 +603,32 @@ class _FullscreenRecentStrip extends StatelessWidget {
         children: [
           Material(
             color: themeColors.spotlightSurface,
-            borderRadius: BorderRadius.circular(10),
+            shape: themeColors.pillShape(
+              borderColor: themeColors.hasFestivePalette
+                  ? themeColors
+                      .festiveSlot(1, fallback: themeColors.spotlightInk)
+                      .withValues(alpha: 0.65)
+                  : themeColors.spotlightInk.withValues(alpha: 0.16),
+            ),
+            clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: const Key('fullscreen_recent_open_history'),
+              customBorder: themeColors.pillShape(),
               onTap: onOpenHistory,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: themeColors.spotlightInk.withValues(alpha: 0.16),
-                  ),
-                ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      Icons.history,
+                      themeColors.icons.history,
                       size: 17,
-                      color: themeColors.spotlightInk,
+                      color: themeColors.hasFestivePalette
+                          ? themeColors.festiveSlot(
+                              1,
+                              fallback: themeColors.spotlightInk,
+                            )
+                          : themeColors.spotlightInk,
                     ),
                     const SizedBox(height: 2),
                     Text(

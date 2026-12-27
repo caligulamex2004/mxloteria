@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mxloteria/core/core.dart';
 import 'package:mxloteria/features/settings/win_pattern_mini_grid.dart';
 import 'package:mxloteria/main.dart';
+import 'package:mxloteria/models/models.dart';
 import 'package:mxloteria/services/audio_service.dart';
+import 'package:mxloteria/services/purchase_service.dart';
 import 'package:mxloteria/services/settings_storage.dart';
 import 'package:mxloteria/services/tv_cast_server.dart';
 import 'package:mxloteria/services/wakelock_service.dart';
@@ -519,5 +521,137 @@ void main() {
       find.byKey(const Key('confirm_shuffle_tabla_dialog')),
       findsNothing,
     );
+  });
+
+  testWidgets(
+      'Jade Oaxaca and Noche de Fiesta render cleanly with zero overflow at 360px narrow phone width',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final storage = InMemorySettingsStorage(
+      initialEntitlements: <String>{
+        DeckCatalog.entryFor(DeckThemeId.diaDeMuertos).entitlementId!,
+      },
+    );
+
+    await tester.pumpWidget(
+      LoteriaApp(
+        randomSeed: 42,
+        deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
+        settingsStorage: storage,
+        purchaseService: LocalPurchaseService(
+          storage: storage,
+          allowDebugSimulation: true,
+        ),
+        audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Navigate to Settings > Appearance and verify personality badges render cleanly.
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_appearance_tile')));
+    await tester.pumpAndSettle();
+
+    // Switch to Jade Oaxaca (Cinzel + Beveled Stone + Sharp Icons)
+    final jadeBtn = find.byKey(const Key('use_appearance_jade_oaxaca'));
+    await tester.scrollUntilVisible(jadeBtn, 260);
+    await tester.ensureVisible(jadeBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(jadeBtn);
+    await tester.pumpAndSettle();
+
+    // Verify Jade Oaxaca theme personality is active
+    final jadeCtx = tester.element(find.byType(Scaffold).last);
+    final jadeColors = LoteriaThemeColors.of(jadeCtx);
+    expect(jadeColors.displayFontFamily, equals('Cinzel'));
+    expect(jadeColors.shapeStyle, equals(ThemeShapeStyle.carvedStoneBevel));
+    expect(jadeColors.buttonShape(), isA<BeveledRectangleBorder>());
+
+    // Back to Shell and verify Gritón, Full Screen, and Tabla at 360px width
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gritón'));
+    await tester.pumpAndSettle();
+
+    // Draw 2 cards so active card + Recent strip + Full Screen recent strip all render
+    await tester.tap(find.byKey(const Key('griton_card_back')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('griton_active_card')));
+    await tester.pumpAndSettle();
+
+    // Open Full Screen Gritón under Jade Oaxaca
+    await tester.tap(find.byKey(const Key('griton_fullscreen_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fullscreen_recent_strip')), findsOneWidget);
+    expect(
+      find.byKey(const Key('fullscreen_play_pause_button')),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Verify Tabla tab under Jade Oaxaca
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tabla_grid')), findsOneWidget);
+
+    // Switch to Noche de Fiesta (Fredoka + Plush Fiesta Pills + Rounded Icons)
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_appearance_tile')));
+    await tester.pumpAndSettle();
+    final fiestaBtn = find.byKey(const Key('use_appearance_noche_de_fiesta'));
+    await tester.scrollUntilVisible(fiestaBtn, 260);
+    await tester.ensureVisible(fiestaBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(fiestaBtn);
+    await tester.pumpAndSettle();
+
+    final fiestaCtx = tester.element(find.byType(Scaffold).last);
+    final fiestaColors = LoteriaThemeColors.of(fiestaCtx);
+    expect(fiestaColors.displayFontFamily, equals('Fredoka'));
+    expect(fiestaColors.shapeStyle, equals(ThemeShapeStyle.fiestaPill));
+    expect(fiestaColors.buttonShape(), isA<PapelPicadoBorder>());
+    expect(fiestaColors.festivePalette.length, equals(6));
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gritón'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('griton_active_card')), findsOneWidget);
+
+    // Switch to Talavera Daylight (EB Garamond + Glazed Ceramic Tiles)
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('settings_appearance_tile')));
+    await tester.pumpAndSettle();
+    final talaveraBtn = find.byKey(const Key('use_appearance_talavera_daylight'));
+    await tester.scrollUntilVisible(talaveraBtn, 260);
+    await tester.ensureVisible(talaveraBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(talaveraBtn);
+    await tester.pumpAndSettle();
+
+    final talaveraCtx = tester.element(find.byType(Scaffold).last);
+    final talaveraColors = LoteriaThemeColors.of(talaveraCtx);
+    expect(talaveraColors.displayFontFamily, equals('EBGaramond'));
+    expect(talaveraColors.buttonShape(), isA<TalaveraTileBorder>());
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tabla'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tabla_grid')), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
   });
 }

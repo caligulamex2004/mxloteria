@@ -69,8 +69,8 @@ class _TvCastSheetContent extends StatelessWidget {
                   children: [
                     Icon(
                       status.isRunning
-                          ? Icons.present_to_all
-                          : Icons.present_to_all_outlined,
+                          ? themeColors.icons.bigScreenActive
+                          : themeColors.icons.bigScreen,
                       color: status.isRunning
                           ? themeColors.accent
                           : colorScheme.primary,
@@ -120,13 +120,12 @@ class _TvCastSheetContent extends StatelessWidget {
                     Container(
                       key: const Key('party_play_qr_card'),
                       padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: themeColors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: themeColors.secondaryAccent
+                        shape: themeColors.cardShape(
+                          borderColor: themeColors.secondaryAccent
                               .withValues(alpha: 0.7),
-                          width: 1.5,
+                          borderWidth: 1.5,
                         ),
                       ),
                       child: Column(
@@ -293,10 +292,7 @@ class _TvCastSheetContent extends StatelessWidget {
                     const SizedBox(height: 10),
                     Material(
                       color: themeColors.surface,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(color: themeColors.border),
-                      ),
+                      shape: themeColors.cardShape(),
                       clipBehavior: Clip.antiAlias,
                       child: SwitchListTile(
                         key: const Key('host_is_playing_switch'),
@@ -307,8 +303,8 @@ class _TvCastSheetContent extends StatelessWidget {
                         ),
                         secondary: Icon(
                           controller.hostIsPlaying
-                              ? Icons.grid_view_rounded
-                              : Icons.campaign_outlined,
+                              ? themeColors.icons.tablaSelected
+                              : themeColors.icons.griton,
                           color: controller.hostIsPlaying
                               ? colorScheme.primary
                               : colorScheme.onSurfaceVariant,
@@ -336,10 +332,9 @@ class _TvCastSheetContent extends StatelessWidget {
                   ],
                   Container(
                     padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: themeColors.mat.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: themeColors.border),
+                      shape: themeColors.cardShape(),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,11 +400,8 @@ class _TvCastSheetContent extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Material(
-                    color: AppTheme.paperWhite,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AppTheme.hairlineBorder),
-                    ),
+                    color: themeColors.surface,
+                    shape: themeColors.cardShape(),
                     clipBehavior: Clip.antiAlias,
                     child: SwitchListTile(
                       key: const Key('tv_cast_audio_switch'),
@@ -421,7 +413,7 @@ class _TvCastSheetContent extends StatelessWidget {
                       secondary: Icon(
                         controller.isUsingTvAudio
                             ? Icons.desktop_windows_outlined
-                            : Icons.volume_up_outlined,
+                            : themeColors.icons.replayAudio,
                         color: controller.isUsingTvAudio
                             ? themeColors.accent
                             : colorScheme.onSurfaceVariant,
@@ -484,7 +476,7 @@ class _TvCastSheetContent extends StatelessWidget {
                   icon: Icon(
                     status.isRunning
                         ? Icons.stop_rounded
-                        : Icons.present_to_all_outlined,
+                        : themeColors.icons.bigScreen,
                   ),
                   label: Text(
                     status.isRunning
@@ -537,9 +529,9 @@ class _StatusBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(999),
+        shape: themeColors.pillShape(),
       ),
       child: Text(
         label,

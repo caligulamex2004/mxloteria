@@ -40,6 +40,7 @@ class SettingsPage extends StatelessWidget {
         final settings = controller.settings;
         final colorScheme = Theme.of(context).colorScheme;
         final themeColors = LoteriaThemeColors.of(context);
+        final icons = themeColors.icons;
         final appearanceSubtitle = controller.matchSystemAppearance
             ? 'Match System • ${controller.lightAppearanceTheme.displayName} / ${controller.darkAppearanceTheme.displayName}'
             : controller.activeAppearanceTheme.displayName;
@@ -56,7 +57,7 @@ class SettingsPage extends StatelessWidget {
                   ListTile(
                     key: const Key('settings_decks_tile'),
                     leading: Icon(
-                      Icons.style_outlined,
+                      icons.decks,
                       color: colorScheme.primary,
                     ),
                     title: const Text('Decks'),
@@ -64,7 +65,7 @@ class SettingsPage extends StatelessWidget {
                       '${controller.activeDeckTheme.displayName} • '
                       '${controller.activeDeckTheme == DeckThemeId.classic ? 'Free' : controller.isDeckOwned(controller.activeDeckTheme) ? 'Owned' : 'Preview'}',
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Icon(icons.chevronRight),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -78,7 +79,7 @@ class SettingsPage extends StatelessWidget {
                   ListTile(
                     key: const Key('settings_appearance_tile'),
                     leading: Icon(
-                      Icons.palette_outlined,
+                      icons.appearance,
                       color: colorScheme.primary,
                     ),
                     title: const Text('Appearance'),
@@ -87,7 +88,7 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right),
+                    trailing: Icon(icons.chevronRight),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -113,7 +114,7 @@ class SettingsPage extends StatelessWidget {
                       key: const Key('settings_rapid_fire_switch'),
                       contentPadding: EdgeInsets.zero,
                       secondary: Icon(
-                        Icons.bolt,
+                        icons.rapidFire,
                         color: settings.rapidFire
                             ? themeColors.accent
                             : colorScheme.onSurfaceVariant,
@@ -140,11 +141,11 @@ class SettingsPage extends StatelessWidget {
                           horizontal: 10,
                           vertical: 8,
                         ),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: themeColors.accent.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: themeColors.accent.withValues(alpha: 0.32),
+                          shape: themeColors.cardShape(
+                            borderColor:
+                                themeColors.accent.withValues(alpha: 0.32),
                           ),
                         ),
                         child: Text(
@@ -317,22 +318,18 @@ class _WinPatternOptionTile extends StatelessWidget {
       color: isSelected
           ? themeColors.accent.withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
           : themeColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      shape: themeColors.cardShape(
+        borderColor: isSelected
+            ? themeColors.accent.withValues(alpha: 0.58)
+            : themeColors.border,
+        borderWidth: isSelected ? 1.5 : themeColors.borderWidth,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('win_pattern_chip_${pattern.name}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected
-                  ? themeColors.accent.withValues(alpha: 0.58)
-                  : themeColors.border,
-              width: isSelected ? 1.4 : 1.0,
-            ),
-          ),
           child: Row(
             children: [
               WinPatternMiniGrid(

@@ -183,6 +183,7 @@ class TablaPage extends StatelessWidget {
         };
         final colorScheme = Theme.of(context).colorScheme;
         final themeColors = LoteriaThemeColors.of(context);
+        final icons = themeColors.icons;
         final tabla = controller.tabla;
         final markedCardIds = controller.markedCardIds;
 
@@ -224,16 +225,24 @@ class TablaPage extends StatelessWidget {
                         width: boardWidth + matPadding * 2,
                         height: boardHeight + matPadding * 2,
                         padding: const EdgeInsets.all(matPadding),
-                        decoration: BoxDecoration(
+                        decoration: ShapeDecoration(
                           color: themeColors.mat,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: validation.isWinner
+                          shape: themeColors.tablaMatShape(
+                            borderColor: validation.isWinner
                                 ? themeColors.secondaryAccent
-                                : themeColors.border,
-                            width: validation.isWinner ? 2.5 : 1.2,
+                                : themeColors.hasFestivePalette
+                                    ? themeColors
+                                        .festiveSlot(
+                                          2,
+                                          fallback: themeColors.border,
+                                        )
+                                        .withValues(alpha: 0.55)
+                                    : themeColors.border,
+                            borderWidth: validation.isWinner
+                                ? 2.5
+                                : math.max(1.2, themeColors.borderWidth),
                           ),
-                          boxShadow: [
+                          shadows: [
                             BoxShadow(
                               color: validation.isWinner
                                   ? themeColors.secondaryAccent
@@ -317,13 +326,26 @@ class TablaPage extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 46),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
+                      foregroundColor: themeColors.hasFestivePalette
+                          ? themeColors.festiveSlot(2, fallback: themeColors.ink)
+                          : null,
+                      side: themeColors.hasFestivePalette
+                          ? BorderSide(
+                              color: themeColors
+                                  .festiveSlot(2, fallback: themeColors.border)
+                                  .withValues(
+                                    alpha: markedCardIds.isEmpty ? 0.3 : 0.78,
+                                  ),
+                              width: 1.5,
+                            )
+                          : null,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                     ),
                     onPressed:
                         markedCardIds.isEmpty ? null : _clearMarksWithHaptics,
-                    icon: const Icon(
-                      Icons.cleaning_services_outlined,
+                    icon: Icon(
+                      icons.clear,
                       size: 16,
                     ),
                     label: const Text('Clear'),
@@ -334,11 +356,22 @@ class TablaPage extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(0, 46),
                       padding: const EdgeInsets.symmetric(horizontal: 10),
+                      foregroundColor: themeColors.hasFestivePalette
+                          ? themeColors.festiveSlot(4, fallback: themeColors.ink)
+                          : null,
+                      side: themeColors.hasFestivePalette
+                          ? BorderSide(
+                              color: themeColors
+                                  .festiveSlot(4, fallback: themeColors.border)
+                                  .withValues(alpha: 0.78),
+                              width: 1.5,
+                            )
+                          : null,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                     ),
                     onPressed: () => _handleShuffleTabla(context),
-                    icon: const Icon(Icons.shuffle, size: 16),
+                    icon: Icon(icons.shuffle, size: 16),
                     label: const Text('Shuffle'),
                   ),
                   const SizedBox(width: 8),
@@ -365,8 +398,8 @@ class TablaPage extends StatelessWidget {
                           : () => _handleClaimLoteria(context),
                       icon: Icon(
                         validation.isWinner
-                            ? Icons.emoji_events
-                            : Icons.verified_outlined,
+                            ? icons.trophy
+                            : icons.verified,
                         size: 20,
                       ),
                       label: Text(
@@ -407,6 +440,7 @@ class _NowCallingBar extends StatelessWidget {
     final canOpenHistory = !isRapidFire && controller.drawnCards.isNotEmpty;
     final colorScheme = Theme.of(context).colorScheme;
     final themeColors = LoteriaThemeColors.of(context);
+    final icons = themeColors.icons;
     final deckStyle = controller.deckStyle;
 
     return Card(
@@ -518,7 +552,7 @@ class _NowCallingBar extends StatelessWidget {
                                   children: [
                                     if (isRapidFire) ...[
                                       Icon(
-                                        Icons.bolt,
+                                        icons.rapidFire,
                                         size: 15,
                                         color: themeColors.accent,
                                       ),
@@ -544,7 +578,7 @@ class _NowCallingBar extends StatelessWidget {
                                     if (canOpenHistory) ...[
                                       const SizedBox(width: 4),
                                       Icon(
-                                        Icons.history,
+                                        icons.history,
                                         size: 15,
                                         color: colorScheme.onSurfaceVariant,
                                       ),
@@ -590,7 +624,7 @@ class _NowCallingBar extends StatelessWidget {
                           controller.toggleAutoPlay();
                         },
                   icon: Icon(
-                    controller.isAutoPlaying ? Icons.pause : Icons.play_arrow,
+                    controller.isAutoPlaying ? icons.pause : icons.play,
                   ),
                 ),
                 IconButton(
