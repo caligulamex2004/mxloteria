@@ -19,7 +19,10 @@ enum DeckTokenKind {
   coin('coin'),
 
   /// Carved Mesoamerican jade sun medallion for the Maya y Azteca deck.
-  jadeSun('jade_sun');
+  jadeSun('jade_sun'),
+
+  /// Vintage travel passport compass stamp for the Monumentos deck.
+  compassStamp('compass_stamp');
 
   const DeckTokenKind(this.wireId);
 
@@ -38,7 +41,11 @@ enum CardFrameStyle {
 
   /// Carved Mesoamerican step-fret (Xicalcoliuhqui / Greca) stone & gold
   /// perimeter border for Maya y Azteca.
-  mesoamericanGreca('mesoamerican_greca');
+  mesoamericanGreca('mesoamerican_greca'),
+
+  /// Golden-age Mexican travel-poster double frame with notched Art Deco
+  /// compass corners for the Monumentos deck.
+  vintagePostcard('vintage_postcard');
 
   const CardFrameStyle(this.wireId);
 
@@ -174,6 +181,26 @@ class DeckThemeStyle {
     fontFamily: 'serif',
   );
 
+  /// Golden-age 1940s–1960s Mexican travel-poster lithograph palette +
+  /// notched vintage postcard frame & brass compass passport-stamp token
+  static const DeckThemeStyle landmarks = DeckThemeStyle(
+    backgroundColor: Color(0xFFF6EBD9), // Sunlit vintage poster ivory
+    outerBorderColor: Color(0xFFC1492E), // Sun-baked terracotta red
+    innerBorderColor: Color(0xFF1B3B5F), // Deep Pacific indigo
+    cornerAccentColor: Color(0xFFD99A2B), // Brass compass gold
+    badgeBackgroundColor: Color(0xFF1B3B5F), // Indigo travel-stamp badge
+    badgeTextColor: Color(0xFFF8E8C8), // Warm cream numerals
+    bannerBackgroundColor: Color(0xFF1B3B5F), // Deep indigo poster title bar
+    bannerTextColor: Color(0xFFFCF3E2), // Sunlit ivory text
+    tokenColor: Color(0xFFC1492E), // Terracotta passport stamp
+    tokenBorderColor: Color(0xFFF6EBD9), // Ivory postmark rim
+    tokenIconColor: Color(0xFFF7D58B), // Brass compass rose
+    tokenIcon: Icons.explore_outlined,
+    tokenKind: DeckTokenKind.compassStamp,
+    frameStyle: CardFrameStyle.vintagePostcard,
+    fontFamily: 'serif',
+  );
+
   /// Maps directly to the `deckId` field in deck.json
   static DeckThemeStyle fromDeckId(String deckId) {
     switch (deckId) {
@@ -185,6 +212,8 @@ class DeckThemeStyle {
         return retro8Bit;
       case 'maya_aztec':
         return mayaAztec;
+      case 'landmarks':
+        return landmarks;
       case 'classic':
       default:
         return classic;

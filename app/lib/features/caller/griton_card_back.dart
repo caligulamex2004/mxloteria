@@ -150,6 +150,29 @@ class GritonCardBack extends StatelessWidget {
       );
     }
 
+    if (deckStyle == DeckThemeStyle.landmarks) {
+      return const _CardBackPalette(
+        topColor: Color(0xFF1E436A),
+        bottomColor: Color(0xFF0E223A),
+        outerFrame: Color(0xFFD99A2B),
+        innerFrame: Color(0xFFF6EBD9),
+        accentGold: Color(0xFFF3C665),
+        rayColor: Color(0xFFD99A2B),
+        inkOnBack: Color(0xFFFFF8EC),
+        ctaBg: Color(0xFFC1492E),
+        ctaFg: Color(0xFFFFF8EC),
+        backCardLeft: Color(0xFFF6EBD9),
+        backCardRight: Color(0xFFC1492E),
+        buntingColors: <Color>[
+          Color(0xFFC1492E), // Sun-baked terracotta
+          Color(0xFFD99A2B), // Brass compass gold
+          Color(0xFF1E8B9E), // Caribbean turquoise
+          Color(0xFF2E8B57), // Sierra pine green
+          Color(0xFFC1492E), // Sun-baked terracotta
+        ],
+      );
+    }
+
     final topColor = Color.lerp(
       deckStyle.backgroundColor,
       deckStyle.outerBorderColor,

@@ -268,6 +268,10 @@ class CardBorderPainter extends CustomPainter {
       _paintMesoamericanGreca(canvas, size);
       return;
     }
+    if (frameStyle == CardFrameStyle.vintagePostcard) {
+      _paintVintagePostcard(canvas, size);
+      return;
+    }
 
     final outerPaint = Paint()
       ..color = outerColor
@@ -307,6 +311,76 @@ class CardBorderPainter extends CustomPainter {
 
       canvas.drawPath(path, accentFill);
       canvas.drawPath(path, outerPaint);
+    }
+  }
+
+  void _paintVintagePostcard(Canvas canvas, Size size) {
+    final outerRect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final innerInset = (strokeWidth * 2.3).clamp(2.4, 7.5);
+    final innerRect = outerRect.deflate(innerInset);
+
+    // Outer terracotta travel-poster rim
+    canvas.drawRect(
+      outerRect,
+      Paint()
+        ..color = outerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth * 1.15,
+    );
+
+    // Inner Pacific indigo hairline with Art Deco notched corners
+    final notch = (size.width * 0.052).clamp(4.0, 14.0);
+    final notchedPath = Path()
+      ..moveTo(innerRect.left + notch, innerRect.top)
+      ..lineTo(innerRect.right - notch, innerRect.top)
+      ..lineTo(innerRect.right, innerRect.top + notch)
+      ..lineTo(innerRect.right, innerRect.bottom - notch)
+      ..lineTo(innerRect.right - notch, innerRect.bottom)
+      ..lineTo(innerRect.left + notch, innerRect.bottom)
+      ..lineTo(innerRect.left, innerRect.bottom - notch)
+      ..lineTo(innerRect.left, innerRect.top + notch)
+      ..close();
+    canvas.drawPath(
+      notchedPath,
+      Paint()
+        ..color = innerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (strokeWidth * 0.85).clamp(0.9, 2.4),
+    );
+
+    // Brass 4-point Art Deco compass stars tucked into all 4 corners
+    final starOuter = (size.width * 0.042).clamp(3.0, 11.0);
+    final starInner = starOuter * 0.34;
+    final starFill = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+    final starRim = Paint()
+      ..color = innerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (strokeWidth * 0.45).clamp(0.6, 1.3);
+
+    final corners = <Offset>[
+      const Offset(0, 0),
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    for (final c in corners) {
+      final star = Path();
+      for (var i = 0; i < 8; i++) {
+        final angle = -math.pi / 2 + i * (math.pi / 4);
+        final r = i.isEven ? starOuter : starInner;
+        final x = c.dx + math.cos(angle) * r;
+        final y = c.dy + math.sin(angle) * r;
+        if (i == 0) {
+          star.moveTo(x, y);
+        } else {
+          star.lineTo(x, y);
+        }
+      }
+      star.close();
+      canvas.drawPath(star, starFill);
+      canvas.drawPath(star, starRim);
     }
   }
 
@@ -722,6 +796,37 @@ class _DeckTokenPainter extends CustomPainter {
         canvas.drawCircle(const Offset(12.0, 12.0), 6.2, fillPaint);
         canvas.drawCircle(const Offset(12.0, 12.0), 4.0, detailPaint);
         canvas.drawCircle(const Offset(12.0, 12.0), 2.3, fillPaint);
+
+      case DeckTokenKind.compassStamp:
+        // Vintage Travel Passport Compass Rose matching play.js SVG.
+        final ringPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4;
+        canvas.drawCircle(const Offset(12.0, 12.0), 9.2, ringPaint);
+        // 8-point compass rose (long cardinal N/E/S/W points, shorter diagonals)
+        final compass = Path();
+        for (var i = 0; i < 16; i++) {
+          final a = -math.pi / 2 + i * (math.pi / 8);
+          final double r;
+          if (i % 4 == 0) {
+            r = 8.4; // Cardinal tips
+          } else if (i % 2 == 0) {
+            r = 5.4; // Diagonal tips
+          } else {
+            r = 2.6; // Inner valleys
+          }
+          final x = 12.0 + math.cos(a) * r;
+          final y = 12.0 + math.sin(a) * r;
+          if (i == 0) {
+            compass.moveTo(x, y);
+          } else {
+            compass.lineTo(x, y);
+          }
+        }
+        compass.close();
+        canvas.drawPath(compass, fillPaint);
+        canvas.drawCircle(const Offset(12.0, 12.0), 1.9, detailPaint);
     }
 
     canvas.restore();

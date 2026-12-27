@@ -107,10 +107,12 @@ class DeckCatalog {
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.landmarks,
-      subtitle: 'Beloved plazas, pueblos mágicos & Mexican monuments',
+      subtitle: 'Golden-age vintage travel posters of Mexican monuments, plazas & wonders',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_landmarks',
       productId: 'com.bearmoose.mxloteria.deck.landmarks',
+      previewCardIds: <int>[1, 14, 37],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.mayaAztec,

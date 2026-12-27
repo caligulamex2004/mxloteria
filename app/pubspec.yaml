@@ -86,6 +86,8 @@ flutter:
     - assets/audio/lucha_libre_dichos/
     - assets/audio/maya_aztec_names/
     - assets/audio/maya_aztec_dichos/
+    - assets/audio/landmarks_names/
+    - assets/audio/landmarks_dichos/
     - assets/tv_receiver/
 
   fonts:

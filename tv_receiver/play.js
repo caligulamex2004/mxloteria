@@ -258,6 +258,31 @@
       return svg;
     }
 
+    if (kind === 'compass_stamp') {
+      // Vintage Travel Passport Compass Rose matching Flutter _DeckTokenPainter.
+      svg.appendChild(
+        svgEl('circle', {
+          cx: '12',
+          cy: '12',
+          r: '9.2',
+          fill: 'none',
+          stroke: 'var(--token-icon)',
+          'stroke-width': '1.4',
+        })
+      );
+      const pts = [];
+      for (let i = 0; i < 16; i += 1) {
+        const a = -Math.PI / 2 + i * (Math.PI / 8);
+        const r = i % 4 === 0 ? 8.4 : i % 2 === 0 ? 5.4 : 2.6;
+        const x = (12 + Math.cos(a) * r).toFixed(2);
+        const y = (12 + Math.sin(a) * r).toFixed(2);
+        pts.push(`${x},${y}`);
+      }
+      svg.appendChild(svgEl('polygon', { points: pts.join(' '), fill: 'var(--token-icon)' }));
+      svg.appendChild(svgEl('circle', { cx: '12', cy: '12', r: '1.9', fill: 'var(--token-bg)' }));
+      return svg;
+    }
+
     // Default: stylized pinto bean (frijolito) matching Flutter _DeckTokenPainter.
     svg.appendChild(
       svgEl('path', {
@@ -393,14 +418,17 @@
       style.tokenKind === 'star' ||
       style.tokenKind === 'mask' ||
       style.tokenKind === 'coin' ||
-      style.tokenKind === 'jade_sun'
+      style.tokenKind === 'jade_sun' ||
+      style.tokenKind === 'compass_stamp'
     ) {
       tokenKind = style.tokenKind;
     } else {
       tokenKind = 'bean';
     }
     document.documentElement.dataset.frame =
-      style.frameStyle === 'lucha_ring' || style.frameStyle === 'mesoamerican_greca'
+      style.frameStyle === 'lucha_ring' ||
+      style.frameStyle === 'mesoamerican_greca' ||
+      style.frameStyle === 'vintage_postcard'
         ? style.frameStyle
         : 'classic';
   }
