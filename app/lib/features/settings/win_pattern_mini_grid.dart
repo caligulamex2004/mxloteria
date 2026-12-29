@@ -49,28 +49,50 @@ class WinPatternMiniGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeColors = LoteriaThemeColors.of(context);
+    final isCarvedGold =
+        themeColors.shapeStyle == ThemeShapeStyle.carvedStoneBevel;
     final highlighted = highlightedCellsFor(pattern);
-    final activeCellColor =
-        isSelected ? themeColors.accent : themeColors.secondaryAccent;
-    final idleCellColor = isSelected
-        ? themeColors.accent.withValues(alpha: themeColors.isDark ? 0.24 : 0.14)
-        : themeColors.border;
+    final activeCellColor = isCarvedGold
+        ? (isSelected
+            ? themeColors.secondaryAccent
+            : themeColors.accent.withValues(alpha: 0.72))
+        : (isSelected ? themeColors.accent : themeColors.secondaryAccent);
+    final idleCellColor = isCarvedGold
+        ? themeColors.softSurface
+        : (isSelected
+            ? themeColors.accent
+                .withValues(alpha: themeColors.isDark ? 0.24 : 0.14)
+            : themeColors.border);
 
     return Container(
       width: size,
       height: size,
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: isSelected
-            ? themeColors.accent
-                .withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
-            : themeColors.mat.withValues(alpha: 0.65),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(
-          color: isSelected
-              ? themeColors.accent.withValues(alpha: 0.48)
-              : themeColors.border,
-        ),
+      decoration: ShapeDecoration(
+        color: isCarvedGold
+            ? themeColors.canvas
+            : isSelected
+                ? themeColors.accent
+                    .withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
+                : themeColors.mat.withValues(alpha: 0.65),
+        shape: isCarvedGold
+            ? BeveledRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+                side: BorderSide(
+                  color: isSelected
+                      ? themeColors.secondaryAccent
+                      : themeColors.border.withValues(alpha: 0.6),
+                  width: isSelected ? 1.3 : 1.0,
+                ),
+              )
+            : RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+                side: BorderSide(
+                  color: isSelected
+                      ? themeColors.accent.withValues(alpha: 0.48)
+                      : themeColors.border,
+                ),
+              ),
       ),
       child: GridView.builder(
         physics: const NeverScrollableScrollPhysics(),

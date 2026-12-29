@@ -1147,7 +1147,10 @@ class _MiniPhoneScreen extends StatelessWidget {
                         .festiveSlot(i + 3, fallback: colors.accent)
                         .withValues(alpha: i == activeIndex ? 0.92 : 0.45)
                     : i == activeIndex
-                        ? colors.accent.withValues(alpha: 0.85)
+                        ? (colors.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                                ? colors.secondaryAccent
+                                : colors.accent)
+                            .withValues(alpha: 0.88)
                         : colors.mutedInk.withValues(alpha: 0.4),
                 shape: _miniPillShape(),
               ),
