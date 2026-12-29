@@ -286,8 +286,12 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                       decoration: ShapeDecoration(
                         color: themeColors.spotlightSurface,
                         shape: themeColors.cardShape(
-                          borderColor:
-                              themeColors.spotlightInk.withValues(alpha: 0.16),
+                          borderColor: themeColors.shapeStyle ==
+                                  ThemeShapeStyle.carvedStoneBevel
+                              ? themeColors.secondaryAccent
+                                  .withValues(alpha: 0.68)
+                              : themeColors.spotlightInk
+                                  .withValues(alpha: 0.16),
                         ),
                       ),
                       child: Column(
@@ -393,13 +397,34 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                           shape: themeColors.buttonShape(
                                             side: controller.isAutoPlaying
                                                 ? BorderSide(
-                                                    color: themeColors
-                                                        .spotlightInk
+                                                    color: (themeColors
+                                                                .shapeStyle ==
+                                                            ThemeShapeStyle
+                                                                .carvedStoneBevel
+                                                        ? themeColors
+                                                            .secondaryAccent
+                                                        : themeColors
+                                                            .spotlightInk)
                                                         .withValues(
-                                                            alpha: 0.28),
-                                                    width: 1.4,
+                                                            alpha: themeColors
+                                                                        .shapeStyle ==
+                                                                    ThemeShapeStyle
+                                                                        .carvedStoneBevel
+                                                                ? 0.78
+                                                                : 0.28),
+                                                    width: 1.5,
                                                   )
-                                                : BorderSide.none,
+                                                : themeColors.shapeStyle ==
+                                                        ThemeShapeStyle
+                                                            .carvedStoneBevel
+                                                    ? BorderSide(
+                                                        color: themeColors
+                                                            .secondaryAccent
+                                                            .withValues(
+                                                                alpha: 0.85),
+                                                        width: 1.5,
+                                                      )
+                                                    : BorderSide.none,
                                           ),
                                           backgroundColor:
                                               controller.isDeckExhausted &&
@@ -483,13 +508,23 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                                                     .spotlightInk,
                                                           )
                                                         : themeColors
-                                                            .spotlightInk)
+                                                                    .shapeStyle ==
+                                                                ThemeShapeStyle
+                                                                    .carvedStoneBevel
+                                                            ? themeColors
+                                                                .secondaryAccent
+                                                            : themeColors
+                                                                .spotlightInk)
                                                     .withValues(
                                                   alpha: card == null
-                                                      ? 0.22
+                                                      ? 0.26
                                                       : themeColors
-                                                              .hasFestivePalette
-                                                          ? 0.75
+                                                                  .hasFestivePalette ||
+                                                              themeColors
+                                                                      .shapeStyle ==
+                                                                  ThemeShapeStyle
+                                                                      .carvedStoneBevel
+                                                          ? 0.78
                                                           : 0.32,
                                                 ),
                                                 width: 1.4,
@@ -515,13 +550,23 @@ class _GritonFullscreenPageState extends State<GritonFullscreenPage> {
                                                               .spotlightInk,
                                                         )
                                                       : themeColors
-                                                          .spotlightInk)
+                                                                  .shapeStyle ==
+                                                              ThemeShapeStyle
+                                                                  .carvedStoneBevel
+                                                          ? themeColors
+                                                              .secondaryAccent
+                                                          : themeColors
+                                                              .spotlightInk)
                                                   .withValues(
                                                 alpha: card == null
-                                                    ? 0.22
+                                                    ? 0.26
                                                     : themeColors
-                                                            .hasFestivePalette
-                                                        ? 0.75
+                                                                .hasFestivePalette ||
+                                                            themeColors
+                                                                    .shapeStyle ==
+                                                                ThemeShapeStyle
+                                                                    .carvedStoneBevel
+                                                        ? 0.78
                                                         : 0.32,
                                               ),
                                               width: 1.4,
@@ -608,7 +653,9 @@ class _FullscreenRecentStrip extends StatelessWidget {
                   ? themeColors
                       .festiveSlot(1, fallback: themeColors.spotlightInk)
                       .withValues(alpha: 0.65)
-                  : themeColors.spotlightInk.withValues(alpha: 0.16),
+                  : themeColors.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                      ? themeColors.secondaryAccent.withValues(alpha: 0.72)
+                      : themeColors.spotlightInk.withValues(alpha: 0.16),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
@@ -628,7 +675,10 @@ class _FullscreenRecentStrip extends StatelessWidget {
                               1,
                               fallback: themeColors.spotlightInk,
                             )
-                          : themeColors.spotlightInk,
+                          : themeColors.shapeStyle ==
+                                  ThemeShapeStyle.carvedStoneBevel
+                              ? themeColors.secondaryAccent
+                              : themeColors.spotlightInk,
                     ),
                     const SizedBox(height: 2),
                     Text(

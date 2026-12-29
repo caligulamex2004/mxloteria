@@ -829,6 +829,10 @@ class LoteriaThemeColors extends ThemeExtension<LoteriaThemeColors> {
           ),
         ThemeShapeStyle.carvedStoneBevel => BeveledRectangleBorder(
             borderRadius: BorderRadius.circular(7),
+            side: BorderSide(
+              color: secondaryAccent.withValues(alpha: 0.72),
+              width: 1.2,
+            ),
           ),
         ThemeShapeStyle.fiestaPill => const PapelPicadoBorder(
             topRadius: 3.0,
@@ -1293,31 +1297,31 @@ class AppTheme {
 
   static const LoteriaThemeColors _jadeOaxacaColors = LoteriaThemeColors(
     isDark: true,
-    canvas: Color(0xFF0D1715),
-    surface: Color(0xFF162522),
-    mat: Color(0xFF1E322D),
-    softSurface: Color(0xFF263E38),
-    border: Color(0xFF3A5C52),
-    ink: Color(0xFFEEF4F0),
-    mutedInk: Color(0xFF9EB5AE),
-    accent: Color(0xFF39B58C),
+    canvas: Color(0xFF0E1312), // Deep volcanic obsidian with subtle jade cast
+    surface: Color(0xFF171E1D), // Carved dark basalt-jade stone
+    mat: Color(0xFF202A28), // Weathered temple stone
+    softSurface: Color(0xFF2A3633), // Elevated stone slab
+    border: Color(0xFFB58A3D), // Burnished temple gold-bronze rim on cards/buttons/pills
+    ink: Color(0xFFF3F1EA), // Warm limestone ivory ink
+    mutedInk: Color(0xFFB3AEA0), // Chiseled sandstone muted ink
+    accent: Color(0xFF39B58C), // Royal carved Oaxacan jade jewel accent
     onAccent: Color(0xFF071A14),
-    accentContainer: Color(0xFF153C31),
+    accentContainer: Color(0xFF17362D),
     onAccentContainer: Color(0xFFC5F4E3),
-    secondaryAccent: Color(0xFFE2A84B),
+    secondaryAccent: Color(0xFFE2A84B), // Bright burnished temple gold
     onSecondaryAccent: Color(0xFF1D1508),
-    spotlightBg: Color(0xFF08100E),
-    spotlightSurface: Color(0xFF12201D),
-    spotlightInk: Color(0xFFF0F6F3),
-    spotlightMutedInk: Color(0xFF96AEA7),
-    stageStart: Color(0xFF172B27),
-    stageEnd: Color(0xFF0B1412),
+    spotlightBg: Color(0xFF0A0E0D),
+    spotlightSurface: Color(0xFF141B1A),
+    spotlightInk: Color(0xFFF4F1E8),
+    spotlightMutedInk: Color(0xFFB0AA9C),
+    stageStart: Color(0xFF1C2320),
+    stageEnd: Color(0xFF0B0E0D),
     displayFontFamily: 'Cinzel',
     displayFontWeight: FontWeight.w700,
     displayLetterSpacing: 0.45,
     shapeStyle: ThemeShapeStyle.carvedStoneBevel,
     craftAccent: ThemeCraftAccent.oaxacaGrecaCarving,
-    borderWidth: 1.8,
+    borderWidth: 1.5,
     craftLabel: 'Carved Stone',
   );
 
@@ -1452,8 +1456,8 @@ class AppTheme {
     final primaryButtonBorder =
         c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
             ? BorderSide(
-                color: c.secondaryAccent.withValues(alpha: 0.65),
-                width: 1.4,
+                color: c.secondaryAccent.withValues(alpha: 0.85),
+                width: 1.5,
               )
             : BorderSide.none;
 
@@ -1465,7 +1469,9 @@ class AppTheme {
       textTheme: refinedTextTheme,
       extensions: <ThemeExtension<dynamic>>[c],
       dividerTheme: DividerThemeData(
-        color: c.border,
+        color: c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+            ? c.border.withValues(alpha: 0.42)
+            : c.border,
         thickness: 1,
         space: 1,
       ),
@@ -1559,21 +1565,26 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 44),
-          backgroundColor: c.shapeStyle == ThemeShapeStyle.ceramicTile
+          backgroundColor: c.shapeStyle == ThemeShapeStyle.ceramicTile ||
+                  c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
               ? c.surface
               : null,
           foregroundColor: c.ink,
           side: BorderSide(
             color: c.shapeStyle == ThemeShapeStyle.ceramicTile
                 ? c.accent.withValues(alpha: 0.62)
-                : c.border,
+                : c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                    ? c.secondaryAccent.withValues(alpha: 0.78)
+                    : c.border,
             width: c.borderWidth,
           ),
           shape: c.buttonShape(
             side: BorderSide(
               color: c.shapeStyle == ThemeShapeStyle.ceramicTile
                   ? c.accent.withValues(alpha: 0.62)
-                  : c.border,
+                  : c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                      ? c.secondaryAccent.withValues(alpha: 0.78)
+                      : c.border,
               width: c.borderWidth,
             ),
           ),
@@ -1589,6 +1600,34 @@ class AppTheme {
           ),
         ),
       ),
+      switchTheme: c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+          ? SwitchThemeData(
+              thumbColor: WidgetStateProperty.resolveWith(
+                (Set<WidgetState> states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return c.secondaryAccent;
+                  }
+                  return c.mutedInk;
+                },
+              ),
+              trackColor: WidgetStateProperty.resolveWith(
+                (Set<WidgetState> states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return c.accent.withValues(alpha: 0.42);
+                  }
+                  return c.mat;
+                },
+              ),
+              trackOutlineColor: WidgetStateProperty.resolveWith(
+                (Set<WidgetState> states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return c.secondaryAccent;
+                  }
+                  return c.border.withValues(alpha: 0.65);
+                },
+              ),
+            )
+          : null,
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
@@ -1619,10 +1658,17 @@ class AppTheme {
         elevation: 0,
         height: 68,
         indicatorShape: c.navIndicatorShape,
-        indicatorColor: c.accent.withValues(alpha: c.isDark ? 0.24 : 0.12),
+        indicatorColor: c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+            ? c.secondaryAccent.withValues(alpha: 0.16)
+            : c.accent.withValues(alpha: c.isDark ? 0.24 : 0.12),
         iconTheme: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
           if (states.contains(WidgetState.selected)) {
-            return IconThemeData(color: c.accent, size: 24);
+            return IconThemeData(
+              color: c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                  ? c.secondaryAccent
+                  : c.accent,
+              size: 24,
+            );
           }
           return IconThemeData(color: c.mutedInk, size: 23);
         }),
@@ -1630,7 +1676,9 @@ class AppTheme {
           (Set<WidgetState> states) {
             if (states.contains(WidgetState.selected)) {
               return TextStyle(
-                color: c.accent,
+                color: c.shapeStyle == ThemeShapeStyle.carvedStoneBevel
+                    ? c.secondaryAccent
+                    : c.accent,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
                 letterSpacing:

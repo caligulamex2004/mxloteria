@@ -41,6 +41,8 @@ class SettingsPage extends StatelessWidget {
         final colorScheme = Theme.of(context).colorScheme;
         final themeColors = LoteriaThemeColors.of(context);
         final icons = themeColors.icons;
+        final isCarvedGold =
+            themeColors.shapeStyle == ThemeShapeStyle.carvedStoneBevel;
         final appearanceSubtitle = controller.matchSystemAppearance
             ? 'Match System • ${controller.lightAppearanceTheme.displayName} / ${controller.darkAppearanceTheme.displayName}'
             : controller.activeAppearanceTheme.displayName;
@@ -50,7 +52,9 @@ class SettingsPage extends StatelessWidget {
           children: [
             _SectionHeader(
               title: 'Customization',
-              color: themeColors.festiveSlot(2, fallback: colorScheme.primary),
+              color: isCarvedGold
+                  ? themeColors.secondaryAccent
+                  : themeColors.festiveSlot(2, fallback: colorScheme.primary),
             ),
             Card(
               margin: EdgeInsets.zero,
@@ -61,17 +65,22 @@ class SettingsPage extends StatelessWidget {
                     key: const Key('settings_decks_tile'),
                     leading: Icon(
                       icons.decks,
-                      color: themeColors.festiveSlot(
-                        2,
-                        fallback: colorScheme.primary,
-                      ),
+                      color: isCarvedGold
+                          ? themeColors.secondaryAccent
+                          : themeColors.festiveSlot(
+                              2,
+                              fallback: colorScheme.primary,
+                            ),
                     ),
                     title: const Text('Decks'),
                     subtitle: Text(
                       '${controller.activeDeckTheme.displayName} • '
                       '${controller.activeDeckTheme == DeckThemeId.classic ? 'Free' : controller.isDeckOwned(controller.activeDeckTheme) ? 'Owned' : 'Preview'}',
                     ),
-                    trailing: Icon(icons.chevronRight),
+                    trailing: Icon(
+                      icons.chevronRight,
+                      color: isCarvedGold ? themeColors.secondaryAccent : null,
+                    ),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -97,7 +106,10 @@ class SettingsPage extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: Icon(icons.chevronRight),
+                    trailing: Icon(
+                      icons.chevronRight,
+                      color: isCarvedGold ? themeColors.secondaryAccent : null,
+                    ),
                     onTap: () {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -113,7 +125,9 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 20),
             _SectionHeader(
               title: 'Gritón Gameplay',
-              color: themeColors.festiveSlot(3, fallback: colorScheme.primary),
+              color: isCarvedGold
+                  ? themeColors.secondaryAccent
+                  : themeColors.festiveSlot(3, fallback: colorScheme.primary),
             ),
             Card(
               margin: EdgeInsets.zero,
@@ -128,11 +142,16 @@ class SettingsPage extends StatelessWidget {
                       secondary: Icon(
                         icons.rapidFire,
                         color: settings.rapidFire
-                            ? themeColors.festiveSlot(
-                                3,
-                                fallback: themeColors.accent,
-                              )
-                            : colorScheme.onSurfaceVariant,
+                            ? (isCarvedGold
+                                ? themeColors.secondaryAccent
+                                : themeColors.festiveSlot(
+                                    3,
+                                    fallback: themeColors.accent,
+                                  ))
+                            : (isCarvedGold
+                                ? themeColors.secondaryAccent
+                                    .withValues(alpha: 0.72)
+                                : colorScheme.onSurfaceVariant),
                       ),
                       title: Text(
                         '¡Ponte las pilas!',
@@ -275,7 +294,9 @@ class SettingsPage extends StatelessWidget {
             const SizedBox(height: 20),
             _SectionHeader(
               title: 'Tabla Win Patterns',
-              color: themeColors.festiveSlot(5, fallback: colorScheme.primary),
+              color: isCarvedGold
+                  ? themeColors.secondaryAccent
+                  : themeColors.festiveSlot(5, fallback: colorScheme.primary),
             ),
             Card(
               margin: EdgeInsets.zero,
@@ -331,16 +352,20 @@ class _WinPatternOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final themeColors = LoteriaThemeColors.of(context);
+    final isCarvedGold =
+        themeColors.shapeStyle == ThemeShapeStyle.carvedStoneBevel;
+    final activeColor =
+        isCarvedGold ? themeColors.secondaryAccent : themeColors.accent;
 
     return Material(
       color: isSelected
-          ? themeColors.accent.withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
+          ? activeColor.withValues(alpha: themeColors.isDark ? 0.14 : 0.06)
           : themeColors.surface,
       shape: themeColors.cardShape(
         borderColor: isSelected
-            ? themeColors.accent.withValues(alpha: 0.58)
-            : themeColors.border,
-        borderWidth: isSelected ? 1.5 : themeColors.borderWidth,
+            ? activeColor.withValues(alpha: isCarvedGold ? 0.92 : 0.58)
+            : themeColors.border.withValues(alpha: isCarvedGold ? 0.55 : 1.0),
+        borderWidth: isSelected ? 1.7 : themeColors.borderWidth,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -377,11 +402,15 @@ class _WinPatternOptionTile extends StatelessWidget {
                 ),
               ),
               Icon(
-                isSelected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
+                isCarvedGold
+                    ? (isSelected
+                        ? Icons.check_box_sharp
+                        : Icons.check_box_outline_blank_sharp)
+                    : (isSelected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded),
                 color: isSelected
-                    ? themeColors.accent
+                    ? activeColor
                     : colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 size: 22,
               ),
@@ -401,15 +430,47 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeColors = LoteriaThemeColors.of(context);
+    final isCarvedGold =
+        themeColors.shapeStyle == ThemeShapeStyle.carvedStoneBevel;
+    final accentColor = color ?? Theme.of(context).colorScheme.primary;
+
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8),
-      child: Text(
-        title.toUpperCase(),
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: color ?? Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
+      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 8),
+      child: Row(
+        children: [
+          if (isCarvedGold) ...[
+            Transform.rotate(
+              angle: 0.785398, // 45-degree chiseled gold diamond marker
+              child: Container(
+                width: 6,
+                height: 6,
+                color: accentColor,
+              ),
             ),
+            const SizedBox(width: 8),
+          ],
+          Text(
+            title.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontFamily: isCarvedGold
+                      ? themeColors.displayFontFamily
+                      : null,
+                  color: accentColor,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: isCarvedGold ? 1.4 : 1.1,
+                ),
+          ),
+          if (isCarvedGold) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                height: 1.0,
+                color: accentColor.withValues(alpha: 0.35),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
