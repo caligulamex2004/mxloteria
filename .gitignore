@@ -6,9 +6,12 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Local secrets, Python tooling & temp media optimization artifacts
+# Local secrets, Android signing keys, Python tooling & temp media artifacts
 .env
 .env.*
+app/android/key.properties
+*.jks
+*.keystore
 .venv/
 __pycache__/
 *.py[cod]

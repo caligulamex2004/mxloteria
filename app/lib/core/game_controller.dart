@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../services/audio_service.dart';
 import '../services/purchase_service.dart';
+import '../services/revenuecat_purchase_service.dart';
 import '../services/settings_storage.dart';
 import '../services/tv_cast_server.dart';
 import '../services/wakelock_service.dart';
@@ -46,7 +47,7 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         _tvCastService = tvCastService ?? LocalTvCastServer(),
         _settings = initialSettings {
     _purchaseService = purchaseService ??
-        LocalPurchaseService(storage: _settingsStorage);
+        createDefaultPurchaseService(storage: _settingsStorage);
     _activeDeckTheme = _deckThemeFromId(initialSettings.activeDeckId);
     if (!isDeckUnlocked(_activeDeckTheme)) {
       _activeDeckTheme = DeckThemeId.classic;
@@ -343,20 +344,55 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
       );
     }
 
-    final productIds = DeckCatalog.purchasableProductIds;
-    if (productIds.isNotEmpty) {
-      _storeProducts = await _purchaseService.fetchProducts(productIds);
+    // Load local deck manifest immediately so cold start never blocks on
+    // App Store / Google Play network latency, and skip if the user already
+    // switched decks while async initialization was in flight.
+    if (_loadEpoch == 0) {
+      await loadDeck(_activeDeckTheme, persistSelection: false);
     }
     if (_isDisposed) {
       return;
     }
 
-    await loadDeck(_activeDeckTheme, persistSelection: false);
+    await refreshStoreProducts();
+  }
+
+  /// Refreshes localized store prices (e.g., after reconnecting to the network).
+  Future<void> refreshStoreProducts() async {
+    final productIds = DeckCatalog.purchasableProductIds;
+    if (productIds.isEmpty || !_purchaseService.isStoreAvailable) {
+      return;
+    }
+    final fetched = await _purchaseService.fetchProducts(productIds);
+    if (_isDisposed) {
+      return;
+    }
+    _storeProducts = fetched;
+    notifyListeners();
   }
 
   void _handleEntitlementsChanged(Set<String> _) {
     if (_isDisposed) {
       return;
+    }
+    // If a bonus Appearance theme is no longer unlocked after a refund/revoke,
+    // fall back cleanly to the matching free light/dark theme.
+    final safeAppearance = _safeAppearance(_settings.appearanceThemeId);
+    final safeLight = isAppearanceUnlocked(lightAppearanceTheme)
+        ? lightAppearanceTheme
+        : AppAppearanceThemeId.papelYTinta;
+    final safeDark = isAppearanceUnlocked(darkAppearanceTheme)
+        ? darkAppearanceTheme
+        : AppAppearanceThemeId.espressoInk;
+    if (safeAppearance.id != _settings.appearanceThemeId ||
+        safeLight.id != _settings.lightAppearanceThemeId ||
+        safeDark.id != _settings.darkAppearanceThemeId) {
+      _settings = _settings.copyWith(
+        appearanceThemeId: safeAppearance.id,
+        lightAppearanceThemeId: safeLight.id,
+        darkAppearanceThemeId: safeDark.id,
+      );
+      _persistSettings();
     }
     // If an entitlement was revoked/refunded while active, fall back safely
     // to the free Clásica deck.

@@ -179,10 +179,11 @@ class LocalPurchaseService implements PurchaseService {
       if (productId == DeckCatalog.allDecksBundleProductId) {
         results[productId] = const StoreProductInfo(
           productId: DeckCatalog.allDecksBundleProductId,
-          title: 'All Decks Bundle',
-          description: 'Permanent access to every themed 54-card deck.',
-          priceLabel: r'$6.99',
-          rawPrice: 6.99,
+          title: 'All Decks Bundle (6 Decks)',
+          description:
+              'Save 44% — unlock all 6 themed 54-card decks + 3 bonus heritage themes permanently.',
+          priceLabel: r'$9.99',
+          rawPrice: 9.99,
           currencyCode: 'USD',
         );
         continue;
@@ -193,8 +194,8 @@ class LocalPurchaseService implements PurchaseService {
           productId: productId,
           title: entry.themeId.displayName,
           description: entry.subtitle,
-          priceLabel: r'$1.99',
-          rawPrice: 1.99,
+          priceLabel: r'$2.99',
+          rawPrice: 2.99,
           currencyCode: 'USD',
         );
       }

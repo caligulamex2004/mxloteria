@@ -235,6 +235,14 @@ class DecksPage extends StatelessWidget {
                       'Unlock Deck — ${storeProduct.priceLabel}',
                     ),
                   )
+                else if (entry.isAvailableForPurchase)
+                  Text(
+                    'Connect to the App Store or Google Play to view pricing and unlock this deck permanently.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                  )
                 else
                   Text(
                     'Coming soon — one-time purchase with permanent access across your devices.',
@@ -384,7 +392,7 @@ class DecksPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  'Premium decks are one-time purchases tied permanently to your App Store or Google Play account—never a subscription. Use Restore above on a new device.',
+                  'Premium decks are one-time purchases tied permanently to your App Store or Google Play account—never a subscription. Owning any premium deck also unlocks all 3 Bonus Heritage Appearance themes. Use Restore above on a new device.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -476,6 +484,13 @@ Widget _buildDeckActionWidget({
       key: Key('buy_deck_${deckId.id}'),
       onPressed: isBusy ? null : onPurchase,
       child: Text(storeProduct.priceLabel),
+    );
+  }
+  if (entry.isAvailableForPurchase) {
+    return const Chip(
+      visualDensity: VisualDensity.compact,
+      avatar: Icon(Icons.lock_outline, size: 15),
+      label: Text('Locked'),
     );
   }
   return const Chip(
