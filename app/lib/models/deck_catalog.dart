@@ -74,7 +74,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.diaDeMuertos,
       subtitle: 'Midnight indigo, antique gold & marigold calavera edition',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_dia_de_muertos',
       productId: 'com.bearmoose.mxloteria.deck.dia_de_muertos',
@@ -83,7 +83,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.luchaLibre,
       subtitle: 'Peacock-vibrant Chibi luchadores, ring ropes & arena nostalgia',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_lucha_libre',
       productId: 'com.bearmoose.mxloteria.deck.lucha_libre',
@@ -92,7 +92,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.retro8Bit,
       subtitle: 'Vibrant 8-bit NES arcade pixel-art edition of the classic deck',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_retro_8bit',
       productId: 'com.bearmoose.mxloteria.deck.retro_8bit',
@@ -101,7 +101,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.regionalFood,
       subtitle: 'Sunlit fonda & mercado gouache portraits of iconic Mexican dishes',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_regional_food',
       productId: 'com.bearmoose.mxloteria.deck.regional_food',
@@ -110,7 +110,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.landmarks,
       subtitle: 'Golden-age vintage travel posters of Mexican monuments, plazas & wonders',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_landmarks',
       productId: 'com.bearmoose.mxloteria.deck.landmarks',
@@ -119,7 +119,7 @@ class DeckCatalog {
     DeckCatalogEntry(
       themeId: DeckThemeId.mayaAztec,
       subtitle: 'Illuminated Mesoamerican codex, jade & gold stone-relief edition',
-      status: DeckReleaseStatus.comingSoon,
+      status: DeckReleaseStatus.available,
       hasArtwork: true,
       entitlementId: 'deck_maya_aztec',
       productId: 'com.bearmoose.mxloteria.deck.maya_aztec',

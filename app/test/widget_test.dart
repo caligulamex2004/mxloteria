@@ -221,7 +221,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Card Artwork Decks'), findsOneWidget);
     expect(find.text('Clásica'), findsOneWidget);
-    expect(find.text('Coming Soon'), findsWidgets);
+    expect(find.text('Locked'), findsWidgets);
     expect(find.byKey(const Key('restore_purchases_button')), findsOneWidget);
 
     // Tapping a locked deck opens the read-only Deck Preview sheet without unlocking it.
