@@ -172,6 +172,30 @@ LANDMARKS_DICHO_STYLE_INSTRUCTION = (
     "of place names, brisk rhythmic musical cadence with a joyful celebratory "
     "finish on the final landmark name, without dragging syllables"
 )
+REGIONAL_FOOD_VOICE_PROMPT = (
+    "A joyful, warm, vibrant feminine voice in her late 30s to early 40s with "
+    "an authentic, native central Mexican Spanish (es-MX) accent—never Spain "
+    "or generic neutral Latin American. Sounds like a beloved, charismatic "
+    "Mexican cocinera tradicional and lively mercado host calling Lotería at "
+    "a bustling Sunday family sobremesa: sunny, affectionate, appetizing, "
+    "sparkling with Mexican warmth and picardía, crystal-clear native Mexican "
+    "pronunciation of dishes (chiles en nogada, tlayuda, aguachile, "
+    "cacahuazintle, cochinita pibil, pambazo), and a brisk, rhythmic, festive "
+    "cadence—never robotic, cartoonish, shrill, or commercial."
+)
+REGIONAL_FOOD_NAME_STYLE_INSTRUCTION = (
+    "warm, natural, smiling Mexican woman hosting a lively Sunday family "
+    "Lotería game—steady affectionate conversational projection, crisp native "
+    "central Mexican Spanish pronunciation, brisk upbeat rhythm, keeping the "
+    "exact same warm voice tone without shouting or shifting pitch"
+)
+REGIONAL_FOOD_DICHO_STYLE_INSTRUCTION = (
+    "warm, natural, smiling Mexican woman hosting a lively Sunday family "
+    "Lotería game—steady affectionate conversational projection, crisp native "
+    "central Mexican Spanish pronunciation, brisk rhythmic musical cadence "
+    "that carries smoothly and consistently through the verse and the final "
+    "dish name in the exact same warm tone without shifting pitch or shouting"
+)
 CALLOUT_STYLE_INSTRUCTION = (
     "high-energy, booming, jubilant Mexican bingo-night host rallying a packed "
     "festive room, crisp clear triumphant projection, rhythmic Chilango "
@@ -329,6 +353,33 @@ STYLE_PRESETS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+    "regional_food": {
+        "display_name": "Cantadora Comida Regional MX",
+        "voice_prompt": REGIONAL_FOOD_VOICE_PROMPT,
+        "name_style": REGIONAL_FOOD_NAME_STYLE_INSTRUCTION,
+        "dicho_style": REGIONAL_FOOD_DICHO_STYLE_INSTRUCTION,
+        "card_overrides": {},
+        "audition_cards": [
+            (
+                1,
+                "Los Tacos al Pastor",
+                "Del trompo encendido con piña, cilantro y su limoncito.",
+                True,
+            ),
+            (
+                16,
+                "El Pozole Rojo",
+                "Maíz cacahuazintle humeante con rábano, lechuga y orégano.",
+                False,
+            ),
+            (
+                23,
+                "La Tlayuda",
+                "Tortilla gigante al carbón con asiento, quesillo y tasajo de Oaxaca.",
+                False,
+            ),
+        ],
+    },
 }
 
 
@@ -347,6 +398,8 @@ def resolve_style_preset(
             return "maya_aztec", STYLE_PRESETS["maya_aztec"]
         if deck_id == "landmarks":
             return "landmarks", STYLE_PRESETS["landmarks"]
+        if deck_id == "regional_food":
+            return "regional_food", STYLE_PRESETS["regional_food"]
         return "classic", STYLE_PRESETS["classic"]
     return preset_arg, STYLE_PRESETS[preset_arg]
 

@@ -100,10 +100,12 @@ class DeckCatalog {
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.regionalFood,
-      subtitle: 'Celebration of iconic Mexican regional dishes & mercado craft',
+      subtitle: 'Sunlit fonda & mercado gouache portraits of iconic Mexican dishes',
       status: DeckReleaseStatus.comingSoon,
+      hasArtwork: true,
       entitlementId: 'deck_regional_food',
       productId: 'com.bearmoose.mxloteria.deck.regional_food',
+      previewCardIds: <int>[1, 17, 47],
     ),
     DeckCatalogEntry(
       themeId: DeckThemeId.landmarks,

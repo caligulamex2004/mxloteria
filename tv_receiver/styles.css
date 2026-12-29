@@ -132,6 +132,26 @@
   --confetti-4: #f6ebd9;
 }
 
+:root[data-deck="regional_food"] {
+  --bg: #1c0b07;
+  --bg-glow: #4a1c10;
+  --bg-halo: rgba(233, 168, 43, 0.22);
+  --surface: #2a120b;
+  --surface-elevated: #3a1a10;
+  --accent-gold: #f4b63f;
+  --accent-vermilion: #c84323;
+  --text-primary: #fff7ea;
+  --text-muted: #d6bbaa;
+  --border-subtle: rgba(244, 182, 63, 0.3);
+  --card-glow: rgba(244, 182, 63, 0.28);
+  --idle-card-top: #b53b1e;
+  --idle-card-bottom: #631c0d;
+  --confetti-1: #c84323;
+  --confetti-2: #1f6f50;
+  --confetti-3: #f4b63f;
+  --confetti-4: #1d62a6;
+}
+
 *,
 *::before,
 *::after {
@@ -800,6 +820,47 @@ html[data-rapid-fire="true"] .card-dicho {
 :root[data-deck="landmarks"] .card-corner-br {
   inset-block-end: -0.24rem;
   inset-inline-end: -0.24rem;
+}
+
+/* Comida Regional Talavera kitchen ceramic tile frame + azulejo corner tiles */
+:root[data-deck="regional_food"] .card-inner-frame {
+  inset: 3.6%;
+  border: 2.5px solid #c84323;
+  box-shadow:
+    inset 0 0 0 2.5px #fdf3e1,
+    inset 0 0 0 4.5px #1f6f50;
+}
+
+:root[data-deck="regional_food"] .card-corner {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  border-radius: 0.1rem;
+  transform: none;
+  background: #fdf3e1;
+  border: 2px solid #1f6f50;
+  box-shadow:
+    inset 0 0 0 2.5px #c84323,
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-deck="regional_food"] .card-corner-tl {
+  inset-block-start: -0.22rem;
+  inset-inline-start: -0.22rem;
+}
+
+:root[data-deck="regional_food"] .card-corner-tr {
+  inset-block-start: -0.22rem;
+  inset-inline-end: -0.22rem;
+}
+
+:root[data-deck="regional_food"] .card-corner-bl {
+  inset-block-end: -0.22rem;
+  inset-inline-start: -0.22rem;
+}
+
+:root[data-deck="regional_food"] .card-corner-br {
+  inset-block-end: -0.22rem;
+  inset-inline-end: -0.22rem;
 }
 
 .card-badge-num {

@@ -22,7 +22,10 @@ enum DeckTokenKind {
   jadeSun('jade_sun'),
 
   /// Vintage travel passport compass stamp for the Monumentos deck.
-  compassStamp('compass_stamp');
+  compassStamp('compass_stamp'),
+
+  /// Stylized Mexican chile pepper emblem for the Comida Regional deck.
+  chilePepper('chile_pepper');
 
   const DeckTokenKind(this.wireId);
 
@@ -45,7 +48,11 @@ enum CardFrameStyle {
 
   /// Golden-age Mexican travel-poster double frame with notched Art Deco
   /// compass corners for the Monumentos deck.
-  vintagePostcard('vintage_postcard');
+  vintagePostcard('vintage_postcard'),
+
+  /// Warm Mexican fonda & Talavera ceramic kitchen tile border with corner
+  /// azulejo rosettes for the Comida Regional deck.
+  talaveraKitchen('talavera_kitchen');
 
   const CardFrameStyle(this.wireId);
 
@@ -201,6 +208,26 @@ class DeckThemeStyle {
     fontFamily: 'serif',
   );
 
+  /// Warm sunlit Mexican fonda & mercado gouache palette + Talavera ceramic
+  /// kitchen tile border & stylized Chile Pepper token
+  static const DeckThemeStyle regionalFood = DeckThemeStyle(
+    backgroundColor: Color(0xFFFDF3E1), // Handmade tortilla cream
+    outerBorderColor: Color(0xFFC84323), // Chile guajillo terracotta
+    innerBorderColor: Color(0xFF1F6F50), // Fresh cilantro green
+    cornerAccentColor: Color(0xFFE5A024), // Sunlit corn gold
+    badgeBackgroundColor: Color(0xFFC84323), // Terracotta clay badge
+    badgeTextColor: Color(0xFFFFF8EC), // Warm cream numerals
+    bannerBackgroundColor: Color(0xFF8C2D19), // Deep mole barro clay
+    bannerTextColor: Color(0xFFFFF6E6), // Crisp cream text
+    tokenColor: Color(0xFF1F6F50), // Fresh cilantro/lime green disc
+    tokenBorderColor: Color(0xFFFDF3E1), // Cream ceramic rim
+    tokenIconColor: Color(0xFFFFD166), // Golden chile pepper emblem
+    tokenIcon: Icons.local_fire_department_outlined,
+    tokenKind: DeckTokenKind.chilePepper,
+    frameStyle: CardFrameStyle.talaveraKitchen,
+    fontFamily: 'serif',
+  );
+
   /// Maps directly to the `deckId` field in deck.json
   static DeckThemeStyle fromDeckId(String deckId) {
     switch (deckId) {
@@ -214,6 +241,8 @@ class DeckThemeStyle {
         return mayaAztec;
       case 'landmarks':
         return landmarks;
+      case 'regional_food':
+        return regionalFood;
       case 'classic':
       default:
         return classic;

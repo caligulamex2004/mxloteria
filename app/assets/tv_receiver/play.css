@@ -591,6 +591,49 @@ html[data-frame="vintage_postcard"] .cell-post-br {
   inset-inline-end: -0.1rem;
 }
 
+/* Comida Regional Talavera ceramic kitchen tile frame on Guest Tabla cells */
+html[data-frame="talavera_kitchen"] .cell-frame {
+  inset: 3.3%;
+  border-radius: 0.1rem;
+  border: 1.7px solid #c84323;
+  box-shadow:
+    inset 0 0 0 1.2px #fdf3e1,
+    inset 0 0 0 2.4px #1f6f50;
+}
+
+html[data-frame="talavera_kitchen"] .cell-post {
+  display: block;
+  position: absolute;
+  inline-size: 0.38rem;
+  block-size: 0.38rem;
+  border-radius: 0.05rem;
+  transform: none;
+  background: #fdf3e1;
+  border: 1.1px solid #1f6f50;
+  box-shadow: inset 0 0 0 1.3px #c84323;
+  pointer-events: none;
+}
+
+html[data-frame="talavera_kitchen"] .cell-post-tl {
+  inset-block-start: -0.1rem;
+  inset-inline-start: -0.1rem;
+}
+
+html[data-frame="talavera_kitchen"] .cell-post-tr {
+  inset-block-start: -0.1rem;
+  inset-inline-end: -0.1rem;
+}
+
+html[data-frame="talavera_kitchen"] .cell-post-bl {
+  inset-block-end: -0.1rem;
+  inset-inline-start: -0.1rem;
+}
+
+html[data-frame="talavera_kitchen"] .cell-post-br {
+  inset-block-end: -0.1rem;
+  inset-inline-end: -0.1rem;
+}
+
 .cell-num {
   position: absolute;
   inset-block-start: 5.5%;

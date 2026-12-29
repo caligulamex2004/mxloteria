@@ -173,6 +173,29 @@ class GritonCardBack extends StatelessWidget {
       );
     }
 
+    if (deckStyle == DeckThemeStyle.regionalFood) {
+      return const _CardBackPalette(
+        topColor: Color(0xFFB53B1E),
+        bottomColor: Color(0xFF631C0D),
+        outerFrame: Color(0xFFE9A82B),
+        innerFrame: Color(0xFFFDF3E1),
+        accentGold: Color(0xFFFFD166),
+        rayColor: Color(0xFFF2B643),
+        inkOnBack: Color(0xFFFFF8EC),
+        ctaBg: Color(0xFF1F6F50),
+        ctaFg: Color(0xFFFFF8EC),
+        backCardLeft: Color(0xFFFDF3E1),
+        backCardRight: Color(0xFF1F6F50),
+        buntingColors: <Color>[
+          Color(0xFF1F6F50), // Fresh cilantro green
+          Color(0xFFF4B63F), // Tortilla corn gold
+          Color(0xFF1D62A6), // Talavera kitchen cobalt
+          Color(0xFFE63946), // Salsa roja crimson
+          Color(0xFF1F6F50), // Fresh cilantro green
+        ],
+      );
+    }
+
     final topColor = Color.lerp(
       deckStyle.backgroundColor,
       deckStyle.outerBorderColor,
