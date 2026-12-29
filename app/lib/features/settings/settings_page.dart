@@ -48,7 +48,10 @@ class SettingsPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: [
-            _SectionHeader(title: 'Customization'),
+            _SectionHeader(
+              title: 'Customization',
+              color: themeColors.festiveSlot(2, fallback: colorScheme.primary),
+            ),
             Card(
               margin: EdgeInsets.zero,
               clipBehavior: Clip.antiAlias,
@@ -58,7 +61,10 @@ class SettingsPage extends StatelessWidget {
                     key: const Key('settings_decks_tile'),
                     leading: Icon(
                       icons.decks,
-                      color: colorScheme.primary,
+                      color: themeColors.festiveSlot(
+                        2,
+                        fallback: colorScheme.primary,
+                      ),
                     ),
                     title: const Text('Decks'),
                     subtitle: Text(
@@ -80,7 +86,10 @@ class SettingsPage extends StatelessWidget {
                     key: const Key('settings_appearance_tile'),
                     leading: Icon(
                       icons.appearance,
-                      color: colorScheme.primary,
+                      color: themeColors.festiveSlot(
+                        4,
+                        fallback: colorScheme.primary,
+                      ),
                     ),
                     title: const Text('Appearance'),
                     subtitle: Text(
@@ -102,7 +111,10 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(title: 'Gritón Gameplay'),
+            _SectionHeader(
+              title: 'Gritón Gameplay',
+              color: themeColors.festiveSlot(3, fallback: colorScheme.primary),
+            ),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -116,7 +128,10 @@ class SettingsPage extends StatelessWidget {
                       secondary: Icon(
                         icons.rapidFire,
                         color: settings.rapidFire
-                            ? themeColors.accent
+                            ? themeColors.festiveSlot(
+                                3,
+                                fallback: themeColors.accent,
+                              )
                             : colorScheme.onSurfaceVariant,
                       ),
                       title: Text(
@@ -258,7 +273,10 @@ class SettingsPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            _SectionHeader(title: 'Tabla Win Patterns'),
+            _SectionHeader(
+              title: 'Tabla Win Patterns',
+              color: themeColors.festiveSlot(5, fallback: colorScheme.primary),
+            ),
             Card(
               margin: EdgeInsets.zero,
               child: Padding(
@@ -376,9 +394,10 @@ class _WinPatternOptionTile extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
+  const _SectionHeader({required this.title, this.color});
 
   final String title;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -387,7 +406,7 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title.toUpperCase(),
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+              color: color ?? Theme.of(context).colorScheme.primary,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
             ),
