@@ -272,6 +272,10 @@ class CardBorderPainter extends CustomPainter {
       _paintVintagePostcard(canvas, size);
       return;
     }
+    if (frameStyle == CardFrameStyle.talaveraKitchen) {
+      _paintTalaveraKitchen(canvas, size);
+      return;
+    }
 
     final outerPaint = Paint()
       ..color = outerColor
@@ -381,6 +385,70 @@ class CardBorderPainter extends CustomPainter {
       star.close();
       canvas.drawPath(star, starFill);
       canvas.drawPath(star, starRim);
+    }
+  }
+
+  void _paintTalaveraKitchen(Canvas canvas, Size size) {
+    final outerRect = Rect.fromLTWH(0, 0, size.width, size.height);
+    final innerInset = (strokeWidth * 2.4).clamp(2.6, 7.5);
+    final innerRect = outerRect.deflate(innerInset);
+
+    // Outer chile-guajillo terracotta rim
+    canvas.drawRect(
+      outerRect,
+      Paint()
+        ..color = outerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth * 1.15,
+    );
+
+    // Inner cilantro-green ceramic glaze frame
+    canvas.drawRect(
+      innerRect,
+      Paint()
+        ..color = innerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (strokeWidth * 0.85).clamp(0.9, 2.4),
+    );
+
+    // 4 miniature Talavera azulejo corner tiles (cream square + terracotta
+    // diamond + sunlit marigold center dot)
+    final tileSize = (size.width * 0.068).clamp(4.5, 16.0);
+    final half = tileSize * 0.5;
+    final tileFill = Paint()
+      ..color = const Color(0xFFFDF3E1)
+      ..style = PaintingStyle.fill;
+    final tileBorder = Paint()
+      ..color = innerColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (strokeWidth * 0.55).clamp(0.7, 1.5);
+    final diamondFill = Paint()
+      ..color = outerColor
+      ..style = PaintingStyle.fill;
+    final centerDotFill = Paint()
+      ..color = accentColor
+      ..style = PaintingStyle.fill;
+
+    final corners = <Offset>[
+      const Offset(0, 0),
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ];
+    for (final c in corners) {
+      final tileRect = Rect.fromCenter(center: c, width: tileSize, height: tileSize);
+      canvas.drawRect(tileRect, tileFill);
+      canvas.drawRect(tileRect, tileBorder);
+
+      final d = half * 0.66;
+      final diamond = Path()
+        ..moveTo(c.dx, c.dy - d)
+        ..lineTo(c.dx + d, c.dy)
+        ..lineTo(c.dx, c.dy + d)
+        ..lineTo(c.dx - d, c.dy)
+        ..close();
+      canvas.drawPath(diamond, diamondFill);
+      canvas.drawCircle(c, (half * 0.28).clamp(1.0, 3.2), centerDotFill);
     }
   }
 
@@ -827,6 +895,42 @@ class _DeckTokenPainter extends CustomPainter {
         compass.close();
         canvas.drawPath(compass, fillPaint);
         canvas.drawCircle(const Offset(12.0, 12.0), 1.9, detailPaint);
+
+      case DeckTokenKind.chilePepper:
+        // Stylized curved Mexican Chile Pepper with stem matching play.js SVG.
+        final pepper = Path()
+          ..moveTo(15.2, 6.2)
+          ..cubicTo(17.9, 6.9, 18.8, 10.2, 17.0, 14.1)
+          ..cubicTo(15.1, 18.0, 10.6, 20.4, 5.4, 19.6)
+          ..cubicTo(4.6, 19.5, 4.5, 18.4, 5.3, 18.0)
+          ..cubicTo(8.5, 16.5, 10.6, 14.3, 11.4, 11.4)
+          ..cubicTo(12.0, 9.2, 12.6, 5.6, 15.2, 6.2)
+          ..close();
+        canvas.drawPath(pepper, fillPaint);
+
+        // Curved top stem + little calyx cap
+        final stemPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.65
+          ..strokeCap = StrokeCap.round;
+        final stem = Path()
+          ..moveTo(15.2, 6.2)
+          ..quadraticBezierTo(16.4, 3.8, 18.6, 3.4);
+        canvas.drawPath(stem, stemPaint);
+
+        // Crisp specular glint along the curved pepper body
+        final glint = Path()
+          ..moveTo(14.5, 9.2)
+          ..quadraticBezierTo(14.0, 13.0, 10.6, 15.8);
+        canvas.drawPath(
+          glint,
+          Paint()
+            ..color = cutoutColor.withValues(alpha: 0.72)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.25
+            ..strokeCap = StrokeCap.round,
+        );
     }
 
     canvas.restore();

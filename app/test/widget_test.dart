@@ -482,10 +482,11 @@ void main() {
     expect(find.byKey(const Key('deck_fan_dia_de_muertos')), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.byKey(const Key('decks_coming_soon_header')),
+      find.byKey(const Key('deck_fan_regional_food')),
       300,
     );
-    expect(find.byKey(const Key('decks_coming_soon_header')), findsOneWidget);
+    expect(find.byKey(const Key('deck_fan_regional_food')), findsOneWidget);
+    expect(find.byKey(const Key('decks_coming_soon_header')), findsNothing);
   });
 
   testWidgets(

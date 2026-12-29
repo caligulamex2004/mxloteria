@@ -629,6 +629,58 @@ class TablaPdfGenerator {
                     ),
                   ),
                 ),
+            ] else if (palette.isTalaveraKitchen) ...[
+              pw.Positioned.fill(
+                child: pw.Padding(
+                  padding: pw.EdgeInsets.all(inset * 0.8),
+                  child: pw.Container(
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: palette.outerBorder,
+                        width: 1.05,
+                      ),
+                    ),
+                    padding: const pw.EdgeInsets.all(1.4),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        border: pw.Border.all(
+                          color: palette.innerBorder,
+                          width: 0.75,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              for (final (top, bottom, left, right) in <(double?, double?, double?, double?)>[
+                (inset * 0.45, null, inset * 0.45, null),
+                (inset * 0.45, null, null, inset * 0.45),
+                (null, inset * 0.45, inset * 0.45, null),
+                (null, inset * 0.45, null, inset * 0.45),
+              ])
+                pw.Positioned(
+                  top: top,
+                  bottom: bottom,
+                  left: left,
+                  right: right,
+                  child: pw.Container(
+                    width: width * 0.082,
+                    height: width * 0.082,
+                    decoration: pw.BoxDecoration(
+                      color: const PdfColor.fromInt(0xFFFDF3E1),
+                      border: pw.Border.all(
+                        color: palette.innerBorder,
+                        width: 0.65,
+                      ),
+                    ),
+                    padding: const pw.EdgeInsets.all(1.2),
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        color: palette.outerBorder,
+                      ),
+                    ),
+                  ),
+                ),
             ] else
               pw.Positioned.fill(
                 child: pw.Padding(
@@ -726,6 +778,7 @@ class _PdfPalette {
     this.isLuchaRing = false,
     this.isMesoamericanGreca = false,
     this.isVintagePostcard = false,
+    this.isTalaveraKitchen = false,
   });
 
   factory _PdfPalette.fromDeckStyle(DeckThemeStyle style) {
@@ -740,6 +793,7 @@ class _PdfPalette {
       isLuchaRing: style.frameStyle == CardFrameStyle.luchaRing,
       isMesoamericanGreca: style.frameStyle == CardFrameStyle.mesoamericanGreca,
       isVintagePostcard: style.frameStyle == CardFrameStyle.vintagePostcard,
+      isTalaveraKitchen: style.frameStyle == CardFrameStyle.talaveraKitchen,
     );
   }
 
@@ -753,6 +807,7 @@ class _PdfPalette {
   final bool isLuchaRing;
   final bool isMesoamericanGreca;
   final bool isVintagePostcard;
+  final bool isTalaveraKitchen;
 
   static PdfColor _toPdfColor(ui.Color color) {
     return PdfColor.fromInt(color.toARGB32());

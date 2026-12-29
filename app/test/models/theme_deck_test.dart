@@ -255,6 +255,13 @@ void main() {
       expect(landmarks.frameStyle, equals(CardFrameStyle.vintagePostcard));
       expect(landmarks.frameStyle.wireId, equals('vintage_postcard'));
 
+      final food = DeckThemeStyle.fromDeckId('regional_food');
+      expect(food, equals(DeckThemeStyle.regionalFood));
+      expect(food.tokenKind, equals(DeckTokenKind.chilePepper));
+      expect(food.tokenKind.wireId, equals('chile_pepper'));
+      expect(food.frameStyle, equals(CardFrameStyle.talaveraKitchen));
+      expect(food.frameStyle.wireId, equals('talavera_kitchen'));
+
       // Unknown deck IDs fall back safely to classic.
       expect(
         DeckThemeStyle.fromDeckId('unknown_deck'),

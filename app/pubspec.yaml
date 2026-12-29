@@ -88,6 +88,8 @@ flutter:
     - assets/audio/maya_aztec_dichos/
     - assets/audio/landmarks_names/
     - assets/audio/landmarks_dichos/
+    - assets/audio/regional_food_names/
+    - assets/audio/regional_food_dichos/
     - assets/tv_receiver/
 
   fonts:

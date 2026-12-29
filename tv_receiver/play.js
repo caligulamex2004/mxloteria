@@ -283,6 +283,36 @@
       return svg;
     }
 
+    if (kind === 'chile_pepper') {
+      // Stylized Mexican Chile Pepper matching Flutter _DeckTokenPainter.
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M15.2 6.2 C17.9 6.9 18.8 10.2 17.0 14.1 C15.1 18.0 10.6 20.4 5.4 19.6 C4.6 19.5 4.5 18.4 5.3 18.0 C8.5 16.5 10.6 14.3 11.4 11.4 C12.0 9.2 12.6 5.6 15.2 6.2 Z',
+          fill: 'var(--token-icon)',
+        })
+      );
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M15.2 6.2 Q16.4 3.8 18.6 3.4',
+          fill: 'none',
+          stroke: 'var(--token-icon)',
+          'stroke-width': '1.65',
+          'stroke-linecap': 'round',
+        })
+      );
+      svg.appendChild(
+        svgEl('path', {
+          d: 'M14.5 9.2 Q14.0 13.0 10.6 15.8',
+          fill: 'none',
+          stroke: 'var(--token-bg)',
+          'stroke-width': '1.25',
+          'stroke-linecap': 'round',
+          opacity: '0.72',
+        })
+      );
+      return svg;
+    }
+
     // Default: stylized pinto bean (frijolito) matching Flutter _DeckTokenPainter.
     svg.appendChild(
       svgEl('path', {
@@ -419,7 +449,8 @@
       style.tokenKind === 'mask' ||
       style.tokenKind === 'coin' ||
       style.tokenKind === 'jade_sun' ||
-      style.tokenKind === 'compass_stamp'
+      style.tokenKind === 'compass_stamp' ||
+      style.tokenKind === 'chile_pepper'
     ) {
       tokenKind = style.tokenKind;
     } else {
@@ -428,7 +459,8 @@
     document.documentElement.dataset.frame =
       style.frameStyle === 'lucha_ring' ||
       style.frameStyle === 'mesoamerican_greca' ||
-      style.frameStyle === 'vintage_postcard'
+      style.frameStyle === 'vintage_postcard' ||
+      style.frameStyle === 'talavera_kitchen'
         ? style.frameStyle
         : 'classic';
   }
