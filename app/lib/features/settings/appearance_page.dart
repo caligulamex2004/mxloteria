@@ -1142,9 +1142,13 @@ class _MiniPhoneScreen extends StatelessWidget {
               width: width * (i == activeIndex ? 0.22 : 0.12),
               height: math.max(3.0, height * 0.036),
               decoration: ShapeDecoration(
-                color: i == activeIndex
-                    ? colors.accent.withValues(alpha: 0.85)
-                    : colors.mutedInk.withValues(alpha: 0.4),
+                color: colors.hasFestivePalette
+                    ? colors
+                        .festiveSlot(i + 3, fallback: colors.accent)
+                        .withValues(alpha: i == activeIndex ? 0.92 : 0.45)
+                    : i == activeIndex
+                        ? colors.accent.withValues(alpha: 0.85)
+                        : colors.mutedInk.withValues(alpha: 0.4),
                 shape: _miniPillShape(),
               ),
             ),

@@ -296,6 +296,102 @@ class _LoteriaShellState extends State<LoteriaShell> {
     return const <Widget>[];
   }
 
+  Widget _buildBottomNavBar(
+    BuildContext context,
+    LoteriaThemeColors themeColors,
+  ) {
+    final baseNavTheme = Theme.of(context).navigationBarTheme;
+    // For multi-color papel picado themes (Noche de Fiesta), alternate
+    // vibrant orange (Gritón), purple (Tabla), and green (Settings) across
+    // the 3 tabs instead of repeating a single accent color.
+    final navColors = themeColors.hasFestivePalette
+        ? <Color>[
+            themeColors.festiveSlot(3, fallback: themeColors.accent), // Orange
+            themeColors.festiveSlot(4, fallback: themeColors.accent), // Purple
+            themeColors.festiveSlot(5, fallback: themeColors.accent), // Green
+          ]
+        : null;
+    final activeNavColor =
+        navColors != null ? navColors[_selectedTabIndex] : themeColors.accent;
+
+    final navBar = NavigationBar(
+      selectedIndex: _selectedTabIndex,
+      onDestinationSelected: (int index) {
+        setState(() {
+          _selectedTabIndex = index;
+        });
+      },
+      destinations: <NavigationDestination>[
+        NavigationDestination(
+          icon: Icon(
+            themeColors.icons.griton,
+            color: navColors?[0].withValues(alpha: 0.65),
+          ),
+          selectedIcon: Icon(
+            themeColors.icons.gritonSelected,
+            color: navColors?[0],
+          ),
+          label: 'Gritón',
+        ),
+        NavigationDestination(
+          icon: Icon(
+            themeColors.icons.tabla,
+            color: navColors?[1].withValues(alpha: 0.65),
+          ),
+          selectedIcon: Icon(
+            themeColors.icons.tablaSelected,
+            color: navColors?[1],
+          ),
+          label: 'Tabla',
+        ),
+        NavigationDestination(
+          icon: Icon(
+            themeColors.icons.settings,
+            color: navColors?[2].withValues(alpha: 0.65),
+          ),
+          selectedIcon: Icon(
+            themeColors.icons.settingsSelected,
+            color: navColors?[2],
+          ),
+          label: 'Settings',
+        ),
+      ],
+    );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: themeColors.border, width: 1),
+        ),
+      ),
+      child: navColors == null
+          ? navBar
+          : NavigationBarTheme(
+              data: baseNavTheme.copyWith(
+                indicatorColor: activeNavColor.withValues(alpha: 0.24),
+                labelTextStyle: WidgetStateProperty.resolveWith(
+                  (Set<WidgetState> states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return TextStyle(
+                        color: activeNavColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                        letterSpacing: 0.1,
+                      );
+                    }
+                    return TextStyle(
+                      color: themeColors.mutedInk,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    );
+                  },
+                ),
+              ),
+              child: navBar,
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeColors = LoteriaThemeColors.of(context);
@@ -312,38 +408,7 @@ class _LoteriaShellState extends State<LoteriaShell> {
           SettingsPage(controller: widget.controller),
         ],
       ),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: themeColors.border, width: 1),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _selectedTabIndex,
-          onDestinationSelected: (int index) {
-            setState(() {
-              _selectedTabIndex = index;
-            });
-          },
-          destinations: <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(themeColors.icons.griton),
-              selectedIcon: Icon(themeColors.icons.gritonSelected),
-              label: 'Gritón',
-            ),
-            NavigationDestination(
-              icon: Icon(themeColors.icons.tabla),
-              selectedIcon: Icon(themeColors.icons.tablaSelected),
-              label: 'Tabla',
-            ),
-            NavigationDestination(
-              icon: Icon(themeColors.icons.settings),
-              selectedIcon: Icon(themeColors.icons.settingsSelected),
-              label: 'Settings',
-            ),
-          ],
-        ),
-      ),
+      bottomNavigationBar: _buildBottomNavBar(context, themeColors),
     );
   }
 }

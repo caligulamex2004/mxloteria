@@ -1330,12 +1330,12 @@ class AppTheme {
     border: Color(0xFF47407A),
     ink: Color(0xFFF6F2FA),
     mutedInk: Color(0xFFB3ACC9),
-    accent: Color(0xFFE83E8C),
-    onAccent: Color(0xFFFFF8FC),
-    accentContainer: Color(0xFF471B37),
-    onAccentContainer: Color(0xFFFFD4E8),
-    secondaryAccent: Color(0xFFF3B33A),
-    onSecondaryAccent: Color(0xFF1E1406),
+    accent: Color(0xFFF4A929), // Warm Fiesta Marigold Gold (neutral festive primary)
+    onAccent: Color(0xFF1A1104),
+    accentContainer: Color(0xFF3D2C12),
+    onAccentContainer: Color(0xFFFFE6B8),
+    secondaryAccent: Color(0xFF22D3EE), // Fiesta Turquoise celebratory accent
+    onSecondaryAccent: Color(0xFF061B20),
     spotlightBg: Color(0xFF0A0918),
     spotlightSurface: Color(0xFF17142D),
     spotlightInk: Color(0xFFF7F4FB),
@@ -1350,12 +1350,12 @@ class AppTheme {
     borderWidth: 1.5,
     craftLabel: 'Papel Picado',
     festivePalette: <Color>[
-      Color(0xFFE83E8C), // 0: Rosa Mexicano (Fiesta Magenta)
-      Color(0xFFF3B33A), // 1: Cempasúchil (Marigold Gold)
+      Color(0xFFF4A929), // 0: Cempasúchil (Warm Marigold Gold)
+      Color(0xFFEE6055), // 1: Coral (Warm Fiesta Terracotta-Red)
       Color(0xFF22D3EE), // 2: Turquesa (Fiesta Turquoise)
-      Color(0xFFFF6B35), // 3: Naranja (Papel Picado Coral)
-      Color(0xFFC084FC), // 4: Morado (Fiesta Violet)
-      Color(0xFF34D399), // 5: Verde Limón (Fiesta Emerald)
+      Color(0xFFFF7A2F), // 3: Naranja (Papel Picado Orange — Gritón tab)
+      Color(0xFFB378FF), // 4: Morado (Fiesta Violet — Tabla tab)
+      Color(0xFF34D399), // 5: Verde (Fiesta Emerald — Settings tab)
     ],
   );
 
