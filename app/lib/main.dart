@@ -6,6 +6,7 @@ import 'features/caller/called_history_sheet.dart';
 import 'features/caller/griton_fullscreen_page.dart';
 import 'features/caller/griton_page.dart';
 import 'features/caller/tv_cast_sheet.dart';
+import 'features/help/onboarding_tour_page.dart';
 import 'features/settings/settings_page.dart';
 import 'features/tabla/print_tablas_sheet.dart';
 import 'features/tabla/tabla_page.dart';
@@ -115,29 +116,53 @@ class LoteriaShell extends StatefulWidget {
 class _LoteriaShellState extends State<LoteriaShell> {
   int _selectedTabIndex = 0;
   bool _isPartyWinnerDialogOpen = false;
+  bool _hasTriggeredOnboarding = false;
 
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_handleControllerChanged);
     widget.controller.activePartyWinner.addListener(_handlePartyWinnerChanged);
+    _maybeLaunchOnboarding();
   }
 
   @override
   void didUpdateWidget(covariant LoteriaShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleControllerChanged);
       oldWidget.controller.activePartyWinner
           .removeListener(_handlePartyWinnerChanged);
+      widget.controller.addListener(_handleControllerChanged);
       widget.controller.activePartyWinner
           .addListener(_handlePartyWinnerChanged);
+      _maybeLaunchOnboarding();
     }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_handleControllerChanged);
     widget.controller.activePartyWinner
         .removeListener(_handlePartyWinnerChanged);
     super.dispose();
+  }
+
+  void _handleControllerChanged() {
+    _maybeLaunchOnboarding();
+  }
+
+  void _maybeLaunchOnboarding() {
+    if (_hasTriggeredOnboarding || !widget.controller.shouldShowOnboarding) {
+      return;
+    }
+    _hasTriggeredOnboarding = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      showOnboardingTour(context, controller: widget.controller);
+    });
   }
 
   void _handlePartyWinnerChanged() {

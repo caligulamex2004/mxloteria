@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/game_controller.dart';
 import '../../models/models.dart';
 import '../../theme/app_theme.dart';
+import '../help/how_to_play_page.dart';
 import '../themes/decks_page.dart';
 import 'appearance_page.dart';
 import 'win_pattern_mini_grid.dart';
@@ -328,6 +329,47 @@ class SettingsPage extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionHeader(
+              title: 'Help & Guide',
+              color: isCarvedGold
+                  ? themeColors.secondaryAccent
+                  : themeColors.festiveSlot(1, fallback: colorScheme.primary),
+            ),
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                key: const Key('settings_how_to_play_tile'),
+                leading: Icon(
+                  Icons.menu_book_outlined,
+                  color: isCarvedGold
+                      ? themeColors.secondaryAccent
+                      : themeColors.festiveSlot(
+                          1,
+                          fallback: colorScheme.primary,
+                        ),
+                ),
+                title: const Text(
+                  'How to Play & Tour',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Rules, win patterns, Big Screen guide & interactive walkthrough',
+                ),
+                trailing: Icon(
+                  icons.chevronRight,
+                  color: isCarvedGold ? themeColors.secondaryAccent : null,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (BuildContext context) =>
+                          HowToPlayPage(controller: controller),
+                    ),
+                  );
+                },
               ),
             ),
           ],

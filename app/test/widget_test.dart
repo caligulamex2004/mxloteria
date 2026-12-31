@@ -655,4 +655,100 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'First-launch interactive onboarding tour runs hands-on Gritón & Tabla demos and persists completion',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final storage = InMemorySettingsStorage(initialHasSeenOnboarding: false);
+
+    await tester.pumpWidget(
+      LoteriaApp(
+        deckLoader: DeckLoader(bundle: _WorkspaceAssetBundle()),
+        settingsStorage: storage,
+        audioService: NoopAudioService(),
+        wakelockService: const NoopWakelockService(),
+        tvCastService: NoopTvCastService(),
+        randomSeed: 7,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Auto-opens on first launch.
+    expect(find.byKey(const Key('onboarding_tour_page')), findsOneWidget);
+    expect(find.text('Welcome to Loteria MX'), findsOneWidget);
+
+    // Slide 2: Hands-on Gritón tap-to-deal micro-demo.
+    await tester.tap(find.byKey(const Key('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Meet El Gritón (Caller)'), findsOneWidget);
+    expect(find.text('Try it: Tap or swipe left to deal!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('onboarding_demo_card')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Nice! Tap or swipe again for the next card.'),
+      findsOneWidget,
+    );
+
+    // Slide 3: Hands-on Tabla win micro-demo.
+    await tester.tap(find.byKey(const Key('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Mark Your Tabla & Win'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('onboarding_demo_win_cell')));
+    await tester.pumpAndSettle();
+    expect(find.text('¡Lotería! Winning Línea verified ✓'), findsOneWidget);
+
+    // Slide 4 -> Slide 5 -> Finish.
+    await tester.tap(find.byKey(const Key('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Play Together Anywhere'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding_next_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Make Every Round Yours'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding_finish_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('onboarding_tour_page')), findsNothing);
+    expect(await storage.loadHasSeenOnboarding(), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Settings opens How to Play reference page and replays tour',
+      (WidgetTester tester) async {
+    await _pumpLoteriaApp(tester);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+
+    final howToTile = find.byKey(const Key('settings_how_to_play_tile'));
+    await tester.scrollUntilVisible(
+      howToTile,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(howToTile);
+    await tester.pumpAndSettle();
+    await tester.tap(howToTile);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('how_to_play_page')), findsOneWidget);
+    expect(find.text('Interactive Walkthrough'), findsOneWidget);
+    expect(find.text('HOW A ROUND WORKS'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('replay_onboarding_tour_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding_tour_page')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('onboarding_skip_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('onboarding_tour_page')), findsNothing);
+    expect(find.byKey(const Key('how_to_play_page')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
