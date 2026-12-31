@@ -122,6 +122,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
 
   bool _isPurchaseBusy = false;
   bool _debugUnlockAllDecks = _devPreviewFlag;
+  bool _onboardingLoaded = false;
+  bool _hasSeenOnboarding = true;
   bool _isDisposed = false;
   int _loadEpoch = 0;
   int _autoPlayEpoch = 0;
@@ -244,6 +246,8 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
   bool get isPurchaseBusy => _isPurchaseBusy;
   bool get isStoreAvailable => _purchaseService.isStoreAvailable;
   bool get debugUnlockAllDecks => _debugUnlockAllDecks;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
+  bool get shouldShowOnboarding => _onboardingLoaded && !_hasSeenOnboarding;
 
   Set<int> get markedCardIds => Set<int>.unmodifiable(_markedCardIds);
 
@@ -309,9 +313,12 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
         _purchaseService.entitlementsStream.listen(_handleEntitlementsChanged);
 
     final persisted = await _settingsStorage.loadSettings();
+    final seenOnboarding = await _settingsStorage.loadHasSeenOnboarding();
     if (_isDisposed) {
       return;
     }
+    _hasSeenOnboarding = seenOnboarding;
+    _onboardingLoaded = true;
     if (persisted != null) {
       final restoredTheme = _deckThemeFromId(persisted.activeDeckId);
       final safeTheme =
@@ -355,6 +362,17 @@ class GameController extends ChangeNotifier implements PartyRoomDelegate {
     }
 
     await refreshStoreProducts();
+  }
+
+  /// Marks the interactive first-launch onboarding tour as completed and
+  /// persists the flag so returning users jump straight into gameplay.
+  Future<void> markOnboardingCompleted() async {
+    if (_hasSeenOnboarding) {
+      return;
+    }
+    _hasSeenOnboarding = true;
+    notifyListeners();
+    await _settingsStorage.saveHasSeenOnboarding(true);
   }
 
   /// Refreshes localized store prices (e.g., after reconnecting to the network).

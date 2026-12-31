@@ -12,6 +12,9 @@ abstract interface class SettingsStorage {
 
   Future<Set<String>> loadCachedEntitlements();
   Future<void> saveCachedEntitlements(Set<String> entitlements);
+
+  Future<bool> loadHasSeenOnboarding();
+  Future<void> saveHasSeenOnboarding(bool seen);
 }
 
 /// Production [SettingsStorage] backed by [SharedPreferences].
@@ -20,6 +23,7 @@ class SharedPreferencesSettingsStorage implements SettingsStorage {
 
   static const String _settingsKey = 'mxloteria.game_settings.v1';
   static const String _entitlementsKey = 'mxloteria.cached_entitlements.v1';
+  static const String _onboardingKey = 'mxloteria.has_seen_onboarding.v1';
 
   @override
   Future<GameSettings?> loadSettings() async {
@@ -61,6 +65,18 @@ class SharedPreferencesSettingsStorage implements SettingsStorage {
     final sorted = entitlements.toList()..sort();
     await prefs.setStringList(_entitlementsKey, sorted);
   }
+
+  @override
+  Future<bool> loadHasSeenOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  @override
+  Future<void> saveHasSeenOnboarding(bool seen) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, seen);
+  }
 }
 
 /// Fast in-memory [SettingsStorage] for deterministic unit and widget tests.
@@ -68,11 +84,14 @@ class InMemorySettingsStorage implements SettingsStorage {
   InMemorySettingsStorage({
     GameSettings? initialSettings,
     Set<String> initialEntitlements = const <String>{},
+    bool initialHasSeenOnboarding = true,
   })  : _settings = initialSettings,
-        _entitlements = Set<String>.of(initialEntitlements);
+        _entitlements = Set<String>.of(initialEntitlements),
+        _hasSeenOnboarding = initialHasSeenOnboarding;
 
   GameSettings? _settings;
   Set<String> _entitlements;
+  bool _hasSeenOnboarding;
 
   @override
   Future<GameSettings?> loadSettings() async => _settings;
@@ -89,5 +108,13 @@ class InMemorySettingsStorage implements SettingsStorage {
   @override
   Future<void> saveCachedEntitlements(Set<String> entitlements) async {
     _entitlements = Set<String>.of(entitlements);
+  }
+
+  @override
+  Future<bool> loadHasSeenOnboarding() async => _hasSeenOnboarding;
+
+  @override
+  Future<void> saveHasSeenOnboarding(bool seen) async {
+    _hasSeenOnboarding = seen;
   }
 }
