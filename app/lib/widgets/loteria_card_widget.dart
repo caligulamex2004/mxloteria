@@ -136,6 +136,8 @@ class LoteriaCardWidget extends StatelessWidget {
                         ),
                         child: Text(
                           '$cardNumber',
+                          softWrap: false,
+                          textScaler: TextScaler.noScaling,
                           style: TextStyle(
                             color: themeStyle.badgeTextColor,
                             fontSize: (w * 0.075).clamp(9.0, 34.0),
@@ -174,10 +176,20 @@ class LoteriaCardWidget extends StatelessWidget {
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
+                          alignment: Alignment.center,
                           child: Text(
                             title.toUpperCase(),
-                            maxLines: 1,
-                            textAlign: TextAlign.center,
+                            // Keep TextAlign.start + no maxLines inside
+                            // FittedBox: non-start alignment with infinite
+                            // maxWidth forces TextPainter to re-layout at a
+                            // finite maxIntrinsicLineExtent, which can wrap
+                            // multi-word titles like "LA MACETA" at sub-pixel
+                            // boundaries and drop the second word when
+                            // maxLines: 1 is set. FittedBox handles centering.
+                            softWrap: false,
+                            overflow: TextOverflow.visible,
+                            textScaler: TextScaler.noScaling,
+                            textAlign: TextAlign.start,
                             style: TextStyle(
                               color: themeStyle.bannerTextColor,
                               fontSize: (w * 0.085).clamp(10.0, 38.0),

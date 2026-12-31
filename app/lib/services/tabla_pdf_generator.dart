@@ -749,6 +749,7 @@ class TablaPdfGenerator {
                   child: pw.Text(
                     card.name.toUpperCase(),
                     maxLines: 1,
+                    softWrap: false,
                     style: pw.TextStyle(
                       font: serifBold,
                       fontSize: width * 0.09,

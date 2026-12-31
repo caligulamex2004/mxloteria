@@ -751,4 +751,35 @@ void main() {
     expect(find.byKey(const Key('how_to_play_page')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'LoteriaCardWidget disables softWrap on card banner so multi-word titles like La Maceta never clip',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 248,
+              child: LoteriaCardWidget(
+                cardNumber: 52,
+                title: 'La Maceta',
+                imagePath: 'assets/decks/classic/52.webp',
+                themeStyle: DeckThemeStyle.classic,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final bannerText = tester.widget<Text>(find.text('LA MACETA'));
+    expect(bannerText.textAlign, equals(TextAlign.start));
+    expect(bannerText.maxLines, isNull);
+    expect(bannerText.softWrap, isFalse);
+    expect(bannerText.overflow, equals(TextOverflow.visible));
+    expect(bannerText.textScaler, equals(TextScaler.noScaling));
+    expect(tester.takeException(), isNull);
+  });
 }
