@@ -34,6 +34,9 @@ app/assets/audio/*/*
 !app/assets/audio/es_mx_callouts/*
 !app/assets/audio/*/.gitkeep
 
+# Keep store marketing screenshots & feature graphics local (contain premium deck previews)
+store_assets/
+
 # Flutter / Dart build artifacts
 app/build/
 app/android/build/
